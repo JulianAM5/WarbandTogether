@@ -273,6 +273,10 @@ multiplayer_event_multiplayer_campaign_server_event_captivity_state = 64
 multiplayer_event_multiplayer_campaign_server_event_party_morale = 65
 # Item amount of one consumable slot (coop_send_slot_amount): int1 = slot, int2 = amount.
 multiplayer_event_multiplayer_campaign_server_event_inv_slot_amount = 66
+# Merchants' guild debt (coop_guild_debt_send): int1 = the debt in denars.
+# Sent at hydrate and whenever a quest, a payment or weekly interest changes it.
+# (67-69 are taken by post-battle loot.)
+multiplayer_event_multiplayer_campaign_server_event_guild_debt = 70
 
 #multiplayer campaign client events
 multiplayer_event_multiplayer_campaign_leave_encounter = 0
@@ -365,6 +369,11 @@ multiplayer_event_multiplayer_campaign_debug_declare_war = 40
 
 # Castle captivity: the player's answer to a ransom offer (a = 1 pay, 0 refuse).
 multiplayer_event_multiplayer_campaign_captivity_ransom_answer = 41
+
+# Merchants' guild: pay the whole guild debt at a guild master (no args;
+# the server re-reads the debt and the payer's gold). (42-44 are taken by
+# post-battle loot.)
+multiplayer_event_multiplayer_campaign_guild_debt_pay = 45
 
 #multiplayer message types
 multiplayer_message_type_auto_team_balance_done      = 2

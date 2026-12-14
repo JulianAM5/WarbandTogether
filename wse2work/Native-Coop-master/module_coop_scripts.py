@@ -8341,6 +8341,13 @@ coop_scripts = [
            (dict_set_int, "$coop_char_dict", "@char_wage_held", ":pv"),
        (try_end),
        (try_begin),
+           (dict_has_key, "$coop_char_preserve_dict", "@char_guild_debt"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_guild_debt"),
+           (dict_set_int, "$coop_char_dict", "@char_guild_debt", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_guild_debt_hours"),
+           (dict_set_int, "$coop_char_dict", "@char_guild_debt_hours", ":pv"),
+       (try_end),
+       (try_begin),
            (dict_has_key, "$coop_char_preserve_dict", "@char_morale_hours"),
            (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_morale_hours"),
            (dict_set_int, "$coop_char_dict", "@char_morale_hours", ":pv"),
@@ -12048,7 +12055,9 @@ coop_scripts = [
 				(call_script, "script_coop_quest_girl_join", ":player_no"),
 			(try_end),
 		(try_end),
+		(dict_get_int, ":guild_debt", "$coop_quest_dict", "@char_guild_debt", 0),
 		(dict_free, "$coop_quest_dict"),
+		(call_script, "script_coop_guild_debt_send", ":player_no", ":guild_debt"),
 		(player_get_slot, ":locked_center", ":player_no", slot_player_coop_locked_center),
 		(try_begin),
 			(gt, ":locked_center", 0),
@@ -12363,6 +12372,26 @@ coop_scripts = [
 			(str_store_troop_name, s1, ":giver"),
 			(str_store_troop_name, s9, ":giver"),
 		(try_end),
+		# The local guild debt moves with the claim, so the guild master's
+		# "you owe" lines that follow read the new total before the server
+		# confirms it at the next hydrate.
+		(try_begin),
+			(eq, ":quest_no", "qst_deliver_wine"),
+			(quest_get_slot, ":item", ":quest_no", slot_quest_target_item),
+			(quest_get_slot, ":amount", ":quest_no", slot_quest_target_amount),
+			(gt, ":amount", 0),
+			(call_script, "script_coop_quest_item_count", ":item"),
+			(lt, reg0, ":amount"),
+			(store_sub, ":left", ":amount", reg0),
+			(call_script, "script_coop_quest_wine_debt", ":item", ":amount"),
+			(val_mul, reg0, ":left"),
+			(val_div, reg0, ":amount"),
+			(val_add, "$debt_to_merchants_guild", reg0),
+		(else_try),
+			(eq, ":quest_no", "qst_move_cattle_herd"),
+			(check_quest_failed, ":quest_no"),
+			(val_add, "$debt_to_merchants_guild", 1000),
+		(try_end),
 		(try_begin),
 			(neq, ":quest_no", "qst_deal_with_looters"),
 			(call_script, "script_end_quest", ":quest_no"),
@@ -12379,6 +12408,35 @@ coop_scripts = [
 		(call_script, "script_coop_outbox_push",
 			multiplayer_event_multiplayer_campaign_quest_claim, ":quest_no", coop_quest_choice_abandon, 0),
 		(call_script, "script_cancel_quest", ":quest_no"),
+	]),
+
+	# Client: reg0 = the gold of the acting character (the player agent's
+	# troop in a visit, trp_player in singleplayer).
+	("coop_guild_debt_gold", [
+		(assign, ":troop", "trp_player"),
+		(try_begin),
+			(eq, "$g_coop_in_local_visit", 1),
+			(get_player_agent_no, ":agent"),
+			(ge, ":agent", 0),
+			(agent_get_troop_id, ":troop", ":agent"),
+		(try_end),
+		(store_troop_gold, reg0, ":troop"),
+	]),
+
+	# Client: replaces native's guild debt payment inside a visit (fails
+	# outside one, so native runs in singleplayer). Queues the payment for
+	# the server and clears the local copy.
+	("cf_coop_guild_debt_pay", [
+		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_coop_outbox_push",
+			multiplayer_event_multiplayer_campaign_guild_debt_pay, 0, 0, 0),
+		(get_player_agent_no, ":agent"),
+		(try_begin),
+			(ge, ":agent", 0),
+			(agent_get_troop_id, ":troop", ":agent"),
+			(troop_remove_gold, ":troop", "$debt_to_merchants_guild"),
+		(try_end),
+		(assign, "$debt_to_merchants_guild", 0),
 	]),
 
 	# Client: the claim for a quest whose native reward has one answer.
@@ -12904,7 +12962,17 @@ coop_scripts = [
 			(dict_get_int, ":st", "$coop_quest_dict", "@char_quest_{reg22}_status", coop_quest_status_cancelled),
 			(player_get_party_id, ":party", ":player_no"),
 			(player_get_troop_id, ":ptrp", ":player_no"),
+			# Native's guild master collects a debt of 50 or more before
+			# any other business; the dialog gates it, this re-checks it.
+			(dict_get_int, ":guild_debt", "$coop_quest_dict", "@char_guild_debt", 0),
+			(assign, ":debt_ok", 1),
 			(try_begin),
+				(is_between, ":quest_no", mayor_quests_begin, mayor_quests_end),
+				(ge, ":guild_debt", 50),
+				(assign, ":debt_ok", 0),
+			(try_end),
+			(try_begin),
+				(eq, ":debt_ok", 1),
 				(eq, ":stored_giver", ":giver"),
 				(eq, ":stored_quest", ":quest_no"),
 				(neq, ":st", coop_quest_status_active),
@@ -13074,6 +13142,110 @@ coop_scripts = [
 		(try_end),
 	]),
 
+	# reg0 = native's $qst_deliver_wine_debt for a cargo: its value times
+	# the amount, plus a fifth. Server and client compute it alike.
+	("coop_quest_wine_debt", [
+		(store_script_param, ":item", 1),
+		(store_script_param, ":amount", 2),
+		(store_item_value, reg0, ":item"),
+		(val_mul, reg0, ":amount"),
+		(val_mul, reg0, 6),
+		(val_div, reg0, 5),
+	]),
+
+	# Server: adds to the player's merchants' guild debt in the open
+	# $coop_quest_dict (the caller saves it) and pushes the new total.
+	("coop_guild_debt_add", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":delta", 2),
+		(try_begin),
+			(neq, ":delta", 0),
+			(dict_get_int, ":debt", "$coop_quest_dict", "@char_guild_debt", 0),
+			(val_add, ":debt", ":delta"),
+			(val_max, ":debt", 0),
+			(dict_set_int, "$coop_quest_dict", "@char_guild_debt", ":debt"),
+			(call_script, "script_coop_guild_debt_send", ":player_no", ":debt"),
+			(str_store_player_username, s0, ":player_no"),
+			(assign, reg1, ":debt"),
+			(display_message, "@[QST] {s0}: guild debt -> {reg1}"),
+		(try_end),
+	]),
+
+	# Server, ch125 70: the player's guild debt into the client's
+	# $debt_to_merchants_guild, which native's guild master dialog reads.
+	("coop_guild_debt_send", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":debt", 2),
+		(multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
+			multiplayer_event_multiplayer_campaign_server_event_guild_debt, ":debt"),
+	]),
+
+	# Server, per campaign hour: native's 1% weekly interest on the guild
+	# debt, counted over the hours this player is online.
+	("coop_guild_debt_tick", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":played", 2),
+		(try_begin),
+			(gt, ":played", 0),
+			(call_script, "script_coop_quest_dict_load", ":player_no"),
+			(eq, reg0, 1),
+			(dict_get_int, ":debt", "$coop_quest_dict", "@char_guild_debt", 0),
+			(try_begin),
+				(gt, ":debt", 0),
+				(dict_get_int, ":hours", "$coop_quest_dict", "@char_guild_debt_hours", 0),
+				(val_add, ":hours", ":played"),
+				(store_div, ":weeks", ":hours", 24 * 7),
+				(val_mod, ":hours", 24 * 7),
+				(dict_set_int, "$coop_quest_dict", "@char_guild_debt_hours", ":hours"),
+				(try_begin),
+					(gt, ":weeks", 0),
+					(try_for_range, ":unused", 0, ":weeks"),
+						(val_mul, ":debt", 101),
+						(val_div, ":debt", 100),
+					(try_end),
+					(dict_set_int, "$coop_quest_dict", "@char_guild_debt", ":debt"),
+					(call_script, "script_coop_guild_debt_send", ":player_no", ":debt"),
+				(try_end),
+				(call_script, "script_coop_quest_dict_save", ":player_no"),
+			(else_try),
+				(dict_free, "$coop_quest_dict"),
+			(try_end),
+		(try_end),
+	]),
+
+	# ch49 ev 45: pay the whole guild debt. Nothing from the client is
+	# trusted: the debt and the payer's gold are re-read, and a payer
+	# short of the sum pays nothing (native offers no part payment).
+	("coop_ev_cli_guild_debt_pay", [
+		(store_script_param, ":player_no", 1),
+		(str_store_player_username, s0, ":player_no"),
+		(try_begin),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(call_script, "script_coop_quest_dict_load", ":player_no"),
+			(eq, reg0, 1),
+			(dict_get_int, ":debt", "$coop_quest_dict", "@char_guild_debt", 0),
+			(player_get_troop_id, ":ptrp", ":player_no"),
+			(store_troop_gold, ":gold", ":ptrp"),
+			(try_begin),
+				(gt, ":debt", 0),
+				(ge, ":gold", ":debt"),
+				(dict_set_int, "$coop_quest_dict", "@char_guild_debt", 0),
+				(dict_set_int, "$coop_quest_dict", "@char_guild_debt_hours", 0),
+				(call_script, "script_coop_quest_dict_save", ":player_no"),
+				(troop_remove_gold, ":ptrp", ":debt"),
+				(call_script, "script_coop_save_character", ":player_no"),
+				(call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+				(call_script, "script_coop_guild_debt_send", ":player_no", 0),
+				(assign, reg1, ":debt"),
+				(display_message, "@[QST] {s0}: paid guild debt {reg1}"),
+			(else_try),
+				(dict_free, "$coop_quest_dict"),
+				(call_script, "script_coop_guild_debt_send", ":player_no", ":debt"),
+				(display_message, "@[QST] {s0}: guild_debt_pay REJECTED"),
+			(try_end),
+		(try_end),
+	]),
+
 	# ch49 ev 30: claim a live quest at its giver (or the wine at the
 	# target tavern). choice = the player's answer where native offers two
 	# (persuade-lords: 0 money, 1 refused -- no per-player honour yet, so
@@ -13118,6 +13290,7 @@ coop_scripts = [
 			(assign, ":rel_giver", 0),
 			(assign, ":rel_target", 0),
 			(assign, ":items_changed", 0),
+			(assign, ":debt_add", 0),
 			(assign, ":final", coop_quest_status_completed),
 			(try_begin),
 				# Given up at the giver (only the elder offers this in native):
@@ -13132,6 +13305,12 @@ coop_scripts = [
 			(else_try),
 				(eq, ":st", coop_quest_status_failed),
 				(assign, ":final", coop_quest_status_cancelled),
+				# Native: the herd's owner was paid 1000 denars, now owed to
+				# the guild (native overwrites the debt; coop adds to it).
+				(try_begin),
+					(eq, ":quest_no", "qst_move_cattle_herd"),
+					(assign, ":debt_add", 1000),
+				(try_end),
 				(assign, ":ok", 1),
 			(else_try),
 				(eq, ":quest_no", "qst_troublesome_bandits"),
@@ -13175,6 +13354,14 @@ coop_scripts = [
 				(try_begin),
 					(eq, ":count", 0),
 					(assign, ":xp", 40),
+				(try_end),
+				# Native: the undelivered share of the cargo's price is owed.
+				(try_begin),
+					(lt, ":count", ":amount"),
+					(call_script, "script_coop_quest_wine_debt", ":item", ":amount"),
+					(store_sub, ":left", ":amount", ":count"),
+					(store_mul, ":debt_add", reg0, ":left"),
+					(val_div, ":debt_add", ":amount"),
 				(try_end),
 				(assign, ":ok", 1),
 			(else_try),
@@ -13250,6 +13437,7 @@ coop_scripts = [
 			(try_begin),
 				(eq, ":ok", 1),
 				(call_script, "script_coop_quest_set_status", ":player_no", ":quest_no", ":final"),
+				(call_script, "script_coop_guild_debt_add", ":player_no", ":debt_add"),
 				(call_script, "script_coop_quest_dict_save", ":player_no"),
 				(try_begin),
 					(gt, ":gold", 0),
@@ -13755,6 +13943,15 @@ coop_scripts = [
 				(eq, ":quest_no", "qst_kidnapped_girl"),
 				(call_script, "script_coop_quest_girl_release", ":player_no", ":tp", ":expires"),
 			(try_end),
+			# Native abort_quest: an undelivered wine cargo is owed in full.
+			(try_begin),
+				(eq, ":quest_no", "qst_deliver_wine"),
+				(dict_get_int, ":item", "$coop_quest_dict", "@char_quest_{reg22}_item", -1),
+				(dict_get_int, ":amount", "$coop_quest_dict", "@char_quest_{reg22}_amount", 0),
+				(gt, ":item", 0),
+				(call_script, "script_coop_quest_wine_debt", ":item", ":amount"),
+				(call_script, "script_coop_guild_debt_add", ":player_no", reg0),
+			(try_end),
 		(try_end),
 		(try_begin),
 			(eq, ":resend_params", 1),
@@ -13947,6 +14144,7 @@ coop_scripts = [
 		(call_script, "script_coop_food_tick", ":player_no", ":played"),
 		(call_script, "script_coop_food_spoil_tick", ":player_no", ":played"),
 		(call_script, "script_coop_captivity_tick", ":player_no"),
+		(call_script, "script_coop_guild_debt_tick", ":player_no", ":played"),
 	]),
 
 	# Wage of one party for one week: calculate_player_faction_wage for a
@@ -16240,6 +16438,10 @@ coop_scripts = [
             (store_script_param, ":p3", 3),
             (store_script_param, ":p4", 4),
             (call_script, "script_coop_morale_client_recv", ":p2", ":p3", ":p4"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_guild_debt),  # 70
+            (store_script_param, ":p2", 2),
+            (assign, "$debt_to_merchants_guild", ":p2"),
 		(try_end),
     ]),
 
@@ -16517,6 +16719,9 @@ coop_scripts = [
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_captivity_ransom_answer),  # 41
             (store_script_param, ":accept", 3),
             (call_script, "script_coop_ev_cli_captivity_ransom_answer", ":player_no", ":accept"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_guild_debt_pay),  # 45
+            (call_script, "script_coop_ev_cli_guild_debt_pay", ":player_no"),
 		(try_end),
     ]),
 

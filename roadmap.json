@@ -933,7 +933,7 @@
       "id": "quest_deliver_grain",
       "milestone": "adventurer",
       "name": "Village elder: deliver grain",
-      "note": "",
+      "note": "Giving the quest up at the elder now cancels it for good, with native's relation penalty.",
       "status": "In testing"
     },
     {
@@ -941,7 +941,7 @@
       "id": "quest_deliver_wine",
       "milestone": "adventurer",
       "name": "Guild master: deliver wine",
-      "note": "Wine delivery works, but the quest title shows the wrong amount and names.",
+      "note": "Wine delivery works, and a short or lost cargo is now owed to the guild (waiting for a test). The quest title may still show the wrong amount and names.",
       "status": "Partly works"
     },
     {
@@ -965,8 +965,8 @@
       "id": "quest_guild_debt",
       "milestone": "adventurer",
       "name": "Failed guild master quests: debts and penalties",
-      "note": "Failing a guild master's quest has no penalty yet: no debt to the guild.",
-      "status": "Planned"
+      "note": "Losing a cattle herd or a wine cargo puts you in debt to the merchants' guild, at 1% interest a week, and guild masters give no work until you pay. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Quests",
@@ -1005,8 +1005,8 @@
       "id": "quest_troublesome_bandits",
       "milestone": "adventurer",
       "name": "Guild master: hunt down troublesome bandits",
-      "note": "Hunting troublesome bandits counts as done even if someone else kills them.",
-      "status": "Known issue"
+      "note": "Only beating your own band counts; if someone else kills it, the quest is called off without a penalty. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Quests",

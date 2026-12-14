@@ -84,16 +84,16 @@ Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, 
 | Guild master quests | Quests | Works |  |
 | Guild master: move a cattle herd | Quests | Works |  |
 | Guild master: escort a merchant caravan | Quests | Partly works | Escorting a caravan works, but you can't talk to the caravan on the map to make it wait or follow. |
-| Guild master: deliver wine | Quests | Partly works | Wine delivery works, but the quest title shows the wrong amount and names. |
-| Guild master: hunt down troublesome bandits | Quests | Known issue | Hunting troublesome bandits counts as done even if someone else kills them. |
+| Guild master: deliver wine | Quests | Partly works | Wine delivery works, and a short or lost cargo is now owed to the guild (waiting for a test). The quest title may still show the wrong amount and names. |
+| Guild master: hunt down troublesome bandits | Quests | In testing | Only beating your own band counts; if someone else kills it, the quest is called off without a penalty. Built and waiting for a test. |
 | Guild master: ransom a kidnapped girl | Quests | Works |  |
 | Guild master: persuade two lords to make peace | Quests | Partly works | Persuading lords to make peace is in, but untested, and turning down the reward gives no honour. |
 | Guild master: deal with looters | Quests | Works |  |
 | Guild master: deal with night bandits | Quests | Works |  |
-| Failed guild master quests: debts and penalties | Quests | Planned | Failing a guild master's quest has no penalty yet: no debt to the guild. |
+| Failed guild master quests: debts and penalties | Quests | In testing | Losing a cattle herd or a wine cargo puts you in debt to the merchants' guild, at 1% interest a week, and guild masters give no work until you pay. Built and waiting for a test. |
 | Guild master bounties: track down bandits, retaliate for a border incident | Quests | Planned | Guild masters don't offer bandit bounties or border-retaliation jobs yet. |
 | Village elder quests: deliver cattle, train peasants | Quests | Planned | Village elders only ask for grain; the cattle and peasant-training quests aren't in yet. |
-| Village elder: deliver grain | Quests | In testing |  |
+| Village elder: deliver grain | Quests | In testing | Giving the quest up at the elder now cancels it for good, with native's relation penalty. |
 | Save a village from bandits (tavern farmer's plea) | Quests | Known issue | A farmer in the tavern can give you a quest to save his village, but it can't be completed yet. |
 | The merchant's brother (opening quest) | Quests | Planned | The opening quest with the merchant's brother isn't in coop; new characters start directly on the map. |
 | Talking to lords | Lords, ladies & companions | Partly works | You can talk to lords in their halls, but not when you meet them on the map, and some conversation outcomes such as selling a prisoner do not stick yet. |
