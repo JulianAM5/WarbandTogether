@@ -12353,10 +12353,32 @@ coop_scripts = [
 		(try_end),
 		(assign, reg5, ":reward"),
 		(assign, reg8, ":reward"),
+		# The tavern keeper's wine lines name the giving guild master: native
+		# sets s9 (full delivery) and s1 (partial or lost) in the branch the
+		# coop claim replaces, so they are set here instead of staying stale.
+		(try_begin),
+			(eq, ":quest_no", "qst_deliver_wine"),
+			(quest_get_slot, ":giver", ":quest_no", slot_quest_giver_troop),
+			(gt, ":giver", 0),
+			(str_store_troop_name, s1, ":giver"),
+			(str_store_troop_name, s9, ":giver"),
+		(try_end),
 		(try_begin),
 			(neq, ":quest_no", "qst_deal_with_looters"),
 			(call_script, "script_end_quest", ":quest_no"),
 		(try_end),
+	]),
+
+	# Client: replaces native's abort_quest when the player gives a quest
+	# up at its giver inside a visit (fails outside one, so native runs in
+	# singleplayer). The server cancels the quest and charges native's
+	# return penalty; the local log drops it at once.
+	("cf_coop_quest_abandon", [
+		(store_script_param, ":quest_no", 1),
+		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_coop_outbox_push",
+			multiplayer_event_multiplayer_campaign_quest_claim, ":quest_no", coop_quest_choice_abandon, 0),
+		(call_script, "script_cancel_quest", ":quest_no"),
 	]),
 
 	# Client: the claim for a quest whose native reward has one answer.
@@ -12558,6 +12580,53 @@ coop_scripts = [
 			(display_message, "@[QST] {s10}: looters destroyed -> {reg1}"),
 		(try_end),
 		(dict_free, "$coop_quest_dict"),
+	]),
+
+	# Server: marks an active troublesome-bandits quest in the char dict
+	# file named in s11 as beaten by its holder (_state 1) when the beaten
+	# party is the quest's own band. The tick then succeeds the quest; a
+	# band that vanishes without this mark (another player or a lord beat
+	# it) cancels it instead. Written to the file directly, like the looter
+	# credit, so a participant who has not rejoined yet is credited too.
+	("coop_quest_credit_bandits", [
+		(store_script_param, ":beaten_party", 1),
+		(dict_create, "$coop_quest_dict"),
+		(try_begin),
+			(dict_load_file, "$coop_quest_dict", s11),
+		(try_end),
+		(try_begin),
+			(assign, reg22, "qst_troublesome_bandits"),
+			(dict_get_int, ":st", "$coop_quest_dict", "@char_quest_{reg22}_status", coop_quest_status_cancelled),
+			(eq, ":st", coop_quest_status_active),
+			(dict_get_int, ":tp", "$coop_quest_dict", "@char_quest_{reg22}_target_party", -1),
+			(eq, ":tp", ":beaten_party"),
+			(dict_set_int, "$coop_quest_dict", "@char_quest_{reg22}_state", 1),
+			(dict_save, "$coop_quest_dict", s11),
+			(display_message, "@[QST] {s10}: troublesome bandits beaten by holder"),
+		(try_end),
+		(dict_free, "$coop_quest_dict"),
+	]),
+
+	# Server, battle-server results: credits a beaten troublesome-bandits
+	# band to every participant of the open $coop_dict whose quest it is.
+	# Keeps reg20 (the caller's enemy-roster loop index).
+	("coop_quest_credit_bandits_battle", [
+		(store_script_param, ":beaten_party", 1),
+		(assign, ":saved_reg20", reg20),
+		(dict_get_int, ":np", "$coop_dict", "@battle_num_players"),
+		(try_for_range, ":i", 0, ":np"),
+			(assign, reg20, ":i"),
+			(dict_get_str, s1, "$coop_dict", "@battle_player_{reg20}_name"),
+			(assign, ":acctid", 0),
+			(try_begin),
+				(dict_has_key, "$coop_dict", "@battle_player_{reg20}_acctid"),
+				(dict_get_int, ":acctid", "$coop_dict", "@battle_player_{reg20}_acctid"),
+			(try_end),
+			(str_store_string, s10, s1),
+			(call_script, "script_coop_char_store_dict_name_raw", ":acctid"),
+			(call_script, "script_coop_quest_credit_bandits", ":beaten_party"),
+		(try_end),
+		(assign, reg20, ":saved_reg20"),
 	]),
 
 	# Server: removes the kidnapped girl from every party that holds her,
@@ -13051,6 +13120,16 @@ coop_scripts = [
 			(assign, ":items_changed", 0),
 			(assign, ":final", coop_quest_status_completed),
 			(try_begin),
+				# Given up at the giver (only the elder offers this in native):
+				# cancelled, with native's return penalty on the giver center.
+				(eq, ":choice", coop_quest_choice_abandon),
+				(eq, ":quest_no", "qst_deliver_grain"),
+				(eq, ":st", coop_quest_status_active),
+				(call_script, "script_coop_quest_type_defaults", ":quest_no"),
+				(assign, ":rel_giver", reg2),
+				(assign, ":final", coop_quest_status_cancelled),
+				(assign, ":ok", 1),
+			(else_try),
 				(eq, ":st", coop_quest_status_failed),
 				(assign, ":final", coop_quest_status_cancelled),
 				(assign, ":ok", 1),
@@ -13661,6 +13740,9 @@ coop_scripts = [
 			(eq, ":action", coop_quest_act_peace_cancel),
 			(assign, ":status", coop_quest_status_cancelled),
 		(else_try),
+			(eq, ":action", coop_quest_act_cancel),
+			(assign, ":status", coop_quest_status_cancelled),
+		(else_try),
 			(eq, ":action", coop_quest_act_expire),
 			(call_script, "script_coop_quest_type_defaults", ":quest_no"),
 			(assign, ":rel_giver", reg2),
@@ -13766,10 +13848,27 @@ coop_scripts = [
 				(ge, ":now", ":expires"),
 				(assign, ":action", coop_quest_act_expire),
 			(else_try),
+				# The band is gone (or its id now names another party). Only
+				# a band its holder beat succeeds the quest (_state 1, set by
+				# coop_quest_credit_bandits); otherwise someone else got there
+				# first and the quest is called off without a penalty.
 				(eq, ":q", "qst_troublesome_bandits"),
 				(gt, ":tp", 0),
-				(eq, ":alive", 0),
-				(assign, ":action", coop_quest_act_succeed),
+				(assign, ":band_up", 0),
+				(try_begin),
+					(eq, ":alive", 1),
+					(party_get_template_id, ":tpl", ":tp"),
+					(eq, ":tpl", "pt_troublesome_bandits"),
+					(assign, ":band_up", 1),
+				(try_end),
+				(eq, ":band_up", 0),
+				(dict_get_int, ":state", "$coop_quest_dict", "@char_quest_{reg22}_state", 0),
+				(try_begin),
+					(eq, ":state", 1),
+					(assign, ":action", coop_quest_act_succeed),
+				(else_try),
+					(assign, ":action", coop_quest_act_cancel),
+				(try_end),
 			(else_try),
 				(eq, ":q", "qst_kidnapped_girl"),
 				(dict_get_int, ":state", "$coop_quest_dict", "@char_quest_{reg22}_state", 0),
@@ -15803,6 +15902,13 @@ coop_scripts = [
                             (eq, reg0, 1),
                             (call_script, "script_coop_quest_credit_looters", ":player_no", 1),
                         (try_end),
+                        (try_begin),
+                            (party_get_template_id, ":enemy_template", ":enemy_party"),
+                            (eq, ":enemy_template", "pt_troublesome_bandits"),
+                            (call_script, "script_coop_char_store_dict_name", ":player_no"),
+                            (eq, reg0, 1),
+                            (call_script, "script_coop_quest_credit_bandits", ":enemy_party"),
+                        (try_end),
                         (call_script, "script_coop_victory_consequences_local", ":player_no", ":enemy_party"),
                         (party_leave_cur_battle, ":enemy_party"),
                         (call_script, "script_coop_captivity_release_party_captives", ":enemy_party"),
@@ -17666,6 +17772,11 @@ coop_scripts = [
 					(party_get_template_id, ":beaten_template", ":beaten_party"),
 					(eq, ":beaten_template", "pt_looters"),
 					(val_add, ":looters_beaten", 1),
+				(try_end),
+				(try_begin),
+					(party_get_template_id, ":beaten_template", ":beaten_party"),
+					(eq, ":beaten_template", "pt_troublesome_bandits"),
+					(call_script, "script_coop_quest_credit_bandits_battle", ":beaten_party"),
 				(try_end),
 				(call_script, "script_coop_captivity_release_party_captives", ":beaten_party"),
 				(party_clear, ":beaten_party"),

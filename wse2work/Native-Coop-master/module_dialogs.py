@@ -24211,7 +24211,11 @@ I suppose there are plenty of bounty hunters around to get the job done . . .", 
 
   [anyone,"village_elder_mission_failed", [], "Ah, I am sorry to hear that {sir/madam}. I'll try to think of something else.", "village_elder_pretalk",
    [(store_partner_quest,":elder_quest"),
-    (call_script, "script_abort_quest", ":elder_quest", 1)]],
+    (try_begin),
+    (call_script, "script_cf_coop_quest_abandon", ":elder_quest"),
+    (else_try),
+    (call_script, "script_abort_quest", ":elder_quest", 1),
+    (try_end)]],
 ##
 ##  [anyone,"village_elder_generic_mission_thank", [],
 ##   "You have been so helpful {sir/madam}. I do not know how to thank you.", "village_elder_generic_mission_completed",[]],

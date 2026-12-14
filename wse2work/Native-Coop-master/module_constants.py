@@ -2039,6 +2039,10 @@ coop_quest_act_girl_home    = 6   # holder brought her to the giver's town
 coop_quest_act_lord_1       = 7   # persuade-lords: lord 1 captured by the holder
 coop_quest_act_lord_2       = 8   # persuade-lords: lord 2 captured by the holder
 coop_quest_act_peace_cancel = 9   # persuade-lords: the kingdoms made peace on their own
+coop_quest_act_cancel       = 10  # the target is gone through no act of the holder (troublesome bandits beaten by someone else)
+# quest_claim choice: the player gave the quest up at its giver (native
+# abort_quest type 1, the elder's "I won't be able to finish it").
+coop_quest_choice_abandon   = 9
 # A caravan or herd escorting a player's quest carries that player's
 # player_no + 1 while the player is connected (stamped at accept and
 # hydrate, cleared at exit); encounters with a stamped party bounce.
