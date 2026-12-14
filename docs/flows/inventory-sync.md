@@ -160,6 +160,47 @@ sequenceDiagram
 None — all audit rows resolved module-side (native screen internals were
 already covered by `docs/archive/RE_NATIVE_SCREENS.md`; no new engine RE required).
 
+## Post-battle loot (not yet runtime-validated)
+
+Native rolls loot after a won battle (`mnu_total_victory` ->
+`script_party_calculate_loot`) and opens `change_screen_loot`. Coop
+(`module_coop_scripts.py` POST-BATTLE LOOT section):
+
+- **Roll (server).** Dedicated battle won: `coop_loot_stash_dedicated`,
+  called right after `coop_victory_consequences_dedicated` (once per
+  battle, beaten parties still active), rolls every participant's loot
+  with native's chance `30 x contribution% x (looting+10)/10 / shares`
+  (contribution = the participant's share of `@battle_player_{i}_strength`;
+  shares and looting from the participant's char dict) over the enemy
+  dead + wounded, plus native's caravan / farmer / bandit-lair plunder.
+  Local fight or local siege won: `coop_loot_stash_local` (contribution
+  100, live party, the whole beaten roster).
+- **Stash.** Items go into the char dict as `@char_loot_n` +
+  `@char_loot_{i}_item/_imod` (cap `coop_loot_max_items`), preserved by
+  `coop_save_character` like the other dict-only keys.
+- **Offer.** `coop_loot_notify` sends ch125 ev 67 `loot_available` at the
+  end of hydrate (after the inventory push), after a local fight result,
+  and after a dedicated stash to participants already on the map. The
+  client's 0.5 s poller asks with ch49 ev 42 `request_loot` once
+  `$g_coop_inv_sync_ready`, the outbox is drained and no screen or menu
+  jump is pending.
+- **Serve.** The server moves the pool out of the dict into player slots
+  `slot_player_coop_loot_item/imod_begin` + loot slot (bag slots 10-95),
+  sends ch125 ev 68 `loot_slot` per item and ev 69 `loot_sync_done`; the
+  client fills `trp_temp_troop` and opens `change_screen_loot` as a trade
+  session (`$g_coop_trade_screen_open` + `$g_coop_trade_is_loot`), so the
+  trade guards apply unchanged.
+- **Close.** The trade-close poller block diffs `trp_temp_troop` with
+  `coop_trade_client_diff` (emit `coop_emit_send_loot` -> ch49 ev 43
+  `loot_change`, trade_change layout) then sends ev 44 `loot_done`. The
+  server applies each change through `coop_inv_exchange_apply` (shared
+  with trade_change) against its own copy of the slot, so only rolled
+  items reach the player; an item the player leaves in the loot troop is
+  removed only if the player holds it. `loot_done` saves and pushes the
+  inventory. What is left behind is lost, as in native; a disconnect with
+  the screen open loses the untaken loot, never duplicates it (the dict
+  pool is cleared when it is served).
+
 ## Related docs
 
 - `xp-sync.md` — shared snapshot-slot machinery on `trp_temp_troop`.

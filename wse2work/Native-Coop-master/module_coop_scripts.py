@@ -8414,6 +8414,19 @@ coop_scripts = [
            (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_quest_{reg22}_lockout_2"),
            (dict_set_int, "$coop_char_dict", "@char_quest_{reg22}_lockout_2", ":pv"),
        (try_end),
+       # Post-battle loot waiting to be opened lives only in the dict
+       # (coop_loot_*): rolled for players who may not have rejoined yet.
+       (try_begin),
+           (dict_has_key, "$coop_char_preserve_dict", "@char_loot_n"),
+           (dict_get_int, ":loot_n", "$coop_char_preserve_dict", "@char_loot_n"),
+           (dict_set_int, "$coop_char_dict", "@char_loot_n", ":loot_n"),
+           (try_for_range, reg22, 0, ":loot_n"),
+               (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_loot_{reg22}_item"),
+               (dict_set_int, "$coop_char_dict", "@char_loot_{reg22}_item", ":pv"),
+               (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_loot_{reg22}_imod"),
+               (dict_set_int, "$coop_char_dict", "@char_loot_{reg22}_imod", ":pv"),
+           (try_end),
+       (try_end),
        (try_for_range, reg22, 0, ":preserved_pris"),
            (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_pris_troop_{reg22}"),
            (dict_set_int, "$coop_char_dict", "@char_pending_pris_troop_{reg22}", ":pv"),
@@ -9886,6 +9899,12 @@ coop_scripts = [
        (call_script, "script_coop_quest_hydrate", ":player_no"),
        (call_script, "script_coop_push_player_inventory", ":player_no"),
        (call_script, "script_coop_send_party_upgradeable_to_client", ":player_no"),
+       # After the inventory push: the client asks for its loot only once
+       # that push has landed.
+       (try_begin),
+           (eq, ":char_loaded", 1),
+           (call_script, "script_coop_loot_notify", ":player_no"),
+       (try_end),
        (try_begin),
            (eq, ":char_loaded", 0),
            # No saved character -- trigger character creation
@@ -10152,6 +10171,7 @@ coop_scripts = [
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_tavern_recruit_companion),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_tavern_ransom_companion),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_quest_pay_ransom),
+		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_request_loot),
 		(eq, ":event_type", multiplayer_event_multiplayer_campaign_debug_teleport),
 	]),
 
@@ -10709,6 +10729,42 @@ coop_scripts = [
           (try_end),
 	]),
 
+	# ch125 ev 67-69, client side of the post-battle loot. The loot is
+	# shown on trp_temp_troop (native's loot troop; not a merchant, so the
+	# screen charges nothing) and closes through the trade session: the
+	# poller's trade-close block sends the merchant-style diff as
+	# loot_change + loot_done, and the trade guards (window hook, menu
+	# jump, inventory-diff suppression) cover it unchanged.
+	("coop_client_recv_loot", [
+		(store_script_param, ":event_type", 1),
+		(store_script_param, ":p2", 2),
+		(store_script_param, ":p3", 3),
+		(store_script_param, ":p4", 4),
+		(try_begin),
+			(eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_loot_available),  # 67
+			(assign, "$g_coop_loot_available", ":p2"),
+			(gt, ":p2", 0),
+			(assign, reg1, ":p2"),
+			(display_message, "@Battle loot is waiting for you ({reg1} items).", 0xFFFFAA00),
+		(else_try),
+			(eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_loot_slot),  # 68
+			(try_begin),
+				(eq, ":p2", -1),
+				(troop_clear_inventory, "trp_temp_troop"),
+			(else_try),
+				(troop_set_inventory_slot, "trp_temp_troop", ":p2", ":p3"),
+				(troop_set_inventory_slot_modifier, "trp_temp_troop", ":p2", ":p4"),
+			(try_end),
+		(else_try),
+			(eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_loot_sync_done),  # 69
+			(assign, "$g_coop_loot_available", 0),
+			(call_script, "script_coop_trade_snapshot_merchant", "trp_temp_troop"),
+			(assign, "$g_coop_trade_is_loot", 1),
+			(assign, "$g_coop_trade_screen_open", 1),
+			(change_screen_loot, "trp_temp_troop"),
+		(try_end),
+	]),
+
 	# Snapshot a merchant's 96 stock slots into trp_temp_array_b: the
 	# baseline the trade close diffs against.
 	("coop_trade_snapshot_merchant", [
@@ -10792,6 +10848,12 @@ coop_scripts = [
                       multiplayer_event_multiplayer_campaign_trade_change,
                       ":slot", ":cur_item", ":packed_mod"),
               (else_try),
+                  (eq, ":emit_mode", coop_emit_send_loot),
+                  (multiplayer_send_4_int_to_server,
+                      multiplayer_event_multiplayer_campaign_client_events,
+                      multiplayer_event_multiplayer_campaign_loot_change,
+                      ":slot", ":cur_item", ":packed_mod"),
+              (else_try),
                   (call_script, "script_coop_outbox_push",
                       multiplayer_event_multiplayer_campaign_trade_change,
                       ":slot", ":cur_item", ":packed_mod"),
@@ -10816,16 +10878,26 @@ coop_scripts = [
 	]),
 
 	# Trade screen closed on the campaign map: send the merchant diff, then
-	# trade_done with the gold delta.
+	# trade_done with the gold delta. A loot screen (coop_client_recv_loot)
+	# closes here too: the loot troop's diff as loot_change, then loot_done.
 	("coop_trade_client_diff_and_send", [
           (multiplayer_get_my_player, ":my_player"),
           (player_get_troop_id, ":my_troop", ":my_player"),
-          (call_script, "script_coop_trade_client_diff", "trp_find_item_cheat", ":my_troop", coop_emit_send),
-          (store_troop_gold, ":cur_gold", ":my_troop"),
-          (store_sub, ":gold_delta", ":cur_gold", "$g_coop_trade_gold_before"),
-          (multiplayer_send_2_int_to_server,
-              multiplayer_event_multiplayer_campaign_client_events,
-              multiplayer_event_multiplayer_campaign_trade_done, ":gold_delta"),
+          (try_begin),
+              (eq, "$g_coop_trade_is_loot", 1),
+              (assign, "$g_coop_trade_is_loot", 0),
+              (call_script, "script_coop_trade_client_diff", "trp_temp_troop", ":my_troop", coop_emit_send_loot),
+              (multiplayer_send_int_to_server,
+                  multiplayer_event_multiplayer_campaign_client_events,
+                  multiplayer_event_multiplayer_campaign_loot_done),
+          (else_try),
+              (call_script, "script_coop_trade_client_diff", "trp_find_item_cheat", ":my_troop", coop_emit_send),
+              (store_troop_gold, ":cur_gold", ":my_troop"),
+              (store_sub, ":gold_delta", ":cur_gold", "$g_coop_trade_gold_before"),
+              (multiplayer_send_2_int_to_server,
+                  multiplayer_event_multiplayer_campaign_client_events,
+                  multiplayer_event_multiplayer_campaign_trade_done, ":gold_delta"),
+          (try_end),
 
           # The server applies bought/sold items itself (trade_change
           # inverse) and answers trade_done with a full inventory push.
@@ -15572,6 +15644,26 @@ coop_scripts = [
                 (this_or_next|neq, ":old_item", ":item_id"),
                 (neq, ":old_imod", ":imod"),
                 (player_get_troop_id, ":troop_no", ":player_no"),
+                (call_script, "script_coop_inv_exchange_apply", ":troop_no", ":old_item", ":old_imod", ":item_id", ":dest_slot"),
+            (try_end),
+        	]),
+
+	# Player side of one changed merchant/loot slot: the item that left the
+	# other troop's slot (arg2/arg3, -1 = none) goes to the player, and the
+	# item now in it (arg4, -1 = none) comes off the player. arg5 is the
+	# client's player-slot hint (-1 = none): where a received item landed,
+	# or where a given item came from. Shared by trade_change and
+	# loot_change.
+	# INPUT: arg1 = player troop, arg2 = received item, arg3 = its imod,
+	#        arg4 = given item, arg5 = player slot hint
+	# OUTPUT: reg0 = 1 if the given item was taken off the player (or none
+	#         was given), 0 if the player did not hold it
+	("coop_inv_exchange_apply", [
+		(store_script_param, ":troop_no", 1),
+		(store_script_param, ":old_item", 2),
+		(store_script_param, ":old_imod", 3),
+		(store_script_param, ":item_id", 4),
+		(store_script_param, ":dest_slot", 5),
                 (try_begin),
                     (ge, ":old_item", 0),
                     # Honour the client's slot when it is a real, empty slot;
@@ -15590,6 +15682,7 @@ coop_scripts = [
                         (troop_add_item, ":troop_no", ":old_item", ":old_imod"),
                     (try_end),
                 (try_end),
+                (assign, ":removed", 1),
                 (try_begin),
                     (ge, ":item_id", 0),
                     # Sold item: clear the exact slot the client sold from when
@@ -15606,11 +15699,15 @@ coop_scripts = [
                     (try_end),
                     (try_begin),
                         (eq, ":removed", 0),
+                        (store_item_kind_count, ":count_before", ":item_id", ":troop_no"),
                         (troop_remove_item, ":troop_no", ":item_id"),
+                        (store_item_kind_count, ":count_after", ":item_id", ":troop_no"),
+                        (lt, ":count_after", ":count_before"),
+                        (assign, ":removed", 1),
                     (try_end),
                 (try_end),
-            (try_end),
-        	]),
+                (assign, reg0, ":removed"),
+	]),
 
 	# ch49 ev 31: a client-side relation change. Bounded per event and
 	# limited to real relation targets; applied through the native script
@@ -16059,6 +16156,8 @@ coop_scripts = [
                         # center's pre-transfer faction, so it runs
                         # BEFORE the capture script clears/transfers.
                         (call_script, "script_coop_victory_consequences_local", ":player_no", ":siege_center"),
+                        # Before the capture clears the garrison it loots.
+                        (call_script, "script_coop_loot_stash_local", ":player_no", ":siege_center"),
                         (call_script, "script_coop_siege_capture_consequences", ":player_no", ":siege_center"),
                         # castle_taken renown +5 (single participant,
                         # applied directly -- no stash needed).
@@ -16108,6 +16207,7 @@ coop_scripts = [
                             (call_script, "script_coop_quest_credit_bandits", ":enemy_party"),
                         (try_end),
                         (call_script, "script_coop_victory_consequences_local", ":player_no", ":enemy_party"),
+                        (call_script, "script_coop_loot_stash_local", ":player_no", ":enemy_party"),
                         (party_leave_cur_battle, ":enemy_party"),
                         (call_script, "script_coop_captivity_release_party_captives", ":enemy_party"),
                         (party_clear, ":enemy_party"),
@@ -16122,6 +16222,7 @@ coop_scripts = [
                 (try_end),
                 # Save character
                 (call_script, "script_coop_save_character", ":player_no"),
+                (call_script, "script_coop_loot_notify", ":player_no"),
                 # Re-push char sync: the join-time push predates this event,
                 # so the client's player/companion XP is stale until now.
                 (call_script, "script_coop_send_char_sync_to_client", ":player_no"),
@@ -16306,6 +16407,14 @@ coop_scripts = [
             (store_script_param, ":p3", 3),
             (store_script_param, ":p4", 4),
             (call_script, "script_coop_client_recv_inventory", ":event_type", ":p2", ":p3", ":p4"),
+        (else_try),
+            (this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_loot_available),  # 67
+            (this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_loot_slot),  # 68
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_loot_sync_done),  # 69
+            (store_script_param, ":p2", 2),
+            (store_script_param, ":p3", 3),
+            (store_script_param, ":p4", 4),
+            (call_script, "script_coop_client_recv_loot", ":event_type", ":p2", ":p3", ":p4"),
         (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_party_stack_num_upgradeable),  # 22
             (store_script_param, ":stack_idx", 2),
@@ -16719,6 +16828,19 @@ coop_scripts = [
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_captivity_ransom_answer),  # 41
             (store_script_param, ":accept", 3),
             (call_script, "script_coop_ev_cli_captivity_ransom_answer", ":player_no", ":accept"),
+        # --- Post-battle loot (42-44) ---
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_request_loot),  # 42
+            (call_script, "script_coop_ev_cli_request_loot", ":player_no"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_loot_change),  # 43
+            (store_script_param, ":slot", 3),
+            (store_script_param, ":item_id", 4),
+            (store_script_param, ":packed_mod", 5),  # imod | (player slot+1) << 8
+            (call_script, "script_coop_ev_cli_loot_change", ":player_no", ":slot", ":item_id", ":packed_mod"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_loot_done),  # 44
+            (call_script, "script_coop_ev_cli_loot_done", ":player_no"),
         (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_guild_debt_pay),  # 45
             (call_script, "script_coop_ev_cli_guild_debt_pay", ":player_no"),
@@ -17394,6 +17516,451 @@ coop_scripts = [
 		(display_message, "@Battle data written: {reg1} ally troops ({reg3} parties) + player vs {reg2} enemies ({reg4} parties)."),
 	]),
 
+	# ==================================================================
+	# POST-BATTLE LOOT
+	# ==================================================================
+	# Native rolls loot once after a won battle (mnu_total_victory ->
+	# script_party_calculate_loot) into trp_temp_troop and opens
+	# change_screen_loot on it. Coop rolls each participant's loot on the
+	# server at result apply with the same formula, keeps it in the char
+	# dict until the player is back on the map, and serves it through the
+	# trade screen's close-diff machinery: the server only ever hands over
+	# items it rolled, and the player's inventory stays server-owned.
+	#
+	# Loot chance per casualty (native party_calculate_loot):
+	#   player_loot_share * 3 * contribution% * (looting + 10) / 10 / shares
+	# shares = player_loot_share + regular troops + hero_loot_share per hero.
+
+	# Rolls one casualty stack into trp_temp_troop's inventory.
+	# INPUT: arg1 = casualty troop, arg2 = count, arg3 = loot probability
+	("coop_loot_roll_stack", [
+		(store_script_param, ":troop", 1),
+		(store_script_param, ":count", 2),
+		(store_script_param, ":prob", 3),
+		(try_begin),
+			(gt, ":prob", 0),
+			(neg|troop_is_hero, ":troop"),
+			(try_for_range, ":unused", 0, ":count"),
+				(troop_loot_troop, "trp_temp_troop", ":troop", ":prob"),
+			(try_end),
+		(try_end),
+	]),
+
+	# Trade goods from a beaten caravan, food from a farmer or bandit lair
+	# (native party_calculate_loot, plunder block), added to
+	# trp_temp_troop. The party must still be active.
+	# INPUT: arg1 = beaten party, arg2 = contribution %, arg3 = shares
+	("coop_loot_plunder", [
+		(store_script_param, ":enemy_party", 1),
+		(store_script_param, ":contribution", 2),
+		(store_script_param, ":shares", 3),
+		(try_begin),
+			(gt, ":enemy_party", 0),
+			(party_is_active, ":enemy_party"),
+			(gt, ":shares", 0),
+			(this_or_next|party_slot_eq, ":enemy_party", slot_party_type, spt_kingdom_caravan),
+			(this_or_next|party_slot_eq, ":enemy_party", slot_party_type, spt_bandit_lair),
+			(party_slot_eq, ":enemy_party", slot_party_type, spt_village_farmer),
+			(store_mul, ":plunder_amount", player_loot_share, 30),
+			(val_mul, ":plunder_amount", ":contribution"),
+			(val_div, ":plunder_amount", 100),
+			(val_div, ":plunder_amount", ":shares"),
+			(try_begin),
+				(party_slot_eq, ":enemy_party", slot_party_type, spt_kingdom_caravan),
+				(reset_item_probabilities, 100),
+				(assign, ":range_min", trade_goods_begin),
+				(assign, ":range_max", trade_goods_end),
+			(else_try),
+				(party_slot_eq, ":enemy_party", slot_party_type, spt_bandit_lair),
+				(val_div, ":plunder_amount", 2),
+				(reset_item_probabilities, 1),
+				(assign, ":range_min", food_begin),
+				(assign, ":range_max", food_end),
+			(else_try),
+				(val_div, ":plunder_amount", 5),
+				(reset_item_probabilities, 1),
+				(assign, ":range_min", food_begin),
+				(assign, ":range_max", food_end),
+			(try_end),
+			(gt, ":plunder_amount", 0),
+			(store_sub, ":item_to_price_slot", slot_town_trade_good_prices_begin, trade_goods_begin),
+			(try_for_range, ":cur_goods", ":range_min", ":range_max"),
+				(try_begin),
+					(neg|party_slot_eq, ":enemy_party", slot_party_type, spt_bandit_lair),
+					(store_add, ":cur_price_slot", ":cur_goods", ":item_to_price_slot"),
+					(party_get_slot, ":cur_price", ":enemy_party", ":cur_price_slot"),
+				(else_try),
+					(assign, ":cur_price", maximum_price_factor),
+					(val_add, ":cur_price", average_price_factor),
+					(val_div, ":cur_price", 3),
+				(try_end),
+				(val_max, ":cur_price", 1),
+				(store_mul, ":cur_probability", 100, average_price_factor),
+				(val_div, ":cur_probability", ":cur_price"),
+				(set_item_probability_in_merchandise, ":cur_goods", ":cur_probability"),
+			(try_end),
+			(troop_add_merchandise, "trp_temp_troop", itp_type_goods, ":plunder_amount"),
+		(try_end),
+	]),
+
+	# Appends trp_temp_troop's rolled items to the loot pool of the char
+	# dict open in $coop_loot_dict (up to coop_loot_max_items), then empties
+	# trp_temp_troop. Sorted first, so the screen shows native's order.
+	# OUTPUT: reg0 = items added
+	("coop_loot_append_temp_to_dict", [
+		(assign, ":n", 0),
+		(try_begin),
+			(dict_has_key, "$coop_loot_dict", "@char_loot_n"),
+			(dict_get_int, ":n", "$coop_loot_dict", "@char_loot_n"),
+		(try_end),
+		(assign, ":added", 0),
+		(troop_sort_inventory, "trp_temp_troop"),
+		(troop_get_inventory_capacity, ":inv_cap", "trp_temp_troop"),
+		(try_for_range, ":slot", 0, ":inv_cap"),
+			(lt, ":n", coop_loot_max_items),
+			(troop_get_inventory_slot, ":item", "trp_temp_troop", ":slot"),
+			(gt, ":item", 0),
+			(troop_get_inventory_slot_modifier, ":imod", "trp_temp_troop", ":slot"),
+			(assign, reg22, ":n"),
+			(dict_set_int, "$coop_loot_dict", "@char_loot_{reg22}_item", ":item"),
+			(dict_set_int, "$coop_loot_dict", "@char_loot_{reg22}_imod", ":imod"),
+			(val_add, ":n", 1),
+			(val_add, ":added", 1),
+		(try_end),
+		(dict_set_int, "$coop_loot_dict", "@char_loot_n", ":n"),
+		(troop_clear_inventory, "trp_temp_troop"),
+		(assign, reg0, ":added"),
+	]),
+
+	# Loot shares and best looting skill of a player's saved party, read
+	# from the char dict open in $coop_loot_dict (the player may be offline,
+	# and a rejoiner's party is rebuilt from this dict anyway). Player
+	# troops are not saved as stacks, so every saved stack is a follower.
+	# OUTPUT: reg0 = shares, reg1 = looting skill
+	("coop_loot_shares_from_dict", [
+		(assign, ":shares", player_loot_share),
+		(assign, ":looting", 0),
+		(try_begin),
+			(assign, reg22, "skl_looting"),
+			(dict_has_key, "$coop_loot_dict", "@char_skl_{reg22}"),
+			(dict_get_int, ":looting", "$coop_loot_dict", "@char_skl_{reg22}"),
+		(try_end),
+		(assign, ":num_stacks", 0),
+		(try_begin),
+			(dict_has_key, "$coop_loot_dict", "@char_party_stacks"),
+			(dict_get_int, ":num_stacks", "$coop_loot_dict", "@char_party_stacks"),
+		(try_end),
+		(try_for_range, reg22, 0, ":num_stacks"),
+			(dict_get_int, ":stack_troop", "$coop_loot_dict", "@char_party_troop_{reg22}"),
+			(gt, ":stack_troop", 0),
+			(try_begin),
+				(troop_is_hero, ":stack_troop"),
+				(val_add, ":shares", hero_loot_share),
+				(store_skill_level, ":hero_looting", "skl_looting", ":stack_troop"),
+				(val_max, ":looting", ":hero_looting"),
+			(else_try),
+				(dict_get_int, ":stack_size", "$coop_loot_dict", "@char_party_count_{reg22}"),
+				(val_add, ":shares", ":stack_size"),
+			(try_end),
+		(try_end),
+		(assign, reg0, ":shares"),
+		(assign, reg1, ":looting"),
+	]),
+
+	# Native loot probability. INPUT: arg1 = contribution %, arg2 = looting
+	# skill, arg3 = shares. OUTPUT: reg0
+	("coop_loot_probability", [
+		(store_script_param, ":contribution", 1),
+		(store_script_param, ":looting", 2),
+		(store_script_param, ":shares", 3),
+		(store_mul, ":prob", player_loot_share, 3),
+		(val_mul, ":prob", ":contribution"),
+		(val_add, ":looting", 10),
+		(val_mul, ":prob", ":looting"),
+		(val_div, ":prob", 10),
+		(val_max, ":shares", 1),
+		(val_div, ":prob", ":shares"),
+		(assign, reg0, ":prob"),
+	]),
+
+	# Dedicated battle won: roll every participant's loot from the enemy
+	# casualties in $coop_dict and stash it in their char dicts. Runs once
+	# per battle, inside coop_apply_battle_results' victory branch, while
+	# the beaten parties are still active (plunder reads their type and
+	# prices). Contribution = the participant's share of the summed
+	# @battle_player_{i}_strength, the split A7 uses for gold.
+	# INPUT: arg1 = applying player_no (it is notified at hydrate end)
+	("coop_loot_stash_dedicated", [
+		(store_script_param, ":applying_player", 1),
+		(dict_get_int, ":num_bp", "$coop_dict", "@battle_num_players"),
+		(dict_get_int, ":num_ep", "$coop_dict", "@num_parties_enemy"),
+		(assign, ":total_strength", 0),
+		(try_for_range, reg25, 0, ":num_bp"),
+			(dict_get_int, ":s_i", "$coop_dict", "@battle_player_{reg25}_strength"),
+			(val_add, ":total_strength", ":s_i"),
+		(try_end),
+		(assign, ":ep0", 0),
+		(try_begin),
+			(call_script, "script_coop_battle_dict_has_roster_party", "$coop_dict", 0, 0),
+			(eq, reg0, 1),
+			(call_script, "script_coop_battle_dict_read_roster_party", "$coop_dict", 0, 0),
+			(assign, ":ep0", reg0),
+		(try_end),
+		# The stack-cas accessors write their params back into reg20/reg21,
+		# so the party/stack loops use those and the player loop reg25
+		# (same convention as coop_victory_consequences_dedicated).
+		(val_max, ":total_strength", 1),
+		(try_for_range, reg25, 0, ":num_bp"),
+			(dict_get_int, ":my_str", "$coop_dict", "@battle_player_{reg25}_strength"),
+			(gt, ":my_str", 0),
+			(store_mul, ":contribution", ":my_str", 100),
+			(val_div, ":contribution", ":total_strength"),
+			(dict_get_str, s1, "$coop_dict", "@battle_player_{reg25}_name"),
+			(assign, ":st_acctid", 0),
+			(try_begin),
+				(dict_has_key, "$coop_dict", "@battle_player_{reg25}_acctid"),
+				(dict_get_int, ":st_acctid", "$coop_dict", "@battle_player_{reg25}_acctid"),
+			(try_end),
+			(str_store_string, s10, s1),
+			(call_script, "script_coop_char_store_dict_name_raw", ":st_acctid"),
+			(dict_create, "$coop_loot_dict"),
+			(try_begin),
+				(dict_load_file, "$coop_loot_dict", s11),
+			(try_end),
+			(try_begin),
+				# Only a saved character can receive loot.
+				(dict_has_key, "$coop_loot_dict", "@char_level"),
+				(call_script, "script_coop_loot_shares_from_dict"),
+				(assign, ":shares", reg0),
+				(assign, ":looting", reg1),
+				(call_script, "script_coop_loot_probability", ":contribution", ":looting", ":shares"),
+				(assign, ":prob", reg0),
+				(troop_clear_inventory, "trp_temp_troop"),
+				(try_for_range, reg20, 0, ":num_ep"),
+					(call_script, "script_coop_battle_dict_get_stack_cas_count", 0, reg20),
+					(assign, ":ncs", reg0),
+					(try_for_range, reg21, 0, ":ncs"),
+						(call_script, "script_coop_battle_dict_get_stack_cas", 0, reg20, reg21),
+						(assign, ":cas_troop", reg0),
+						(store_add, ":cas_count", reg1, reg2),
+						(call_script, "script_coop_loot_roll_stack", ":cas_troop", ":cas_count", ":prob"),
+					(try_end),
+				(try_end),
+				(call_script, "script_coop_loot_plunder", ":ep0", ":contribution", ":shares"),
+				(call_script, "script_coop_loot_append_temp_to_dict"),
+				(assign, ":added", reg0),
+				(dict_save, "$coop_loot_dict", s11),
+				(assign, reg1, ":added"),
+				(assign, reg2, ":prob"),
+				(assign, reg3, ":contribution"),
+				(display_message, "@[LOOT] stash {s1}: {reg1} items (chance {reg2}, contribution {reg3}%)"),
+			(try_end),
+			(dict_free, "$coop_loot_dict"),
+		(try_end),
+		# Participants already on the map hydrated before this stash.
+		(get_max_players, ":num_players"),
+		(try_for_range, ":other", 1, ":num_players"),
+			(neq, ":other", ":applying_player"),
+			(player_is_active, ":other"),
+			(player_slot_eq, ":other", slot_player_coop_char_state, coop_char_state_ready),
+			(call_script, "script_coop_loot_notify", ":other"),
+		(try_end),
+	]),
+
+	# Local fight or local siege won: the client fought the whole beaten
+	# roster alone, so every regular in it is a casualty and the player's
+	# contribution is 100. Shares and looting come from the live party.
+	# INPUT: arg1 = player_no, arg2 = beaten party (or besieged center)
+	("coop_loot_stash_local", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":enemy_party", 2),
+		(try_begin),
+			(gt, ":enemy_party", 0),
+			(party_is_active, ":enemy_party"),
+			(player_get_party_id, ":party_no", ":player_no"),
+			(gt, ":party_no", 0),
+			(assign, ":shares", player_loot_share),
+			(party_get_num_companion_stacks, ":num_stacks", ":party_no"),
+			(try_for_range, ":i", 0, ":num_stacks"),
+				(party_stack_get_troop_id, ":stack_troop", ":party_no", ":i"),
+				(neg|is_between, ":stack_troop", multiplayer_campaign_player_troops_begin, multiplayer_campaign_player_troops_end),
+				(try_begin),
+					(troop_is_hero, ":stack_troop"),
+					(val_add, ":shares", hero_loot_share),
+				(else_try),
+					(party_stack_get_size, ":stack_size", ":party_no", ":i"),
+					(val_add, ":shares", ":stack_size"),
+				(try_end),
+			(try_end),
+			(party_get_skill_level, ":looting", ":party_no", "skl_looting"),
+			(call_script, "script_coop_loot_probability", 100, ":looting", ":shares"),
+			(assign, ":prob", reg0),
+			(troop_clear_inventory, "trp_temp_troop"),
+			(party_get_num_companion_stacks, ":num_enemy_stacks", ":enemy_party"),
+			(try_for_range, ":i", 0, ":num_enemy_stacks"),
+				(party_stack_get_troop_id, ":cas_troop", ":enemy_party", ":i"),
+				(party_stack_get_size, ":cas_count", ":enemy_party", ":i"),
+				(call_script, "script_coop_loot_roll_stack", ":cas_troop", ":cas_count", ":prob"),
+			(try_end),
+			(call_script, "script_coop_loot_plunder", ":enemy_party", 100, ":shares"),
+			(call_script, "script_coop_char_store_dict_name", ":player_no"),
+			(try_begin),
+				(eq, reg0, 1),
+				(dict_create, "$coop_loot_dict"),
+				(try_begin),
+					(dict_load_file, "$coop_loot_dict", s11),
+				(try_end),
+				(call_script, "script_coop_loot_append_temp_to_dict"),
+				(assign, ":added", reg0),
+				(dict_save, "$coop_loot_dict", s11),
+				(dict_free, "$coop_loot_dict"),
+				(str_store_player_username, s1, ":player_no"),
+				(assign, reg1, ":added"),
+				(assign, reg2, ":prob"),
+				(display_message, "@[LOOT] stash {s1}: {reg1} items (chance {reg2}, local fight)"),
+			(try_end),
+			(troop_clear_inventory, "trp_temp_troop"),
+		(try_end),
+	]),
+
+	# Tells a player how much loot waits in its char dict (ch125 ev 67);
+	# the client asks for it once it is idle on the map.
+	("coop_loot_notify", [
+		(store_script_param, ":player_no", 1),
+		(try_begin),
+			(call_script, "script_coop_char_store_dict_name", ":player_no"),
+			(eq, reg0, 1),
+			(dict_create, "$coop_loot_dict"),
+			(try_begin),
+				(dict_load_file, "$coop_loot_dict", s11),
+			(try_end),
+			(assign, ":n", 0),
+			(try_begin),
+				(dict_has_key, "$coop_loot_dict", "@char_loot_n"),
+				(dict_get_int, ":n", "$coop_loot_dict", "@char_loot_n"),
+			(try_end),
+			(dict_free, "$coop_loot_dict"),
+			(gt, ":n", 0),
+			(multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
+				multiplayer_event_multiplayer_campaign_server_event_loot_available, ":n"),
+		(try_end),
+	]),
+
+	# ch49 ev 42: the client is idle on the map and wants its loot. The
+	# pool moves out of the char dict into the player slots (a loot screen
+	# that is never closed loses what was not taken, as in native), and the
+	# client gets it slot by slot, then loot_sync_done opens the screen.
+	("coop_ev_cli_request_loot", [
+		(store_script_param, ":player_no", 1),
+		(try_begin),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(call_script, "script_coop_char_store_dict_name", ":player_no"),
+			(eq, reg0, 1),
+			(try_for_range, ":slot", coop_loot_first_slot, coop_loot_end_slot),
+				(store_add, ":item_slot", slot_player_coop_loot_item_begin, ":slot"),
+				(player_set_slot, ":player_no", ":item_slot", -1),
+				(store_add, ":imod_slot", slot_player_coop_loot_imod_begin, ":slot"),
+				(player_set_slot, ":player_no", ":imod_slot", 0),
+			(try_end),
+			(dict_create, "$coop_loot_dict"),
+			(try_begin),
+				(dict_load_file, "$coop_loot_dict", s11),
+			(try_end),
+			(assign, ":n", 0),
+			(try_begin),
+				(dict_has_key, "$coop_loot_dict", "@char_loot_n"),
+				(dict_get_int, ":n", "$coop_loot_dict", "@char_loot_n"),
+			(try_end),
+			(multiplayer_send_4_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
+				multiplayer_event_multiplayer_campaign_server_event_loot_slot, -1, 0, 0),
+			(assign, ":sent", 0),
+			(try_for_range, reg22, 0, ":n"),
+				(dict_get_int, ":item", "$coop_loot_dict", "@char_loot_{reg22}_item"),
+				(dict_get_int, ":imod", "$coop_loot_dict", "@char_loot_{reg22}_imod"),
+				(is_between, ":item", 1, coop_new_items_end),
+				(store_add, ":slot", coop_loot_first_slot, ":sent"),
+				(lt, ":slot", coop_loot_end_slot),
+				(store_add, ":item_slot", slot_player_coop_loot_item_begin, ":slot"),
+				(player_set_slot, ":player_no", ":item_slot", ":item"),
+				(store_add, ":imod_slot", slot_player_coop_loot_imod_begin, ":slot"),
+				(player_set_slot, ":player_no", ":imod_slot", ":imod"),
+				(multiplayer_send_4_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
+					multiplayer_event_multiplayer_campaign_server_event_loot_slot, ":slot", ":item", ":imod"),
+				(val_add, ":sent", 1),
+			(try_end),
+			(dict_set_int, "$coop_loot_dict", "@char_loot_n", 0),
+			(dict_save, "$coop_loot_dict", s11),
+			(dict_free, "$coop_loot_dict"),
+			(try_begin),
+				(gt, ":sent", 0),
+				(player_set_slot, ":player_no", slot_player_coop_loot_open, 1),
+				(multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
+					multiplayer_event_multiplayer_campaign_server_event_loot_sync_done, ":sent"),
+			(else_try),
+				(player_set_slot, ":player_no", slot_player_coop_loot_open, 0),
+				(multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
+					multiplayer_event_multiplayer_campaign_server_event_loot_available, 0),
+			(try_end),
+		(try_end),
+	]),
+
+	# ch49 ev 43: one loot-troop slot changed when the loot screen closed
+	# (trade_change layout). The server's copy of the slot says what was
+	# taken; a player item left in the slot is taken off the player only if
+	# the player holds it, else the slot is treated as emptied.
+	("coop_ev_cli_loot_change", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":slot", 2),
+		(store_script_param, ":item_id", 3),
+		(store_script_param, ":packed_mod", 4),
+		(assign, ":imod", ":packed_mod"),
+		(val_and, ":imod", 0xFF),
+		(assign, ":dest_slot", ":packed_mod"),
+		(val_rshift, ":dest_slot", 8),
+		(val_sub, ":dest_slot", 1),
+		(try_begin),
+			(player_slot_eq, ":player_no", slot_player_coop_loot_open, 1),
+			(is_between, ":slot", coop_loot_first_slot, coop_loot_end_slot),
+			(store_add, ":item_slot", slot_player_coop_loot_item_begin, ":slot"),
+			(store_add, ":imod_slot", slot_player_coop_loot_imod_begin, ":slot"),
+			(player_get_slot, ":old_item", ":player_no", ":item_slot"),
+			(player_get_slot, ":old_imod", ":player_no", ":imod_slot"),
+			(this_or_next|neq, ":old_item", ":item_id"),
+			(neq, ":old_imod", ":imod"),
+			(player_get_troop_id, ":troop_no", ":player_no"),
+			(call_script, "script_coop_inv_exchange_apply", ":troop_no", ":old_item", ":old_imod", ":item_id", ":dest_slot"),
+			(try_begin),
+				(eq, reg0, 0),
+				(assign, ":item_id", -1),
+				(assign, ":imod", 0),
+			(try_end),
+			(player_set_slot, ":player_no", ":item_slot", ":item_id"),
+			(player_set_slot, ":player_no", ":imod_slot", ":imod"),
+		(else_try),
+			(neg|player_slot_eq, ":player_no", slot_player_coop_loot_open, 1),
+			(str_store_player_username, s0, ":player_no"),
+			(assign, reg1, ":slot"),
+			(display_message, "@[LOOT] {s0}: loot_change REJECTED, no open loot (slot {reg1})"),
+		(try_end),
+	]),
+
+	# ch49 ev 44: loot screen closed. Whatever is left is gone (native);
+	# persist and push the authoritative inventory (its ev 26 re-arms the
+	# client's suppressed inventory diff).
+	("coop_ev_cli_loot_done", [
+		(store_script_param, ":player_no", 1),
+		(try_begin),
+			(player_slot_eq, ":player_no", slot_player_coop_loot_open, 1),
+			(player_set_slot, ":player_no", slot_player_coop_loot_open, 0),
+			(try_for_range, ":slot", coop_loot_first_slot, coop_loot_end_slot),
+				(store_add, ":item_slot", slot_player_coop_loot_item_begin, ":slot"),
+				(player_set_slot, ":player_no", ":item_slot", -1),
+			(try_end),
+			(call_script, "script_coop_save_character", ":player_no"),
+			(call_script, "script_coop_push_player_inventory", ":player_no"),
+		(try_end),
+	]),
+
 	# A7: victory consequences (dedicated battles). Runs once per battle --
 	# called inside coop_apply_battle_results' end_mp guard, victory only.
 	# Stashes per-player pending gold/renown/prisoners into char dicts
@@ -17922,6 +18489,8 @@ coop_scripts = [
 		(try_begin),
 			(eq, "$g_battle_result", 1),
 			(call_script, "script_coop_victory_consequences_dedicated", ":player_no", ":party_no"),
+			# Loot needs the beaten parties still active (plunder).
+			(call_script, "script_coop_loot_stash_dedicated", ":player_no"),
 		(try_end),
 
 		# A8: dedicated siege win -> full capture consequences.

@@ -50,7 +50,7 @@ Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, 
 | Sending your troops in without you | Combat | Planned | You cannot order your troops to fight a battle without you. |
 | Troops fleeing a lost battle | Combat | Planned | Troops on a battle server never flee, however badly the battle goes. |
 | Enemy party held during a player's battle | Combat | Known issue | While you fight a party, it keeps moving on the world map until the battle ends. |
-| Battle loot | Combat | Planned | Winning a battle gives no item loot yet. |
+| Battle loot | Combat | In testing | After a won battle the loot screen opens on the world map; pick what to keep. Built and waiting for a test. |
 | Capturing or releasing a beaten lord | Combat | Partly works | Beaten lords are captured or escape automatically; you cannot choose to let them go. |
 | Defeat, captivity and escape | Combat | Partly works | Losing a battle can make you a prisoner: the camera follows your captor until you escape, are ransomed or rescued by another player. |
 | A captive's camera follows the captor smoothly | Combat | Works | While you are a prisoner, the map camera follows your captor. |

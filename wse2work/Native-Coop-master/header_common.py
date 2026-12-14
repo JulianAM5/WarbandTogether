@@ -273,6 +273,13 @@ multiplayer_event_multiplayer_campaign_server_event_captivity_state = 64
 multiplayer_event_multiplayer_campaign_server_event_party_morale = 65
 # Item amount of one consumable slot (coop_send_slot_amount): int1 = slot, int2 = amount.
 multiplayer_event_multiplayer_campaign_server_event_inv_slot_amount = 66
+# Post-battle loot (coop_loot_*):
+#   67 loot_available: int1 = items waiting in the char dict (0 = none).
+#   68 loot_slot: int1 = loot-troop slot (-1 clears), int2 = item, int3 = imod.
+#   69 loot_sync_done: all slots sent; the client opens the loot screen.
+multiplayer_event_multiplayer_campaign_server_event_loot_available = 67
+multiplayer_event_multiplayer_campaign_server_event_loot_slot      = 68
+multiplayer_event_multiplayer_campaign_server_event_loot_sync_done = 69
 # Merchants' guild debt (coop_guild_debt_send): int1 = the debt in denars.
 # Sent at hydrate and whenever a quest, a payment or weekly interest changes it.
 # (67-69 are taken by post-battle loot.)
@@ -370,6 +377,12 @@ multiplayer_event_multiplayer_campaign_debug_declare_war = 40
 # Castle captivity: the player's answer to a ransom offer (a = 1 pay, 0 refuse).
 multiplayer_event_multiplayer_campaign_captivity_ransom_answer = 41
 
+# Post-battle loot: request_loot asks for the waiting loot (server answers
+# with ch125 68/69); loot_change = (loot slot, item, imod | (player slot+1)
+# << 8), the trade_change layout; loot_done closes the session.
+multiplayer_event_multiplayer_campaign_request_loot = 42
+multiplayer_event_multiplayer_campaign_loot_change  = 43
+multiplayer_event_multiplayer_campaign_loot_done    = 44
 # Merchants' guild: pay the whole guild debt at a guild master (no args;
 # the server re-reads the debt and the payer's gold). (42-44 are taken by
 # post-battle loot.)

@@ -1995,6 +1995,20 @@ slot_coop_inv_snap_bag_mod_begin    = 276   # 276-371: bag modifiers (slots 10-1
 coop_emit_send   = 0
 coop_emit_outbox = 1
 coop_emit_count  = 2   # diff only, emit nothing (reg0 = changed slots)
+coop_emit_send_loot = 3  # straight to the server as ch49 loot_change (loot screen)
+
+# Post-battle loot. Each participant's loot is rolled at result apply and
+# kept in the char dict (@char_loot_n, @char_loot_{i}_item/_imod) until the
+# player opens it. On request the server moves it into the player slots
+# below, keyed by the loot-troop slot the client shows it in (bag slots
+# 10-95: the merchant close diff reads slots 0-95), and checks every
+# loot_change against them. Player slots are wiped per connection.
+slot_player_coop_loot_open       = 74   # 1 while a loot screen session is open
+slot_player_coop_loot_item_begin = 200  # 200-295: item by loot-troop slot (-1 = empty)
+slot_player_coop_loot_imod_begin = 300  # 300-395: modifier by loot-troop slot
+coop_loot_first_slot = 10
+coop_loot_end_slot   = 96
+coop_loot_max_items  = coop_loot_end_slot - coop_loot_first_slot
 
 # $g_coop_visit_trade_state: an in-scene trade is armed by the dialog line
 # that opens the screen, promoted by the window hook when the trade window
