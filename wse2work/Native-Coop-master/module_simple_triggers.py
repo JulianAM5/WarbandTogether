@@ -4799,6 +4799,27 @@ simple_triggers = [
           (assign, "$g_coop_outbox_drained", 1),
           (call_script, "script_coop_outbox_drain"),
       (try_end),
+
+      # --- Post-battle loot ---
+      # The server announced waiting loot (ch125 ev 67). Ask for it once
+      # this connection's inventory push has landed and nothing else owns
+      # the screen; the reply opens the loot screen (coop_client_recv_loot).
+      # Simple triggers pause while a native window is up.
+      (try_begin),
+          (neg|multiplayer_is_server),
+          (multiplayer_is_campaign),
+          (gt, "$g_coop_loot_available", 0),
+          (eq, "$g_coop_inv_sync_ready", 1),
+          (eq, "$g_coop_outbox_drained", 1),
+          (eq, "$g_coop_captive", 0),
+          (eq, "$g_coop_in_local_visit", 0),
+          (eq, "$g_coop_pending_menu_armed", 0),
+          (neq, "$g_coop_trade_screen_open", 1),
+          (neq, "$g_coop_inv_screen_open", 1),
+          (assign, "$g_coop_loot_available", 0),
+          (multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+              multiplayer_event_multiplayer_campaign_request_loot),
+      (try_end),
    ]),
 
   # Stale center lock cleanup: release locks held by disconnected players (30s)

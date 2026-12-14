@@ -653,8 +653,8 @@
       "id": "loot",
       "milestone": "adventurer",
       "name": "Battle loot",
-      "note": "Winning a battle gives no item loot yet.",
-      "status": "Planned"
+      "note": "After a won battle the loot screen opens on the world map; pick what to keep. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Lords, ladies & companions",
