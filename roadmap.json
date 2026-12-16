@@ -477,8 +477,8 @@
       "id": "faction_membership",
       "milestone": "mercenary_vassal",
       "name": "Serving a kingdom (per-player faction)",
-      "note": "Players cannot join a kingdom yet; everyone plays as an independent.",
-      "status": "Planned"
+      "note": "Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you take go to it. Marshal campaigns, fiefs and kingdom quests are not in yet. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Reports & screens",
@@ -765,8 +765,8 @@
       "id": "mercenary_contracts",
       "milestone": "mercenary_vassal",
       "name": "Mercenary contracts",
-      "note": "Lords offer mercenary contracts, but accepting one has no lasting effect yet.",
-      "status": "Known issue"
+      "note": "A lord's mercenary contract is kept by the server: you get his advance, weekly pay on payday, and each month a choice to renew or leave. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Stability",
@@ -1389,8 +1389,8 @@
       "id": "vassalage",
       "milestone": "mercenary_vassal",
       "name": "Swearing fealty",
-      "note": "You can swear an oath to a king, but it is forgotten when you leave the hall.",
-      "status": "Known issue"
+      "note": "An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Villages",

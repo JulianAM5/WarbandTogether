@@ -13496,6 +13496,16 @@ dialogs = [
     (try_end),
   ],  "{s41}", "lord_give_conclude_2", 
   [
+    # Coop: the oath goes to the campaign server, which keeps the service
+    # (coop_ev_cli_kingdom_join). A fief offered with the invitation is not
+    # in coop yet.
+    (try_begin),
+    (call_script, "script_cf_coop_kingdom_join", coop_kingdom_join_vassal),
+    (assign, "$g_invite_faction", 0),
+    (assign, "$g_invite_faction_lord", 0),
+    (assign, "$g_invite_offered_center", 0),
+    (assign, "$g_leave_encounter",1),
+    (else_try),
 	#Pretender changes  
 	(assign, ":is_pretender", 0),
     (try_begin),
@@ -13580,7 +13590,8 @@ dialogs = [
     (assign, "$g_invite_faction", 0),
     (assign, "$g_invite_faction_lord", 0),
     (assign, "$g_invite_offered_center", 0),
-    (assign, "$g_leave_encounter",1)]],
+    (assign, "$g_leave_encounter",1),
+    (try_end)]],
 
   [anyone,"lord_give_conclude_2", [
   (troop_slot_eq, "$g_talk_troop", slot_troop_spouse, "trp_player"),
@@ -13634,8 +13645,12 @@ dialogs = [
  You will no longer hold land or titles in my name, and you are released from your duties to my house.\
  You are free, {playername}.", "lord_ask_leave_service_end",
    [
+        (try_begin),
+        (call_script, "script_cf_coop_kingdom_leave"),
+        (else_try),
         (call_script, "script_add_log_entry", logent_renounced_allegiance,   "trp_player",  -1, "$g_talk_troop", "$g_talk_troop_faction"),
         (call_script, "script_player_leave_faction", 1), #1 means give back fiefs
+        (try_end),
     ]],
 
   [anyone|plyr ,"lord_ask_leave_service_end", [], "Thank you, sir. It was an honour to serve you..", "lord_ask_leave_service_end_2",[]],
@@ -14352,7 +14367,8 @@ Hand over my {reg19} denars, if you please, and end our business together.", "lo
 								  
 								  
 								  
-  [anyone,"lord_propose_mercenary", [(call_script, "script_party_calculate_strength", "p_main_party", 0),
+  [anyone,"lord_propose_mercenary", [(call_script, "script_coop_my_party"),
+                                     (call_script, "script_party_calculate_strength", reg0, 0),
                                      (assign, ":offer_value", reg0),
                                      (val_add, ":offer_value", 100),
                                      (call_script, "script_round_value", ":offer_value"),
@@ -14389,10 +14405,16 @@ Hand over my {reg19} denars, if you please, and end our business together.", "lo
 
   [anyone,"lord_mercenary_service_verify_2", [], "That will do. You've made a wise choice, my friend.\
  {s9} does well by its loyal fighters, you will receive many rewards for your service.", "lord_mercenary_service_accept_3", [
+     # Coop: the campaign server pays the advance and keeps the contract
+     # (coop_ev_cli_kingdom_join).
+     (try_begin),
+     (call_script, "script_cf_coop_kingdom_join", coop_kingdom_join_mercenary),
+     (else_try),
      (call_script, "script_troop_add_gold", "trp_player", "$temp"),
      (store_current_day, ":cur_day"),
      (store_add, "$mercenary_service_next_renew_day", ":cur_day", 30),
      (call_script, "script_player_join_faction", "$g_talk_troop_faction"),
+     (try_end),
      (str_store_faction_name, s9, "$g_talk_troop_faction"),]],
 
   [anyone,"lord_mercenary_service_accept_3", [], "Now, I suggest you prepare for a serious campaign.\

@@ -293,7 +293,15 @@ multiplayer_event_multiplayer_campaign_server_event_lord_offer = 71
 # int2 = icon. Rider when the character has a horse equipped, walker otherwise,
 # as native's per-frame p_main_party icon trigger. Sent on change to everyone
 # and for every player party in the join-time initial information.
-multiplayer_event_multiplayer_campaign_server_event_party_icon = 71
+# (Was 71 too, which made the client read every icon change as a lord's
+# quest offer.)
+multiplayer_event_multiplayer_campaign_server_event_party_icon = 72
+# The kingdom a player serves (coop_kingdom_send): int1 = kingdom (0 =
+# independent), int2 = homage (bit 0) | mercenary contract ended, waiting
+# for the player's answer (bit 1) | weekly mercenary pay (bits 2-23),
+# int3 = the day the mercenary contract runs out + 1 (0 = none). Sent at
+# hydrate, on every change and before a payday's wage report.
+multiplayer_event_multiplayer_campaign_server_event_kingdom_state = 73
 
 #multiplayer campaign client events
 multiplayer_event_multiplayer_campaign_leave_encounter = 0
@@ -397,6 +405,16 @@ multiplayer_event_multiplayer_campaign_loot_done    = 44
 # the server re-reads the debt and the payer's gold). (42-44 are taken by
 # post-battle loot.)
 multiplayer_event_multiplayer_campaign_guild_debt_pay = 45
+
+# Serving a kingdom. join and leave come from a hall talk, so they go
+# through the visit outbox and the server re-checks the lord and the center.
+#   46 kingdom_join:  a = lord, b = coop_kingdom_join_*, c = center
+#   47 kingdom_leave: a = lord (the king who releases the player), b = center
+#   48 kingdom_renew: a = 1 renew the mercenary contract, 0 end it (live,
+#                     from the contract-ended menu on the map)
+multiplayer_event_multiplayer_campaign_kingdom_join  = 46
+multiplayer_event_multiplayer_campaign_kingdom_leave = 47
+multiplayer_event_multiplayer_campaign_kingdom_renew = 48
 
 #multiplayer message types
 multiplayer_message_type_auto_team_balance_done      = 2
