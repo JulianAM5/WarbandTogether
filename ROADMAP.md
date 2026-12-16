@@ -43,7 +43,7 @@ Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, 
 | Bandit lairs | Travel & world map | Works | Hideouts appear on the map when a player rides within sight of one, and can be attacked with Fight in Multiplayer Battle. |
 | Map encounters | Travel & world map | Partly works | Every party you meet on the map is treated as hostile for now. |
 | Retreating, surrendering and sending troops in without you | Travel & world map | Planned | When an enemy attacks you on the map you can simply leave; there is no retreat with a rearguard, no surrender, and no sending your troops in without you. |
-| Talking to parties on the map | Travel & world map | In testing | Talk from the map encounter menu: bandits and deserters ask a toll and leave you alone for three days once paid; manhunters, farmers and caravans can be chatted with. Lords on the map, demanding surrender and robbing caravans or farmers are not in yet. Built and waiting for a test. |
+| Talking to parties on the map | Travel & world map | Works | Talk from the map encounter menu: bandits and deserters ask a toll and leave you alone for three days once paid; manhunters, farmers and caravans can be chatted with. Lords on the map, demanding surrender and robbing caravans or farmers are not in yet. |
 | The world moves on: lords, caravans, prosperity | Travel & world map | In testing |  |
 | Field battles | Combat | Works |  |
 | Joining a battle already under way | Combat | Planned | You cannot join a battle that two other armies are already fighting. |
