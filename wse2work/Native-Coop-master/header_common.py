@@ -302,9 +302,8 @@ multiplayer_event_multiplayer_campaign_server_event_party_icon = 72
 # int3 = the day the mercenary contract runs out + 1 (0 = none). Sent at
 # hydrate, on every change and before a payday's wage report.
 multiplayer_event_multiplayer_campaign_server_event_kingdom_state = 73
-# Prisoners: (kind, troop, value), kind = coop_prisoner_news_* (ransom
-# offer for a lord held, the prisoners' answer to a recruiting offer,
-# recruits who ran off in the night).
+# Prisoners: (kind, troop, value), kind = coop_prisoner_news_* (a ransom
+# offer for a lord the player holds).
 multiplayer_event_multiplayer_campaign_server_event_prisoner_news = 74
 
 #multiplayer campaign client events
@@ -434,12 +433,8 @@ multiplayer_event_multiplayer_campaign_map_talk_toll = 49
 #      for the prisoners it still finds in the player's party.
 #   51 ransom_offer_answer: a = 1 accept, 0 refuse the pending offer for a
 #      lord the player holds (ch125 74 kind 1). Live, from a map menu.
-#   52 recruit_prisoners: a = 0 make the offer, 1 take who accepted,
-#      2 turn them away. Live, from the center menu; the server rolls the
-#      answer and replies with ch125 74 kind 2.
 multiplayer_event_multiplayer_campaign_tavern_sell_prisoners = 50
 multiplayer_event_multiplayer_campaign_ransom_offer_answer   = 51
-multiplayer_event_multiplayer_campaign_recruit_prisoners     = 52
 
 #multiplayer message types
 multiplayer_message_type_auto_team_balance_done      = 2

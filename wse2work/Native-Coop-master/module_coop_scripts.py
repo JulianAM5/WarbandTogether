@@ -10300,7 +10300,6 @@ coop_scripts = [
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_map_talk_toll),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_tavern_sell_prisoners),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_ransom_offer_answer),
-		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_recruit_prisoners),
 		(eq, ":event_type", multiplayer_event_multiplayer_campaign_debug_teleport),
 	]),
 
@@ -17929,7 +17928,7 @@ coop_scripts = [
             (store_script_param, ":band", 3),
             (store_script_param, ":agreed", 4),
             (call_script, "script_coop_ev_cli_map_talk_toll", ":player_no", ":band", ":agreed"),
-        # --- Prisoners (50-52) ---
+        # --- Prisoners (50-51) ---
         (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_tavern_sell_prisoners),  # 50
             (store_script_param, ":troop", 3),
@@ -17940,10 +17939,6 @@ coop_scripts = [
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_ransom_offer_answer),  # 51
             (store_script_param, ":accept", 3),
             (call_script, "script_coop_ev_cli_ransom_offer_answer", ":player_no", ":accept"),
-        (else_try),
-            (eq, ":event_type", multiplayer_event_multiplayer_campaign_recruit_prisoners),  # 52
-            (store_script_param, ":action", 3),
-            (call_script, "script_coop_ev_cli_recruit_prisoners", ":player_no", ":action"),
 		(try_end),
     ]),
 
@@ -21207,8 +21202,8 @@ coop_scripts = [
 		(party_slot_ge, ":band", slot_party_coop_toll_until, ":now"),
 	]),
   # ==================================================================
-  # PRISONERS: selling to ransom brokers, recruiting prisoners, ransom
-  # offers for lords a player holds. The prisoners sit in the player's
+  # PRISONERS: selling to ransom brokers and ransom offers for lords a
+  # player holds. The prisoners sit in the player's
   # party on the campaign server; every change is made there and reaches
   # the client through the party's own replication.
   # ==================================================================
@@ -21374,20 +21369,6 @@ coop_scripts = [
 		(try_end),
 	]),
 
-	# Client, center menu: the own party holds a prisoner who could be
-	# asked to join (native's camp menu counts regular prisoners only).
-	("cf_coop_prisoner_client_can_recruit", [
-		(gt, "$g_coop_my_party", 0),
-		(assign, ":found", 0),
-		(party_get_num_prisoner_stacks, ":num_stacks", "$g_coop_my_party"),
-		(try_for_range, ":i_stack", 0, ":num_stacks"),
-			(party_prisoner_stack_get_troop_id, ":troop", "$g_coop_my_party", ":i_stack"),
-			(neg|troop_is_hero, ":troop"),
-			(assign, ":found", 1),
-		(try_end),
-		(eq, ":found", 1),
-	]),
-
 	# Server: ch125 74 to one player.
 	("coop_prisoner_send_news", [
 		(store_script_param, ":player_no", 1),
@@ -21396,114 +21377,6 @@ coop_scripts = [
 		(store_script_param, ":value", 4),
 		(multiplayer_send_4_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
 			multiplayer_event_multiplayer_campaign_server_event_prisoner_news, ":kind", ":troop", ":value"),
-	]),
-
-	# ch49 ev 52: native's camp_recruit_prisoners, rolled on the server.
-	# action 0 makes the offer: once a day, refused outright with chance
-	# (15 - persuasion) x 4 %, otherwise one random regular prisoner stack
-	# accepts, as many as the party has room for. The answer waits in the
-	# player's slots for action 1 (take them: -3 morale a head) or 2 (turn
-	# them away). Recruits may run off on the next night (coop_prisoner_tick).
-	("coop_ev_cli_recruit_prisoners", [
-		(store_script_param, ":player_no", 1),
-		(store_script_param, ":action", 2),
-		(str_store_player_username, s0, ":player_no"),
-		(try_begin),
-			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
-			(player_get_party_id, ":party", ":player_no"),
-			(gt, ":party", 0),
-			(party_is_active, ":party"),
-			(player_get_troop_id, ":ptrp", ":player_no"),
-			(player_get_slot, ":offer_troop", ":player_no", slot_player_coop_recruit_troop),
-			(player_get_slot, ":offer_size", ":player_no", slot_player_coop_recruit_size),
-			(try_begin),
-				(eq, ":action", 0),
-				(store_current_hours, ":now"),
-				(player_get_slot, ":last", ":player_no", slot_player_coop_recruit_last_hour),
-				(store_add, ":next", ":last", 24),
-				(assign, ":regular_stacks", 0),
-				(party_get_num_prisoner_stacks, ":num_stacks", ":party"),
-				(try_for_range, ":i_stack", 0, ":num_stacks"),
-					(party_prisoner_stack_get_troop_id, ":troop", ":party", ":i_stack"),
-					(neg|troop_is_hero, ":troop"),
-					(val_add, ":regular_stacks", 1),
-				(try_end),
-				(try_begin),
-					(gt, ":offer_troop", 0),
-					# Asked again before answering: the same prisoners.
-					(call_script, "script_coop_prisoner_send_news", ":player_no",
-						coop_prisoner_news_recruit_offer, ":offer_troop", ":offer_size"),
-				(else_try),
-					(gt, ":last", 0),
-					(lt, ":now", ":next"),
-					(call_script, "script_coop_prisoner_send_news", ":player_no",
-						coop_prisoner_news_recruit_offer, coop_recruit_prisoners_too_soon, 0),
-				(else_try),
-					(eq, ":regular_stacks", 0),
-					(call_script, "script_coop_prisoner_send_news", ":player_no",
-						coop_prisoner_news_recruit_offer, coop_recruit_prisoners_none, 0),
-				(else_try),
-					(store_add, ":stamp", ":now", 1),
-					(player_set_slot, ":player_no", slot_player_coop_recruit_last_hour, ":stamp"),
-					(store_random_in_range, ":rand", 0, 100),
-					(store_skill_level, ":persuasion", "skl_persuasion", ":ptrp"),
-					(store_sub, ":reject_chance", 15, ":persuasion"),
-					(val_mul, ":reject_chance", 4),
-					(assign, ":pick_troop", 0),
-					(assign, ":pick_size", 0),
-					(try_begin),
-						(ge, ":rand", ":reject_chance"),
-						(store_random_in_range, ":pick", 0, ":regular_stacks"),
-						(try_for_range, ":i_stack", 0, ":num_stacks"),
-							(party_prisoner_stack_get_troop_id, ":troop", ":party", ":i_stack"),
-							(neg|troop_is_hero, ":troop"),
-							(val_sub, ":pick", 1),
-							(lt, ":pick", 0),
-							(assign, ":num_stacks", 0),
-							(assign, ":pick_troop", ":troop"),
-							(party_prisoner_stack_get_size, ":pick_size", ":party", ":i_stack"),
-						(try_end),
-						(party_get_free_companions_capacity, ":capacity", ":party"),
-						(val_min, ":pick_size", ":capacity"),
-					(try_end),
-					(try_begin),
-						(gt, ":pick_troop", 0),
-						(gt, ":pick_size", 0),
-						(player_set_slot, ":player_no", slot_player_coop_recruit_troop, ":pick_troop"),
-						(player_set_slot, ":player_no", slot_player_coop_recruit_size, ":pick_size"),
-						(call_script, "script_coop_prisoner_send_news", ":player_no",
-							coop_prisoner_news_recruit_offer, ":pick_troop", ":pick_size"),
-					(else_try),
-						(call_script, "script_coop_prisoner_send_news", ":player_no",
-							coop_prisoner_news_recruit_offer, coop_recruit_prisoners_refused, 0),
-					(try_end),
-				(try_end),
-			(else_try),
-				(eq, ":action", 1),
-				(player_set_slot, ":player_no", slot_player_coop_recruit_troop, 0),
-				(player_set_slot, ":player_no", slot_player_coop_recruit_size, 0),
-				(gt, ":offer_troop", 0),
-				(party_count_prisoners_of_type, ":held", ":party", ":offer_troop"),
-				(val_min, ":offer_size", ":held"),
-				(party_get_free_companions_capacity, ":capacity", ":party"),
-				(val_min, ":offer_size", ":capacity"),
-				(gt, ":offer_size", 0),
-				(party_remove_prisoners, ":party", ":offer_troop", ":offer_size"),
-				(party_add_members, ":party", ":offer_troop", ":offer_size"),
-				(player_set_slot, ":player_no", slot_player_coop_recruit_joined_troop, ":offer_troop"),
-				(player_set_slot, ":player_no", slot_player_coop_recruit_joined_size, ":offer_size"),
-				(store_mul, ":morale_change", -3, ":offer_size"),
-				(call_script, "script_coop_change_party_morale", ":player_no", ":morale_change", coop_morale_reason_prisoners_joined),
-				(call_script, "script_coop_save_character", ":player_no"),
-				(str_store_troop_name_by_count, s1, ":offer_troop", ":offer_size"),
-				(assign, reg1, ":offer_size"),
-				(display_message, "@[PRISONERS] {s0}: {reg1} {s1} joined from the prisoners"),
-			(else_try),
-				(eq, ":action", 2),
-				(player_set_slot, ":player_no", slot_player_coop_recruit_troop, 0),
-				(player_set_slot, ":player_no", slot_player_coop_recruit_size, 0),
-			(try_end),
-		(try_end),
 	]),
 
 	# ch49 ev 51: the answer to a ransom offer (native's
@@ -21555,45 +21428,14 @@ coop_scripts = [
 		(try_end),
 	]),
 
-	# Arm of coop_player_hour_tick.
-	# - Native's night check on recent recruits (simple trigger 6, at night):
-	#   each runs off with chance 66 - 5 x leadership %.
-	# - Native's daily ransom offer (simple trigger 24,
-	#   offer_ransom_amount_to_player_for_prisoners_in_party): each lord or
-	#   lady held whose kingdom still stands has a 6% chance a day that
-	#   their kingdom offers a ransom. Only while the player is free and on
-	#   the map, and never twice at once.
+	# Arm of coop_player_hour_tick: native's daily ransom offer (simple
+	# trigger 24, offer_ransom_amount_to_player_for_prisoners_in_party):
+	# each lord or lady held whose kingdom still stands has a 6% chance a
+	# day that their kingdom offers a ransom. Only while the player is free
+	# and on the map, and never twice at once.
 	("coop_prisoner_tick", [
 		(store_script_param, ":player_no", 1),
 		(player_get_party_id, ":party", ":player_no"),
-		(player_get_troop_id, ":ptrp", ":player_no"),
-		(try_begin),
-			(player_get_slot, ":joined_troop", ":player_no", slot_player_coop_recruit_joined_troop),
-			(gt, ":joined_troop", 0),
-			(is_currently_night),
-			(player_get_slot, ":joined_size", ":player_no", slot_player_coop_recruit_joined_size),
-			(player_set_slot, ":player_no", slot_player_coop_recruit_joined_troop, 0),
-			(player_set_slot, ":player_no", slot_player_coop_recruit_joined_size, 0),
-			(gt, ":party", 0),
-			(party_is_active, ":party"),
-			(store_skill_level, ":leadership", "skl_leadership", ":ptrp"),
-			(val_mul, ":leadership", 5),
-			(store_sub, ":chance", 66, ":leadership"),
-			(gt, ":chance", 0),
-			(assign, ":num_escaped", 0),
-			(try_for_range, ":unused", 0, ":joined_size"),
-				(store_random_in_range, ":random_no", 0, 100),
-				(lt, ":random_no", ":chance"),
-				(val_add, ":num_escaped", 1),
-			(try_end),
-			(gt, ":num_escaped", 0),
-			(party_remove_members, ":party", ":joined_troop", ":num_escaped"),
-			(assign, ":num_escaped", reg0),
-			(gt, ":num_escaped", 0),
-			(call_script, "script_coop_save_character", ":player_no"),
-			(call_script, "script_coop_prisoner_send_news", ":player_no",
-				coop_prisoner_news_escaped, ":joined_troop", ":num_escaped"),
-		(try_end),
 		# An offer the player never answered (the menu was lost) lapses
 		# after a day, so a new one can come.
 		(store_current_hours, ":now"),
@@ -21654,26 +21496,6 @@ coop_scripts = [
 			(assign, "$g_coop_ransom_offer_troop", ":troop"),
 			(assign, "$g_coop_ransom_offer_amount", ":value"),
 			(call_script, "script_coop_client_request_menu", "mnu_coop_ransom_offer"),
-		(else_try),
-			(eq, ":kind", coop_prisoner_news_recruit_offer),
-			(assign, "$g_coop_prisoner_recruit_troop", ":troop"),
-			(assign, "$g_coop_prisoner_recruit_size", ":value"),
-			# The center menu asked; the answer opens like the volunteers'.
-			(eq, "$g_coop_prisoner_recruit_asked", 1),
-			(assign, "$g_coop_prisoner_recruit_asked", 0),
-			(jump_to_menu, "mnu_coop_recruit_prisoners"),
-		(else_try),
-			(eq, ":kind", coop_prisoner_news_escaped),
-			(gt, ":troop", 0),
-			(gt, ":value", 0),
-			(assign, reg1, ":value"),
-			(assign, reg2, 0),
-			(try_begin),
-				(gt, ":value", 1),
-				(assign, reg2, 1),
-			(try_end),
-			(str_store_troop_name_by_count, s1, ":troop", ":value"),
-			(display_log_message, "@{reg1} {s1} {reg2?have:has} escaped from your party during the night."),
 		(try_end),
 	]),
 ]

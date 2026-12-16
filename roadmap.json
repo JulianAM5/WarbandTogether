@@ -885,8 +885,8 @@
       "id": "prisoner_recruiting",
       "milestone": "adventurer",
       "name": "Recruiting prisoners",
-      "note": "Offer your prisoners a place in your party from a town, castle or village menu, once a day; with no camp in coop, it is not offered on the map. Built and waiting for a test.",
-      "status": "In testing"
+      "note": "You cannot recruit your prisoners yet.",
+      "status": "Planned"
     },
     {
       "group": "Character & party",

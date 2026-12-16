@@ -14891,19 +14891,6 @@ game_menus = [
               multiplayer_event_multiplayer_campaign_request_recruit, "$g_coop_center_party", 0),
       ]),
 
-      # Native's camp offer to the prisoners; coop has no camp, so it is
-      # made from a center. The server answers (ch125 74 kind 2).
-      ("coop_center_recruit_prisoners",
-      [
-          (call_script, "script_cf_coop_prisoner_client_can_recruit"),
-      ],
-      "Recruit some of your prisoners to your party.",
-      [
-          (assign, "$g_coop_prisoner_recruit_asked", 1),
-          (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
-              multiplayer_event_multiplayer_campaign_recruit_prisoners, 0),
-      ]),
-
       ("coop_center_village_trade",
       [
           (eq, "$g_coop_center_type", coop_center_type_village),
@@ -15403,63 +15390,6 @@ game_menus = [
              multiplayer_event_multiplayer_campaign_ransom_offer_answer, 0),
          (assign, "$g_coop_ransom_offer_troop", 0),
          (change_screen_return),
-       ]),
-    ]
-  ),
-
-  # Native's camp_recruit_prisoners, from the center menu. The campaign
-  # server rolls who accepts (ch125 74 kind 2); taking or turning them away
-  # is ch49 ev 52.
-  ("coop_recruit_prisoners", mnf_scale_picture,
-    "You offer your prisoners freedom if they agree to join you as soldiers. {s18}",
-    "none",
-    [
-      (set_background_mesh, "mesh_pic_prisoner_man"),
-      (try_begin),
-        (gt, "$g_coop_prisoner_recruit_troop", 0),
-        (gt, "$g_coop_prisoner_recruit_size", 0),
-        (assign, reg1, "$g_coop_prisoner_recruit_size"),
-        (assign, reg2, 0),
-        (try_begin),
-          (gt, "$g_coop_prisoner_recruit_size", 1),
-          (assign, reg2, 1),
-        (try_end),
-        (str_store_troop_name_by_count, s1, "$g_coop_prisoner_recruit_troop", "$g_coop_prisoner_recruit_size"),
-        (str_store_string, s18, "@{reg1} {s1} {reg2?accept:accepts} the offer."),
-      (else_try),
-        (eq, "$g_coop_prisoner_recruit_troop", coop_recruit_prisoners_too_soon),
-        (str_store_string, s18, "@They have already heard your offer today. Try again tomorrow."),
-      (else_try),
-        (eq, "$g_coop_prisoner_recruit_troop", coop_recruit_prisoners_none),
-        (str_store_string, s18, "@But you have no prisoners who could join you."),
-      (else_try),
-        (str_store_string, s18, "@No one accepts the offer."),
-      (try_end),
-    ],
-    [
-      ("coop_recruit_prisoners_accept",
-       [(gt, "$g_coop_prisoner_recruit_troop", 0), (gt, "$g_coop_prisoner_recruit_size", 0)],
-       "Take them.",
-       [
-         (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
-             multiplayer_event_multiplayer_campaign_recruit_prisoners, 1),
-         (assign, "$g_coop_prisoner_recruit_troop", 0),
-         (jump_to_menu, "mnu_coop_center_encounter"),
-       ]),
-      ("coop_recruit_prisoners_reject",
-       [(gt, "$g_coop_prisoner_recruit_troop", 0), (gt, "$g_coop_prisoner_recruit_size", 0)],
-       "Reject them.",
-       [
-         (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
-             multiplayer_event_multiplayer_campaign_recruit_prisoners, 2),
-         (assign, "$g_coop_prisoner_recruit_troop", 0),
-         (jump_to_menu, "mnu_coop_center_encounter"),
-       ]),
-      ("coop_recruit_prisoners_back",
-       [(this_or_next|le, "$g_coop_prisoner_recruit_troop", 0), (le, "$g_coop_prisoner_recruit_size", 0)],
-       "Go back.",
-       [
-         (jump_to_menu, "mnu_coop_center_encounter"),
        ]),
     ]
   ),

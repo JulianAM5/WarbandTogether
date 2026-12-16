@@ -982,11 +982,9 @@ script_coop_prisoner_client_sell = 980
 script_coop_prisoner_client_stack_offer = 981
 script_coop_prisoner_client_sell_all = 982
 script_coop_ev_cli_tavern_sell_prisoners = 983
-script_cf_coop_prisoner_client_can_recruit = 984
-script_coop_prisoner_send_news = 985
-script_coop_ev_cli_recruit_prisoners = 986
-script_coop_ev_cli_ransom_offer_answer = 987
-script_coop_prisoner_tick = 988
-script_coop_prisoner_client_recv = 989
+script_coop_prisoner_send_news = 984
+script_coop_ev_cli_ransom_offer_answer = 985
+script_coop_prisoner_tick = 986
+script_coop_prisoner_client_recv = 987
 
 
