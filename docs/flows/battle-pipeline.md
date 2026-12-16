@@ -116,6 +116,7 @@ Line numbers verified 2026-11-18 against `f2a639e` (every row; the `src/` rows 1
 | 36 | Campaign join trigger | `module_simple_triggers.py` | 4601 | `ti_server_player_joined` → `multiplayer_campaign_player_joined` |
 | 37 | Startup slot + marker sweep (fresh start and every loaded world: all dicts → `none`, flags cleared, stale `slot_party_coop_battle_slot` markers swept — a restart must not leave parties un-encounterable) | `module_simple_triggers.py` | 152–161 | startup block → `coop_server_session_reset` (`module_coop_scripts.py:9977`; slots `:9952–9961`, markers `:9966–9971`) |
 | 38 | Third-party encounter bounce off marked parties (both encounter params tested; captive parties bounce too) | `module_scripts.py` | 2981–2995 | `game_event_party_encounter` |
+| 39 | Joiner troops: a B-key joiner's char-dict roster becomes the next owned ally entry (next ally spawn party, reserves, dict saved for the restart reload and the results writer); their agent commands it via `coop_player_agent_spawn_party`. Campaign side routes every owned entry's casualties to the owner: rejoiner / connected owner live, absent owner stashed as `@char_pending_cas_*`, applied in `coop_player_hydrate` Phase 2 | `module_coop_scripts.py` | — | `coop_battle_add_joiner_party`, `coop_apply_owned_ally_casualties` |
 
 ## State & events
 
@@ -127,7 +128,10 @@ Line numbers verified 2026-11-18 against `f2a639e` (every row; the `src/` rows 1
   `@battle_adv`, `@tm0_fac/@tm1_fac/@tm1_name`, `@p_garrison`,
   `@p_castle_lord`, `@p_garrison_banner`, `@srvr_set0..11`,
   `@num_parties_enemy/ally`, `@p_enemy{i}_partyid/numstacks/{j}_trp/{j}_num`
-  (same for ally; plus `_banner`, `_morale`), `@cls{i}_name`; post-battle:
+  (same for ally; plus `_banner`, `_morale`), `@cls{i}_name`,
+  `@p_ally{i}_owner/_owner_acctid` (player-owned ally entries: ally0 = the
+  initiator, plus one entry per B-key joiner appended by the battle server
+  at hydration, `coop_battle_add_joiner_party`, partyid 0); post-battle:
   `@p_enemy{i}_numstacks_cas` + per-stack cas keys (via
   `coop_battle_dict_put_stack_cas`), `@battle_result`, `@battle_xp_rand`,
   `@battle_num_players`, `@battle_player_{i}_name/acctid/strength/kill_xp`.
