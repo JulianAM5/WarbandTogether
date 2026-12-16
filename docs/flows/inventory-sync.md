@@ -201,6 +201,31 @@ Native rolls loot after a won battle (`mnu_total_victory` ->
   the screen open loses the untaken loot, never duplicates it (the dict
   pool is cleared when it is served).
 
+## Loadout changes on the trade and loot screens (not yet runtime-validated)
+
+The merchant and loot screens show the player's own inventory, and the
+player can equip, unequip and move items there. Their close sends only
+the merchant/loot troop's diff, and the trade-close block suppresses the
+inventory diff (its baseline predates the trade). Before this fix any
+loadout change made on those screens never reached the server: a looted
+weapon equipped over the old one landed in the bag server-side
+(`coop_inv_exchange_apply` honours the slot hint only when that slot is
+empty), the old weapon stayed equipped in the server troop and char dict,
+and so it was the one the battle server spawned with.
+
+Now `coop_trade_client_diff_and_send` first stashes the player's slots
+0-105 (`coop_inv_relayout_stash`, trp_temp_troop slots 400-611) and arms
+`$g_coop_inv_relayout_pending`. The ev 26 arm of the server's post-close
+push (trade_done / loot_done) runs `coop_inv_client_relayout`: it matches
+the server's items (the snapshot the push just mirrored) to the stashed
+layout (same slot + modifier, then any slot + modifier, then any slot),
+puts leftovers in their own or the first free bag slot, writes the result
+to the client troop and sends the moves as a normal ev 14/15 batch (or
+leaves them to the inventory close diff when that window is open). The
+batch is a permutation of the server's own items, so the INV GUARD
+passes against the dict the close just saved. Visit-scene trades (client
+outbox) are not covered: the visit's reconnect rebuilds the client troop.
+
 ## Related docs
 
 - `xp-sync.md` — shared snapshot-slot machinery on `trp_temp_troop`.
