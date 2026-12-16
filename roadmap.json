@@ -29,8 +29,8 @@
       "id": "bandit_lairs",
       "milestone": "adventurer",
       "name": "Bandit lairs",
-      "note": "Bandit hideouts never appear on the map, so they can't be found or attacked.",
-      "status": "Planned"
+      "note": "Hideouts appear on the map when a player rides within sight of one, and can be attacked with Fight in Multiplayer Battle. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Travel & world map",
@@ -1045,7 +1045,7 @@
       "id": "quests_lord",
       "milestone": "mercenary_vassal",
       "name": "Lord quests",
-      "note": "Lords in their halls can ask you to deliver a message to another lord or to raise and train troops for them; their other quests aren't in yet. Built and waiting for a test.",
+      "note": "Lords can ask you to deliver a message, raise troops, or destroy a bandit hideout near their town. Messages and troops can be handed over in the hall or on the map. Message and troops tested; the hideout quest is waiting for a test.",
       "status": "In testing"
     },
     {

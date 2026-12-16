@@ -14572,8 +14572,11 @@ game_menus = [
       ]),
 
       # --- Local SP battle: read party data directly, launch immediately ---
+      # Not for a bandit lair: its fight needs the lair scene and native's
+      # lair mission, which only the battle server runs in coop.
       ("encounter_fight_sp",
       [
+          (call_script, "script_cf_coop_encounter_not_lair"),
       ],
       "Fight locally (Singleplayer).",
       [

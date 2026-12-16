@@ -40,7 +40,7 @@ Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, 
 | Camping, waiting and resting | Travel & world map | Partly works | You can't set up camp or wait in the field. You can wait inside a town, but resting there has no cost or effects yet. Time runs at one speed for everyone. |
 | Spotting parties and tracks | Travel & world map | Partly works | Parties are spotted normally, but tracks on the map do not show yet. |
 | Bandits, deserters and manhunters on the map | Travel & world map | Partly works | Deserter bands don't grow with your level, and bandits don't go after richer players more than poorer ones. |
-| Bandit lairs | Travel & world map | Planned | Bandit hideouts never appear on the map, so they can't be found or attacked. |
+| Bandit lairs | Travel & world map | In testing | Hideouts appear on the map when a player rides within sight of one, and can be attacked with Fight in Multiplayer Battle. Built and waiting for a test. |
 | Map encounters | Travel & world map | Partly works | Every party you meet on the map is treated as hostile for now. |
 | Retreating, surrendering and sending troops in without you | Travel & world map | Planned | When an enemy attacks you on the map you can simply leave; there is no retreat with a rearguard, no surrender, and no sending your troops in without you. |
 | Talking to parties on the map | Travel & world map | Planned | You can't talk to parties you meet on the map: no bargaining with bandits, no demanding surrender, no chatting with lords, caravans or farmers. |
@@ -155,7 +155,7 @@ Take contracts, follow marshal campaigns, swear fealty, receive a fief, do kingd
 | Claiming a conquered castle or town | Combat | Planned | Captured castles and towns go to a shared player faction; you cannot claim them for yourself yet. |
 | Raiding villages | Combat | Planned | You cannot raid villages yet. |
 | Sneaking into enemy towns | Towns | Planned | Sneaking into enemy towns is not available yet. |
-| Lord quests | Quests | In testing | Lords in their halls can ask you to deliver a message to another lord or to raise and train troops for them; their other quests aren't in yet. Built and waiting for a test. |
+| Lord quests | Quests | In testing | Lords can ask you to deliver a message, raise troops, or destroy a bandit hideout near their town. Messages and troops can be handed over in the hall or on the map. Message and troops tested; the hideout quest is waiting for a test. |
 | Army and kingdom quests | Quests | Planned | Army and kingdom quests aren't in yet; they need joining a kingdom first. |
 | Lords reacting to each player | Lords, ladies & companions | Planned | Lords do not yet act on how much they like you: they will not ride to your aid or invite you to feasts. |
 | Mercenary contracts | Politics & kingdoms | Known issue | Lords offer mercenary contracts, but accepting one has no lasting effect yet. |

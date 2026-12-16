@@ -2259,6 +2259,34 @@ simple_triggers = [
          (try_end),
        (try_end),
 	   	   
+	   # Co-op: the campaign server reveals a lair once any player's party
+	   # comes within 3 of it, for everyone (the world is shared). Each lair
+	   # is flagged once, so party_set_flags broadcasts once per lair.
+	   (try_begin),
+	     (game_in_multiplayer_mode),
+	     (multiplayer_is_server),
+	     (try_for_range, ":bandit_template", "pt_steppe_bandits", "pt_deserters"),
+	       (party_template_get_slot, ":lair", ":bandit_template", slot_party_template_lair_party),
+	       (gt, ":lair", "p_spawn_points_end"),
+	       (party_is_active, ":lair"),
+	       (party_slot_eq, ":lair", slot_party_coop_lair_shown, 0),
+	       (assign, ":seen", 0),
+	       (try_for_players, ":player_no", 1),
+	         (eq, ":seen", 0),
+	         (player_is_active, ":player_no"),
+	         (player_get_party_id, ":pparty", ":player_no"),
+	         (gt, ":pparty", 0),
+	         (party_is_active, ":pparty"),
+	         (store_distance_to_party_from_party, ":distance", ":pparty", ":lair"),
+	         (lt, ":distance", 3),
+	         (assign, ":seen", 1),
+	       (try_end),
+	       (eq, ":seen", 1),
+	       (party_set_slot, ":lair", slot_party_coop_lair_shown, 1),
+	       (party_set_flags, ":lair", pf_disabled, 0),
+	       (party_set_flags, ":lair", pf_always_visible, 1),
+	     (try_end),
+	   (try_end),
 	   # Reveal bandit lairs near p_main_party. Singleplayer only: the
 	   # campaign server has no main party, and party_set_flags broadcasts
 	   # a net event to every client on each call.

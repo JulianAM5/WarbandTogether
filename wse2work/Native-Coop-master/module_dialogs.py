@@ -6139,6 +6139,9 @@ dialogs = [
     ], "Splendid work, {playername} -- your audacious attack is the talk of the realm. No doubt they, or others like them, will soon be back, but for a short while you have bought this land a small respite. We are most grateful to you.", "lord_pretalk", 
     [
       (quest_get_slot, ":quest_gold_reward", "qst_destroy_bandit_lair", slot_quest_gold_reward),
+      (try_begin),
+      (call_script, "script_cf_coop_quest_claim", "qst_destroy_bandit_lair"),
+      (else_try),
       (call_script, "script_troop_add_gold", "trp_player", ":quest_gold_reward"),
       (assign, ":xp_reward", ":quest_gold_reward"),
       (val_mul, ":xp_reward", 2),
@@ -6146,6 +6149,7 @@ dialogs = [
       (call_script, "script_change_troop_renown", "trp_player", 3),
 	  (call_script, "script_troop_change_relation_with_troop", "trp_player", "$g_talk_troop", 4),
       (call_script, "script_end_quest", "qst_destroy_bandit_lair"),
+      (try_end),
       (assign, reg5, ":quest_gold_reward"),
     ]],
 	
@@ -6160,7 +6164,11 @@ dialogs = [
   [anyone,"lair_quest_intermediate_2", 
   [], "Well, {playername}, I guess that at least some of those brigands eluded you -- and of course, it will be the peaceful travellers of this land who will pay the price. Still, it was good of you to try.", "lord_pretalk",
   [
+    (try_begin),
+    (call_script, "script_cf_coop_quest_claim", "qst_destroy_bandit_lair"),
+    (else_try),
     (call_script, "script_end_quest", "qst_destroy_bandit_lair"),
+    (try_end),
   ]],
 
   [anyone,"lord_start", 
@@ -22922,7 +22930,9 @@ I suppose there are plenty of bounty hunters around to get the job done . . .", 
    []],
 
   [anyone|plyr,"merchant_quest_track_bandit_lair_choice", [], "Aye, I'll do it.", "merchant_quest_destroy_lair_brief", [
-	
+    (try_begin),
+    (call_script, "script_cf_coop_quest_accept", "qst_destroy_bandit_lair"),
+    (else_try),
     (quest_get_slot, ":target_party", "qst_destroy_bandit_lair", slot_quest_target_party),
     (party_set_flags, ":target_party", pf_quest_party, 1),
 #    (quest_set_slot, "qst_track_down_bandits", slot_quest_target_party, "$g_bandit_party_for_bounty"), #WHY IS THIS COMMENTED OUT?
@@ -22934,6 +22944,7 @@ I suppose there are plenty of bounty hunters around to get the job done . . .", 
     (setup_quest_text, "qst_destroy_bandit_lair"),
     (str_store_string, s2, "str_bandit_lair_quest_description"),
     (call_script, "script_start_quest", "qst_destroy_bandit_lair", "$g_talk_troop"),
+    (try_end),
   ]],
    
   [anyone|plyr,"merchant_quest_track_bandit_lair_choice", [], "I'm afraid I can't take the job at the moment.", "lord_pretalk",[

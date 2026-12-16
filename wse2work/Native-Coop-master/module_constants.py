@@ -2064,6 +2064,10 @@ slot_troop_coop_offer_target_troop = 165
 slot_troop_coop_offer_object_troop = 166
 slot_troop_coop_offer_amount       = 167
 slot_troop_coop_offer_target_center = 168
+# A bandit lair a player has come within sight of (revealed to everyone).
+slot_party_coop_lair_shown = 606   # party slots are one namespace; 605 = slot_center_coop_night_bandit_hold
+# One past the last quest id coop keeps records for (destroy_bandit_lair = 59).
+coop_quests_end = "qst_blank_quest_2"
 # A caravan or herd escorting a player's quest carries that player's
 # player_no + 1 while the player is connected (stamped at accept and
 # hydrate, cleared at exit); encounters with a stamped party bounce.
