@@ -14653,6 +14653,54 @@ game_menus = [
           (change_screen_mission),
       ]),
 
+      # Lord quests on the map: the lord leading the encountered party is
+      # the letter's addressee (deliver a message) or the giver waiting for
+      # his trained troops (raise troops). The server checks the quest and
+      # that the two parties stand together, then pays out as in a hall.
+      ("encounter_deliver_message",
+      [
+          (check_quest_active, "qst_deliver_message"),
+          (gt, "$g_encountered_party", 0),
+          (party_is_active, "$g_encountered_party"),
+          (party_stack_get_troop_id, ":leader", "$g_encountered_party", 0),
+          (quest_slot_eq, "qst_deliver_message", slot_quest_target_troop, ":leader"),
+          (str_store_troop_name, s1, ":leader"),
+      ],
+      "Hand {s1} the letter you carry for him.",
+      [
+          (party_stack_get_troop_id, ":leader", "$g_encountered_party", 0),
+          (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+              multiplayer_event_multiplayer_campaign_quest_claim, "qst_deliver_message", ":leader", 0),
+          (multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events, multiplayer_event_multiplayer_campaign_leave_encounter),
+          (assign, "$g_coop_encounter_done", 1),
+          (change_screen_return),
+      ]),
+
+      ("encounter_raise_troops",
+      [
+          (check_quest_active, "qst_raise_troops"),
+          (gt, "$g_encountered_party", 0),
+          (party_is_active, "$g_encountered_party"),
+          (party_stack_get_troop_id, ":leader", "$g_encountered_party", 0),
+          (quest_slot_eq, "qst_raise_troops", slot_quest_giver_troop, ":leader"),
+          (quest_get_slot, ":troop", "qst_raise_troops", slot_quest_target_troop),
+          (quest_get_slot, ":amount", "qst_raise_troops", slot_quest_target_amount),
+          (call_script, "script_coop_my_party"),
+          (party_count_companions_of_type, ":have", reg0, ":troop"),
+          (ge, ":have", ":amount"),
+          (str_store_troop_name, s1, ":leader"),
+          (assign, reg1, ":amount"),
+          (str_store_troop_name_plural, s2, ":troop"),
+      ],
+      "Hand {s1} the {reg1} {s2} you trained for him.",
+      [
+          (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+              multiplayer_event_multiplayer_campaign_quest_claim, "qst_raise_troops", 0, 0),
+          (multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events, multiplayer_event_multiplayer_campaign_leave_encounter),
+          (assign, "$g_coop_encounter_done", 1),
+          (change_screen_return),
+      ]),
+
       ("encounter_pay_ransom",
       [
           (call_script, "script_cf_coop_quest_ransom_payable"),
