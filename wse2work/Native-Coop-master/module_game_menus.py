@@ -14549,6 +14549,19 @@ game_menus = [
     "{s11}",
     "none",
     [
+        # Back from a map talk (coop_map_talk_start): a talk that ended in
+        # parting ways (native's $g_leave_encounter) closes the encounter;
+        # any other end leaves the menu up to fight or leave.
+        (try_begin),
+            (eq, "$g_coop_map_talk", 1),
+            (assign, "$g_coop_map_talk", 0),
+            (assign, "$talk_context", 0),
+            (eq, "$g_leave_encounter", 1),
+            (assign, "$g_leave_encounter", 0),
+            (multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events, multiplayer_event_multiplayer_campaign_leave_encounter),
+            (assign, "$g_coop_encounter_done", 1),
+            (change_screen_return),
+        (try_end),
         (set_background_mesh, "mesh_pic_bandits"),
         (assign, reg11, "$g_encounter_enemy_count"),
         (try_begin),
@@ -14560,6 +14573,17 @@ game_menus = [
         (try_end),
     ],
     [
+      # Native's map conversation with the party's leader, on this client
+      # (coop_map_talk_start; dialogs at the top of module_dialogs.py).
+      ("encounter_talk",
+      [
+          (call_script, "script_cf_coop_map_talk_offered"),
+      ],
+      "Talk to {s1}.",
+      [
+          (call_script, "script_coop_map_talk_start"),
+      ]),
+
       # One dedicated-battle entry only: a second "Charge the enemy!" option
       # used to send the same start_battle event WITHOUT arming
       # $g_coop_battle_requested, so the ev-10 reply landed in the

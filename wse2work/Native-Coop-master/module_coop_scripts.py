@@ -10297,6 +10297,7 @@ coop_scripts = [
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_request_loot),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_join),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_leave),
+		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_map_talk_toll),
 		(eq, ":event_type", multiplayer_event_multiplayer_campaign_debug_teleport),
 	]),
 
@@ -10995,12 +10996,21 @@ coop_scripts = [
   # in the client's coop_client_outbox dict and replayed in order on the
   # campaign map, once per connection, after the hydrate pushes landed.
   # Keys: outbox_n, outbox_{i}_ev / _a / _b / _c.
+  # In a map talk the client is connected, so the event is sent at once
+  # instead (same ch49 layout, the same server checks).
   # ==================================================================
 	("coop_outbox_push", [
           (store_script_param, ":event", 1),
           (store_script_param, ":a", 2),
           (store_script_param, ":b", 3),
           (store_script_param, ":c", 4),
+          (try_begin),
+              (eq, "$g_coop_map_talk", 1),
+              (neq, "$g_coop_in_local_visit", 1),
+              (multiplayer_send_4_int_to_server,
+                  multiplayer_event_multiplayer_campaign_client_events,
+                  ":event", ":a", ":b", ":c"),
+          (else_try),
           (dict_create, ":dict"),
           (try_begin),
               (dict_load_file, ":dict", "@coop_client_outbox"),
@@ -11019,6 +11029,7 @@ coop_scripts = [
           (dict_set_int, ":dict", "@outbox_n", ":n"),
           (dict_save, ":dict", "@coop_client_outbox"),
           (dict_free, ":dict"),
+          (try_end),
 	]),
 
 	# Replays every queued event over ch49 in push order and deletes the
@@ -12619,6 +12630,9 @@ coop_scripts = [
 			(eq, "$g_coop_in_local_visit", 1),
 			(gt, "$g_coop_my_party", 0),
 			(assign, reg0, "$g_coop_my_party"),
+		(else_try),
+			(eq, "$g_coop_map_talk", 1),
+			(call_script, "script_coop_my_party"),
 		(try_end),
 	]),
 
@@ -13159,7 +13173,7 @@ coop_scripts = [
 	# relation.
 	("cf_coop_quest_accept", [
 		(store_script_param, ":quest_no", 1),
-		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_cf_coop_talk_relayed"),
 		(call_script, "script_coop_outbox_push",
 			multiplayer_event_multiplayer_campaign_quest_accept, "$g_talk_troop", ":quest_no", 0),
 		(assign, "$g_coop_quest_offer_giver", 0),
@@ -13178,7 +13192,7 @@ coop_scripts = [
 	("cf_coop_quest_claim_choice", [
 		(store_script_param, ":quest_no", 1),
 		(store_script_param, ":choice", 2),
-		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_cf_coop_talk_relayed"),
 		(call_script, "script_coop_outbox_push",
 			multiplayer_event_multiplayer_campaign_quest_claim, ":quest_no", ":choice", 0),
 		(quest_get_slot, ":reward", ":quest_no", slot_quest_gold_reward),
@@ -13236,7 +13250,7 @@ coop_scripts = [
 	# return penalty; the local log drops it at once.
 	("cf_coop_quest_abandon", [
 		(store_script_param, ":quest_no", 1),
-		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_cf_coop_talk_relayed"),
 		(call_script, "script_coop_outbox_push",
 			multiplayer_event_multiplayer_campaign_quest_claim, ":quest_no", coop_quest_choice_abandon, 0),
 		(call_script, "script_cancel_quest", ":quest_no"),
@@ -13281,7 +13295,7 @@ coop_scripts = [
 	# the server applies at the claim instead (persuade-lords' forced peace
 	# and its XP).
 	("cf_coop_quest_server_owned", [
-		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_cf_coop_talk_relayed"),
 	]),
 
 	# Client: reg0 = looter bands destroyed since the quest was accepted.
@@ -13303,7 +13317,7 @@ coop_scripts = [
 	# in singleplayer).
 	("cf_coop_quest_close", [
 		(store_script_param, ":quest_no", 1),
-		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_cf_coop_talk_relayed"),
 		(call_script, "script_end_quest", ":quest_no"),
 	]),
 
@@ -13313,7 +13327,7 @@ coop_scripts = [
 	("cf_coop_quest_convince_report", [
 		(store_script_param, ":method", 1),
 		(store_script_param, ":value", 2),
-		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_cf_coop_talk_relayed"),
 		(eq, "$g_convince_quest", "qst_persuade_lords_to_make_peace"),
 		(val_add, ":value", coop_quest_convince_bias),
 		(call_script, "script_coop_outbox_push",
@@ -13421,6 +13435,10 @@ coop_scripts = [
 			(eq, "$g_coop_in_local_visit", 1),
 			(gt, "$g_coop_my_party", 0),
 			(assign, ":party", "$g_coop_my_party"),
+		(else_try),
+			(eq, "$g_coop_map_talk", 1),
+			(call_script, "script_coop_my_party"),
+			(assign, ":party", reg0),
 		(try_end),
 		(store_party_size_wo_prisoners, reg0, ":party"),
 	]),
@@ -17913,6 +17931,11 @@ coop_scripts = [
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_renew),  # 48
             (store_script_param, ":renew", 3),
             (call_script, "script_coop_ev_cli_kingdom_renew", ":player_no", ":renew"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_map_talk_toll),  # 49
+            (store_script_param, ":band", 3),
+            (store_script_param, ":agreed", 4),
+            (call_script, "script_coop_ev_cli_map_talk_toll", ":player_no", ":band", ":agreed"),
 		(try_end),
     ]),
 
@@ -20628,13 +20651,22 @@ coop_scripts = [
 		(store_script_param, ":player_no", 1),
 		(store_script_param, ":lord", 2),
 		(store_script_param, ":center", 3),
-		(is_between, ":center", walled_centers_begin, walled_centers_end),
-		(player_get_party_id, ":party_no", ":player_no"),
-		(gt, ":party_no", 0),
-		(store_distance_to_party_from_party, ":dist", ":party_no", ":center"),
-		(lt, ":dist", coop_tavern_transaction_range),
-		(call_script, "script_get_heroes_attached_to_center", ":center", "p_temp_party"),
-		(party_count_companions_of_type, ":here", "p_temp_party", ":lord"),
+		(assign, ":here", 0),
+		(try_begin),
+			# Center 0: the talk was on the map (coop_map_talk_start), and
+			# the lord's own party must stand next to the player's.
+			(eq, ":center", 0),
+			(call_script, "script_cf_coop_quest_player_with_troop", ":player_no", ":lord"),
+			(assign, ":here", 1),
+		(else_try),
+			(is_between, ":center", walled_centers_begin, walled_centers_end),
+			(player_get_party_id, ":party_no", ":player_no"),
+			(gt, ":party_no", 0),
+			(store_distance_to_party_from_party, ":dist", ":party_no", ":center"),
+			(lt, ":dist", coop_tavern_transaction_range),
+			(call_script, "script_get_heroes_attached_to_center", ":center", "p_temp_party"),
+			(party_count_companions_of_type, ":here", "p_temp_party", ":lord"),
+		(try_end),
 		(gt, ":here", 0),
 	]),
 
@@ -20883,9 +20915,14 @@ coop_scripts = [
 	# after the rejoin. Input: coop_kingdom_join_*.
 	("cf_coop_kingdom_join", [
 		(store_script_param, ":kind", 1),
-		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_cf_coop_talk_relayed"),
+		(assign, ":center", "$g_coop_center_party"),
+		(try_begin),
+			(eq, "$g_coop_map_talk", 1),
+			(assign, ":center", 0),
+		(try_end),
 		(call_script, "script_coop_outbox_push",
-			multiplayer_event_multiplayer_campaign_kingdom_join, "$g_talk_troop", ":kind", "$g_coop_center_party"),
+			multiplayer_event_multiplayer_campaign_kingdom_join, "$g_talk_troop", ":kind", ":center"),
 		(assign, "$players_kingdom", "$g_talk_troop_faction"),
 		(try_begin),
 			(eq, ":kind", coop_kingdom_join_vassal),
@@ -20900,9 +20937,14 @@ coop_scripts = [
 	# Client: replaces native's player_leave_faction when the king releases
 	# the player in his hall (fails outside a visit).
 	("cf_coop_kingdom_leave", [
-		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_cf_coop_talk_relayed"),
+		(assign, ":center", "$g_coop_center_party"),
+		(try_begin),
+			(eq, "$g_coop_map_talk", 1),
+			(assign, ":center", 0),
+		(try_end),
 		(call_script, "script_coop_outbox_push",
-			multiplayer_event_multiplayer_campaign_kingdom_leave, "$g_talk_troop", "$g_coop_center_party", 0),
+			multiplayer_event_multiplayer_campaign_kingdom_leave, "$g_talk_troop", ":center", 0),
 		(try_begin),
 			(eq, "$player_has_homage", 1),
 			(faction_get_slot, ":king", "$players_kingdom", slot_faction_leader),
@@ -20926,5 +20968,188 @@ coop_scripts = [
 			(assign, ":own", 1),
 		(try_end),
 		(eq, ":own", 0),
+	]),
+
+  # ==================================================================
+  # TALKING TO PARTIES ON THE MAP
+  # The encounter menu's "Talk" opens native's map conversation on the
+  # client with the encountered party's leader. A lord gets native's lord
+  # talk (the same tree as in his hall, with the map-only ultimatums
+  # hidden); every other party gets the coop lines at the top of
+  # module_dialogs.py. $g_coop_map_talk is 1 from the menu option until
+  # the menu comes back up: while it is set, the dialog consequences that
+  # are relayed to the server inside a hall visit (quests, kingdom
+  # service, persuasion) are relayed here too, sent live instead of
+  # through the visit outbox, and the server re-checks them as it does
+  # after a visit.
+  # ==================================================================
+
+	# Client: succeeds while a native talk's consequences must go to the
+	# server instead of running on the client: inside a local visit, or in
+	# a map talk.
+	("cf_coop_talk_relayed", [
+		(this_or_next|eq, "$g_coop_in_local_visit", 1),
+		(eq, "$g_coop_map_talk", 1),
+	]),
+
+	# Client and server: succeeds for a band that asks a toll for free
+	# passage (native's bandit_barter and deserter_barter).
+	("cf_coop_party_takes_toll", [
+		(store_script_param, ":party", 1),
+		(party_get_template_id, ":tpl", ":party"),
+		(this_or_next|eq, ":tpl", "pt_mountain_bandits"),
+		(this_or_next|eq, ":tpl", "pt_forest_bandits"),
+		(this_or_next|eq, ":tpl", "pt_taiga_bandits"),
+		(this_or_next|eq, ":tpl", "pt_steppe_bandits"),
+		(this_or_next|eq, ":tpl", "pt_desert_bandits"),
+		(eq, ":tpl", "pt_deserters"),
+	]),
+
+	# Client and server: reg0 = the toll a band asks of this character.
+	# Native's bandit_barter: a tenth of the purse and the trade goods
+	# carried, at least 10 denars.
+	("coop_bandit_toll", [
+		(store_script_param, ":troop", 1),
+		(store_troop_gold, ":total", ":troop"),
+		(troop_get_inventory_capacity, ":inv_size", ":troop"),
+		(try_for_range, ":i_slot", 0, ":inv_size"),
+			(troop_get_inventory_slot, ":item", ":troop", ":i_slot"),
+			(is_between, ":item", trade_goods_begin, trade_goods_end),
+			(store_item_value, ":value", ":item"),
+			(val_add, ":total", ":value"),
+		(try_end),
+		(store_div, reg0, ":total", 10),
+		(val_max, reg0, 10),
+	]),
+
+	# Client, the encounter menu's "Talk" condition: the encountered party
+	# is on the map and led by someone to talk to (not a bandit lair, not
+	# another player). s1 = the leader's name.
+	("cf_coop_map_talk_offered", [
+		(gt, "$g_encountered_party", 0),
+		(party_is_active, "$g_encountered_party"),
+		(call_script, "script_cf_coop_encounter_not_lair"),
+		(party_get_num_companion_stacks, ":stacks", "$g_encountered_party"),
+		(gt, ":stacks", 0),
+		(party_stack_get_troop_id, ":leader", "$g_encountered_party", 0),
+		(ge, ":leader", 0),
+		(neg|is_between, ":leader", multiplayer_campaign_player_troops_begin, multiplayer_campaign_player_troops_end),
+		(try_begin),
+			(troop_is_hero, ":leader"),
+			(str_store_troop_name, s1, ":leader"),
+		(else_try),
+			(str_store_party_name, s1, "$g_encountered_party"),
+			(str_store_string, s1, "@the {s1}"),
+		(try_end),
+	]),
+
+	# Client, the encounter menu's "Talk": sets native's encounter talk
+	# globals from the encountered party (the engine's own encounter runs
+	# on the campaign server, so game_event_party_encounter never sets them
+	# here) and opens the conversation with its leader.
+	("coop_map_talk_start", [
+		(party_stack_get_troop_id, ":leader", "$g_encountered_party", 0),
+		(party_get_template_id, ":tpl", "$g_encountered_party"),
+		(try_begin),
+			(is_between, ":leader", kings_begin, lords_end),
+			(assign, ":kind", coop_map_talk_lord),
+		(else_try),
+			(call_script, "script_cf_coop_party_takes_toll", "$g_encountered_party"),
+			(assign, ":kind", coop_map_talk_bandits),
+		(else_try),
+			(this_or_next|eq, ":tpl", "pt_looters"),
+			(eq, ":tpl", "pt_sea_raiders"),
+			(assign, ":kind", coop_map_talk_raiders),
+		(else_try),
+			(eq, ":tpl", "pt_manhunters"),
+			(assign, ":kind", coop_map_talk_manhunters),
+		(else_try),
+			(eq, ":tpl", "pt_village_farmers"),
+			(assign, ":kind", coop_map_talk_farmers),
+		(else_try),
+			(this_or_next|eq, ":tpl", "pt_kingdom_caravan_party"),
+			(eq, ":tpl", "pt_merchant_caravan"),
+			(assign, ":kind", coop_map_talk_caravan),
+		(else_try),
+			(assign, ":kind", coop_map_talk_other),
+		(try_end),
+		(assign, "$g_coop_map_talk", 1),
+		(assign, "$g_coop_map_talk_kind", ":kind"),
+		(assign, "$talk_context", tc_party_encounter),
+		(assign, "$g_leave_encounter", 0),
+		(assign, "$g_encountered_party_template", ":tpl"),
+		(store_faction_of_party, "$g_encountered_party_faction", "$g_encountered_party"),
+		(store_relation, "$g_encountered_party_relation", "$g_encountered_party_faction", "fac_player_faction"),
+		(change_screen_map_conversation, ":leader"),
+	]),
+
+	# Client, map talk: the player pays a band's toll. The server takes
+	# the gold and answers with a character sync.
+	("coop_map_talk_pay_toll", [
+		(store_script_param, ":amount", 1),
+		(multiplayer_send_3_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+			multiplayer_event_multiplayer_campaign_map_talk_toll, "$g_encountered_party", ":amount"),
+	]),
+
+	# ch49 ev 49: a toll paid in a map talk. The band must take tolls and
+	# stand next to the player; the toll is native's, recomputed from the
+	# server's copy of the player's gold and goods, and is charged only if
+	# it is no more than the player agreed to. The band then lets the
+	# player be for coop_toll_hours (game_event_party_encounter).
+	("coop_ev_cli_map_talk_toll", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":band", 2),
+		(store_script_param, ":agreed", 3),
+		(str_store_player_username, s0, ":player_no"),
+		(assign, ":paid", 0),
+		(try_begin),
+			(str_store_string, s2, "@character not loaded"),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(str_store_string, s2, "@no such band"),
+			(gt, ":band", 0),
+			(party_is_active, ":band"),
+			(call_script, "script_cf_coop_party_takes_toll", ":band"),
+			(str_store_string, s2, "@band not in reach"),
+			(player_get_party_id, ":party", ":player_no"),
+			(gt, ":party", 0),
+			(party_is_active, ":party"),
+			(store_distance_to_party_from_party, ":dist", ":party", ":band"),
+			(lt, ":dist", coop_map_talk_range),
+			(player_get_troop_id, ":ptrp", ":player_no"),
+			(call_script, "script_coop_bandit_toll", ":ptrp"),
+			(assign, ":toll", reg0),
+			(str_store_string, s2, "@toll above what was agreed"),
+			(le, ":toll", ":agreed"),
+			(str_store_string, s2, "@not enough gold"),
+			(store_troop_gold, ":gold", ":ptrp"),
+			(ge, ":gold", ":toll"),
+			(troop_remove_gold, ":ptrp", ":toll"),
+			(store_add, ":payer", ":player_no", 1),
+			(party_set_slot, ":band", slot_party_coop_toll_player, ":payer"),
+			(store_current_hours, ":until"),
+			(val_add, ":until", coop_toll_hours),
+			(party_set_slot, ":band", slot_party_coop_toll_until, ":until"),
+			(assign, ":paid", ":toll"),
+		(try_end),
+		(try_begin),
+			(gt, ":paid", 0),
+			(call_script, "script_coop_save_character", ":player_no"),
+			(call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+			(assign, reg1, ":paid"),
+			(display_message, "@[MAPTALK] {s0} paid a toll of {reg1} denars"),
+		(else_try),
+			(display_message, "@[MAPTALK] {s0}: toll REJECTED ({s2})"),
+		(try_end),
+	]),
+
+	# Server, game_event_party_encounter: succeeds while the band holds a
+	# toll this player paid that has not run out.
+	("cf_coop_toll_protects", [
+		(store_script_param, ":band", 1),
+		(store_script_param, ":player_no", 2),
+		(store_add, ":payer", ":player_no", 1),
+		(party_slot_eq, ":band", slot_party_coop_toll_player, ":payer"),
+		(store_current_hours, ":now"),
+		(party_slot_ge, ":band", slot_party_coop_toll_until, ":now"),
 	]),
 ]

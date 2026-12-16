@@ -3025,6 +3025,12 @@ scripts = [
                     (party_leave_cur_battle, ":player_party"),
                     (leave_encounter),
                 (else_try),
+                    # A band this player paid a toll to in a map talk lets
+                    # them pass until the toll runs out.
+                    (call_script, "script_cf_coop_toll_protects", ":encountered_party", ":player_no"),
+                    (party_leave_cur_battle, ":player_party"),
+                    (leave_encounter),
+                (else_try),
                     # Hostile encounter (original path)
                     (party_get_battle_opponent, reg13, ":player_party"),
                     (display_message, "@battle_opponent {reg13}"),
@@ -17872,7 +17878,7 @@ scripts = [
       (store_script_param_1, ":giver_troop"),
 
       (try_begin),
-        (eq, "$g_coop_in_local_visit", 1),
+        (call_script, "script_cf_coop_talk_relayed"),
         (call_script, "script_coop_quest_offer_get", ":giver_troop"),
       (else_try),
       (store_character_level, ":player_level", "trp_player"),

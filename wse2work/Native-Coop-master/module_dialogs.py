@@ -188,6 +188,118 @@ dialogs = [
                      (eq, 1, 0)],
    "{!}Warning: This line is never displayed. It is just for storing conversation variables.", "close_window", []],
 
+######################################
+# COOP: TALKING TO PARTIES ON THE MAP
+# Opened from the coop encounter menu (script_coop_map_talk_start), which
+# sets $g_coop_map_talk and $g_coop_map_talk_kind. Native's own party
+# encounter lines read the engine's encounter (party_tpl lines,
+# encountered_party_is_attacker), which a coop client never has, so every
+# party but a lord's is answered here. A lord falls through to native's
+# lord talk. Ending with $g_leave_encounter = 1 closes the encounter when
+# the menu comes back; ending without it leaves the menu up to fight.
+######################################
+
+  # Bandits and deserters: native's bandit_introduce / deserter greeting.
+  [anyone,"start", [(eq, "$g_coop_map_talk", 1),
+                    (eq, "$g_coop_map_talk_kind", coop_map_talk_bandits),
+                    (try_begin),
+                      (eq, "$g_encountered_party_template", "pt_deserters"),
+                      (str_store_string, s5, "@We are the free brothers. We will fight only for ourselves from now on. Now give us your gold or taste our steel."),
+                    (else_try),
+                      (store_random_in_range, ":rand", 11, 15),
+                      (str_store_string, s11, "@I can smell a fat purse a mile away. Methinks yours could do with some lightening, eh?"),
+                      (str_store_string, s12, "@Why, it be another traveller, chance met upon the road! I should warn you, country here's a mite dangerous for a good {fellow/woman} like you. But for a small donation my boys and I'll make sure you get rightways to your destination, eh?"),
+                      (str_store_string, s13, "@Well well, look at this! You'd best start coughing up some silver, friend, or me and my boys'll have to break you."),
+                      (str_store_string, s14, "@There's a toll for passin' through this land, payable to us, so if you don't mind we'll just be collectin' our due from your purse..."),
+                      (str_store_string_reg, s5, ":rand"),
+                    (try_end),
+                    ],
+   "{s5}", "coop_bandit_talk", [(play_sound, "snd_encounter_bandits")]],
+
+  [anyone|plyr,"coop_bandit_talk", [], "I'll give you nothing but cold steel, you scum!", "close_window", []],
+  [anyone|plyr,"coop_bandit_talk", [], "There's no need to fight. I can pay for free passage.", "coop_bandit_barter", []],
+
+  [anyone,"coop_bandit_barter", [(call_script, "script_coop_my_troop"),
+                                 (call_script, "script_coop_bandit_toll", reg0),
+                                 (assign, "$bandit_tribute", reg0),
+                                 (assign, reg5, "$bandit_tribute")],
+   "Silver without blood, that's our favourite kind! Hmm, having a look at you, I reckon you could easily come up with {reg5} denars. Pay it, and we'll let you be on your way.", "coop_bandit_barter_2", []],
+
+  [anyone|plyr,"coop_bandit_barter_2", [(call_script, "script_coop_my_troop"),
+                                        (store_troop_gold, ":gold", reg0),
+                                        (ge, ":gold", "$bandit_tribute")],
+   "Very well, take it.", "coop_bandit_barter_3a", [(call_script, "script_coop_map_talk_pay_toll", "$bandit_tribute")]],
+  [anyone|plyr,"coop_bandit_barter_2", [], "I don't have that much money with me.", "coop_bandit_barter_3b", []],
+
+  [anyone,"coop_bandit_barter_3a", [], "Heh, that wasn't so hard, was it? All right, we'll let you go now. Be off.", "close_window",
+   [(assign, "$g_leave_encounter", 1)]],
+  [anyone,"coop_bandit_barter_3b", [], "That's too bad. I guess we'll just have to sell you into slavery. Take {him/her}, lads!", "close_window", []],
+
+  # Looters and sea raiders: no bargain (native looters_1, sea raiders).
+  [anyone,"start", [(eq, "$g_coop_map_talk", 1),
+                    (eq, "$g_coop_map_talk_kind", coop_map_talk_raiders),
+                    (try_begin),
+                      (eq, "$g_encountered_party_template", "pt_sea_raiders"),
+                      (str_store_string, s4, "@I will drink from your skull!"),
+                      (play_sound, "snd_encounter_sea_raiders"),
+                    (else_try),
+                      (store_random_in_range, ":rand", 11, 14),
+                      (str_store_string, s11, "@It's your money or your life, {mate/girlie}. No sudden moves or we'll run you through."),
+                      (str_store_string, s12, "@Lucky for you, you caught me in a good mood. Give us all your coin and I might just let you live."),
+                      (str_store_string, s13, "@This a robbery, eh? I givin' you one chance to hand over everythin' you got, or me and my mates'll kill you. Understand?"),
+                      (str_store_string_reg, s4, ":rand"),
+                      (play_sound, "snd_encounter_looters"),
+                    (try_end),
+                    ],
+   "{s4}", "coop_raiders_talk", []],
+  [anyone|plyr,"coop_raiders_talk", [], "You'll have nothing of mine but cold steel, scum.", "close_window", []],
+
+  # Manhunters (native manhunter_talk_b).
+  [anyone,"start", [(eq, "$g_coop_map_talk", 1),
+                    (eq, "$g_coop_map_talk_kind", coop_map_talk_manhunters)],
+   "Hey, you there! You seen any outlaws around here?", "coop_manhunter_talk", []],
+  [anyone|plyr,"coop_manhunter_talk", [], "Yes, they went this way about an hour ago.", "coop_manhunter_talk_1", []],
+  [anyone,"coop_manhunter_talk_1", [], "I knew it! Come on, lads, lets go get these bastards! Thanks a lot, friend.", "close_window", [(assign, "$g_leave_encounter", 1)]],
+  [anyone|plyr,"coop_manhunter_talk", [], "No, haven't seen any outlaws lately.", "coop_manhunter_talk_2", []],
+  [anyone,"coop_manhunter_talk_2", [], "Bah. They're holed up in this country like rats, but we'll smoke them out yet. Sooner or later.", "close_window", [(assign, "$g_leave_encounter", 1)]],
+
+  # Village farmers (native village_farmer_talk; their home village and
+  # market are server-side party slots, so the greeting names neither).
+  [anyone,"start", [(eq, "$g_coop_map_talk", 1),
+                    (eq, "$g_coop_map_talk_kind", coop_map_talk_farmers),
+                    (play_sound, "snd_encounter_farmers")],
+   "My {lord/lady}, we're only poor farmers taking our goods to market. Please let us pass.", "coop_farmer_talk", []],
+  [anyone|plyr,"coop_farmer_talk", [], "Carry on, then. Farewell.", "close_window", [(assign, "$g_leave_encounter", 1)]],
+
+  # Caravans (native's caravan greetings by relation, merchant_talk).
+  [anyone,"start", [(eq, "$g_coop_map_talk", 1),
+                    (eq, "$g_coop_map_talk_kind", coop_map_talk_caravan),
+                    (try_begin),
+                      (ge, "$g_encountered_party_relation", 0),
+                      (str_store_string, s5, "@Hail, friend."),
+                    (else_try),
+                      (eq, "$g_encountered_party_faction", "fac_merchants"),
+                      (str_store_string, s5, "@What do you want? We are but simple merchants, we've no quarrel with you, so leave us alone."),
+                    (else_try),
+                      (faction_get_slot, ":faction_leader", "$g_encountered_party_faction", slot_faction_leader),
+                      (gt, ":faction_leader", 0),
+                      (str_store_troop_name, s9, ":faction_leader"),
+                      (str_store_string, s5, "@Be warned, knave! This caravan is under the protection of {s9}. Step out of our way or you will face his fury!"),
+                    (else_try),
+                      (str_store_string, s5, "@Yes? What do you want?"),
+                    (try_end),
+                    ],
+   "{s5}", "coop_caravan_talk", []],
+  [anyone|plyr,"coop_caravan_talk", [], "Nothing. Safe travels.", "close_window", [(assign, "$g_leave_encounter", 1)]],
+
+  # Anyone else: a patrol, a war party without a lord, other travellers
+  # (native party_encounter_hostile_defender, without the ultimatum).
+  [anyone,"start", [(eq, "$g_coop_map_talk", 1),
+                    (eq, "$g_coop_map_talk_kind", coop_map_talk_other)],
+   "What do you want?", "coop_party_talk", []],
+  [anyone|plyr,"coop_party_talk", [], "Nothing. We'll leave you in peace.", "close_window", [(assign, "$g_leave_encounter", 1)]],
+  [anyone|plyr,"coop_party_talk", [], "Never mind.", "close_window", []],
+
   [anyone ,"member_chat", [
 					(store_conversation_troop, "$g_talk_troop"),
                     (try_begin),
@@ -12713,6 +12825,7 @@ dialogs = [
 #continue marriage talks here								
 
   [anyone|plyr,"lord_talk", [(eq,"$talk_context",tc_party_encounter),
+                             (neq, "$g_coop_map_talk", 1), # coop: war and faction relations are the server's
                              (lt, "$g_encountered_party_relation", 0),
                              (str_store_troop_name,s4,"$g_talk_troop")],
    "I say this only once, {s4}! Surrender or die!", "party_encounter_lord_hostile_ultimatum_surrender", []],
@@ -12732,6 +12845,7 @@ dialogs = [
 
 
   [anyone|plyr,"lord_talk", [(eq,"$talk_context", tc_party_encounter),
+                             (neq, "$g_coop_map_talk", 1), # coop: war and faction relations are the server's
                              (neq,"$g_encountered_party_faction","$players_kingdom"),
                              (ge, "$g_encountered_party_relation", 0),
                                  ], "I'm here to deliver you my demands!", "lord_predemand",[]],

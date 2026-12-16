@@ -43,7 +43,7 @@ Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, 
 | Bandit lairs | Travel & world map | Works | Hideouts appear on the map when a player rides within sight of one, and can be attacked with Fight in Multiplayer Battle. |
 | Map encounters | Travel & world map | Partly works | Every party you meet on the map is treated as hostile for now. |
 | Retreating, surrendering and sending troops in without you | Travel & world map | Planned | When an enemy attacks you on the map you can simply leave; there is no retreat with a rearguard, no surrender, and no sending your troops in without you. |
-| Talking to parties on the map | Travel & world map | Planned | You can't talk to parties you meet on the map: no bargaining with bandits, no demanding surrender, no chatting with lords, caravans or farmers. |
+| Talking to parties on the map | Travel & world map | In testing | Talk from the map encounter menu. Bandits and deserters ask a toll and leave you alone for three days once paid; lords talk as in their hall; manhunters, farmers and caravans can be chatted with. Demanding surrender and robbing caravans or farmers are not in yet. Built and waiting for a test. |
 | The world moves on: lords, caravans, prosperity | Travel & world map | In testing |  |
 | Field battles | Combat | Works |  |
 | Joining a battle already under way | Combat | Planned | You cannot join a battle that two other armies are already fighting. |
@@ -96,7 +96,7 @@ Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, 
 | Village elder: deliver grain | Quests | In testing | Giving the quest up at the elder now cancels it for good, with native's relation penalty. |
 | Save a village from bandits (tavern farmer's plea) | Quests | Known issue | A farmer in the tavern can give you a quest to save his village, but it can't be completed yet. |
 | The merchant's brother (opening quest) | Quests | Planned | The opening quest with the merchant's brother isn't in coop; new characters start directly on the map. |
-| Talking to lords | Lords, ladies & companions | Partly works | You can talk to lords in their halls, but not when you meet them on the map, and some conversation outcomes such as selling a prisoner do not stick yet. |
+| Talking to lords | Lords, ladies & companions | Partly works | You can talk to lords in their halls and when you meet them on the map (the map talk is waiting for a test), and some conversation outcomes such as selling a prisoner do not stick yet. |
 | Relations and renown | Lords, ladies & companions | Partly works | Relations and renown are kept per player, but renown never slowly fades the way it does in single player. |
 | Relation gains from battles | Lords, ladies & companions | Planned | Helping a lord win a battle does not improve your relation with him yet. |
 | Honor | Lords, ladies & companions | Planned | Honor is not kept yet: gains and losses are forgotten and lords do not take it into account. |
