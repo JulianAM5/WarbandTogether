@@ -4832,10 +4832,14 @@ simple_triggers = [
       # The server announced waiting loot (ch125 ev 67). Ask for it once
       # this connection's inventory push has landed and nothing else owns
       # the screen; the reply opens the loot screen (coop_client_recv_loot).
-      # Simple triggers pause while a native window is up.
+      # Simple triggers pause while a native window is up. One request per
+      # loot session ($g_coop_loot_requested, cleared when the loot screen's
+      # close is sent or the server answers that nothing is waiting): a
+      # second answer would rewrite trp_temp_troop under the loot screen.
       (try_begin),
           (neg|multiplayer_is_server),
           (multiplayer_is_campaign),
+          (eq, "$g_coop_loot_requested", 0),
           (gt, "$g_coop_loot_available", 0),
           (eq, "$g_coop_inv_sync_ready", 1),
           (eq, "$g_coop_outbox_drained", 1),
@@ -4845,8 +4849,26 @@ simple_triggers = [
           (neq, "$g_coop_trade_screen_open", 1),
           (neq, "$g_coop_inv_screen_open", 1),
           (assign, "$g_coop_loot_available", 0),
+          (assign, "$g_coop_loot_requested", 1),
           (multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
               multiplayer_event_multiplayer_campaign_request_loot),
+      (try_end),
+      # The loot arrived but its menu jump was replaced by another menu
+      # (coop_client_request_menu sets $g_coop_loot_displaced): offer the
+      # loot screen again once the player is back on the map, instead of
+      # leaving the session open and the next loot request blocked.
+      (try_begin),
+          (neg|multiplayer_is_server),
+          (multiplayer_is_campaign),
+          (eq, "$g_coop_loot_displaced", 1),
+          (eq, "$g_coop_loot_screen_pending", 1),
+          (eq, "$g_coop_captive", 0),
+          (eq, "$g_coop_in_local_visit", 0),
+          (eq, "$g_coop_pending_menu_armed", 0),
+          (neq, "$g_coop_trade_screen_open", 1),
+          (neq, "$g_coop_inv_screen_open", 1),
+          (assign, "$g_coop_loot_displaced", 0),
+          (call_script, "script_coop_client_request_menu", "mnu_coop_loot"),
       (try_end),
    ]),
 
