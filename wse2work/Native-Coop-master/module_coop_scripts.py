@@ -3928,11 +3928,14 @@ coop_scripts = [
   # it commands (coop_change_leader_of_bot matches on it). Player agents
   # used to inherit $coop_agent_party, which is the party of whichever
   # bot spawned last -- often an enemy or allied-lord party, leaving the
-  # player with no troops to order. Only the initiator's party is in the
-  # battle (ally0 = $coop_main_party_spawn), so the initiator gets it and
-  # other players get none. If the initiator can't be matched by username
-  # (empty dict name, or nobody connected under it) every player gets the
-  # main party rather than nobody.
+  # player with no troops to order. A player who owns an ally roster entry
+  # (@p_ally{i}_owner: the initiator's ally0, or a B-key joiner's party
+  # added by coop_battle_add_joiner_party) gets that entry's spawn party.
+  # Otherwise the old rule holds: the initiator gets the main party
+  # (ally0 = $coop_main_party_spawn) and other players get none; if the
+  # initiator can't be matched by username (empty dict name, or nobody
+  # connected under it) every player gets the main party rather than
+  # nobody.
   # Input: arg1 = player agent
   # Output: reg0 = coop spawn party, -1 = none
   ("coop_player_agent_spawn_party",
@@ -3944,27 +3947,43 @@ coop_scripts = [
         (ge, ":player_no", 0),
         (neg|is_vanilla_warband),
         (str_clear, s2),
+        (assign, ":owned_party", -1),
+        (str_store_player_username, s1, ":player_no"),
         (dict_create, ":sp_dict"),
         (try_begin),
           (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
           (dict_load_file, ":sp_dict", s41, 2),
-          (dict_has_key, ":sp_dict", "@battle_host_player_name"),
-          (dict_get_str, s2, ":sp_dict", "@battle_host_player_name"),
+          (try_begin),
+            (dict_has_key, ":sp_dict", "@battle_host_player_name"),
+            (dict_get_str, s2, ":sp_dict", "@battle_host_player_name"),
+          (try_end),
+          (dict_get_int, ":sp_num_ally", ":sp_dict", "@num_parties_ally"),
+          (try_for_range, ":sp_i", 0, ":sp_num_ally"),
+            (call_script, "script_coop_battle_dict_get_ally_owner", ":sp_dict", ":sp_i"),
+            (eq, reg0, 1),
+            (str_equals, s0, s1),
+            (store_add, ":owned_party", coop_temp_party_ally_begin, ":sp_i"),
+          (try_end),
         (try_end),
         (dict_free, ":sp_dict"),
-        (neg|str_is_empty, s2),
-        (assign, ":host_present", 0),
-        (get_max_players, ":num_players"),
-        (try_for_range, ":cur_player", 1, ":num_players"),
-          (player_is_active, ":cur_player"),
-          (str_store_player_username, s1, ":cur_player"),
-          (str_equals, s1, s2),
-          (assign, ":host_present", 1),
+        (try_begin),
+          (ge, ":owned_party", 0),
+          (assign, ":party", ":owned_party"),
+        (else_try),
+          (neg|str_is_empty, s2),
+          (assign, ":host_present", 0),
+          (get_max_players, ":num_players"),
+          (try_for_range, ":cur_player", 1, ":num_players"),
+            (player_is_active, ":cur_player"),
+            (str_store_player_username, s1, ":cur_player"),
+            (str_equals, s1, s2),
+            (assign, ":host_present", 1),
+          (try_end),
+          (eq, ":host_present", 1),
+          (str_store_player_username, s1, ":player_no"),
+          (neg|str_equals, s1, s2),
+          (assign, ":party", -1),
         (try_end),
-        (eq, ":host_present", 1),
-        (str_store_player_username, s1, ":player_no"),
-        (neg|str_equals, s1, s2),
-        (assign, ":party", -1),
       (try_end),
       (assign, reg0, ":party"),
       ]),
@@ -6853,6 +6872,7 @@ coop_scripts = [
   #   @p_enemy{i}_numstacks_cas / @p_ally{i}_numstacks_cas
   #   @p_enemy{i}_{j}_trp_cas / _ded / _wnd           (same for ally)
   #   @p_ally0_{j}_cls  (main-party troop class; single writer/reader pair)
+  #   @p_ally{i}_owner / _owner_acctid  (player-owned ally entries)
   # is defined HERE and nowhere else. Writers and readers on both the
   # campaign server and the battle server go through the accessor
   # scripts in this section so the spellings cannot drift. The one
@@ -6998,6 +7018,49 @@ coop_scripts = [
       (else_try),
         (dict_get_int, reg0, ":rd_dict", "@p_ally{reg20}_{reg21}_trp"),
         (dict_get_int, reg1, ":rd_dict", "@p_ally{reg20}_{reg21}_num"),
+      (try_end),
+    ]),
+
+  # Input: arg1 = dict, arg2 = ally party index, arg3 = party id.
+  ("coop_battle_dict_put_ally_partyid",
+    [
+      (store_script_param, ":rd_dict", 1),
+      (store_script_param, reg20, 2),
+      (store_script_param, ":partyid", 3),
+      (dict_set_int, ":rd_dict", "@p_ally{reg20}_partyid", ":partyid"),
+    ]),
+
+  # Player owner of an ally roster entry: ally0 carries the initiator,
+  # and each B-key joiner's party appended by the battle server carries
+  # that joiner. Casualties of an owned entry go to the owner's party.
+  # Input: arg1 = dict, arg2 = ally party index, arg3 = owner acctid
+  # (0 = username keying); owner username in s0.
+  ("coop_battle_dict_put_ally_owner",
+    [
+      (store_script_param, ":rd_dict", 1),
+      (store_script_param, reg20, 2),
+      (store_script_param, ":acctid", 3),
+      (dict_set_str, ":rd_dict", "@p_ally{reg20}_owner", s0),
+      (dict_set_int, ":rd_dict", "@p_ally{reg20}_owner_acctid", ":acctid"),
+    ]),
+
+  # Input: arg1 = dict, arg2 = ally party index.
+  # Output: reg0 = 1 if the entry has a player owner (username in s0),
+  # reg1 = owner acctid. Entries without one are AI parties, or a dict
+  # written before owners existed.
+  ("coop_battle_dict_get_ally_owner",
+    [
+      (store_script_param, ":rd_dict", 1),
+      (store_script_param, reg20, 2),
+      (assign, reg0, 0),
+      (assign, reg1, 0),
+      (str_clear, s0),
+      (try_begin),
+        (dict_has_key, ":rd_dict", "@p_ally{reg20}_owner"),
+        (dict_get_str, s0, ":rd_dict", "@p_ally{reg20}_owner"),
+        (neg|str_is_empty, s0),
+        (dict_get_int, reg1, ":rd_dict", "@p_ally{reg20}_owner_acctid"),
+        (assign, reg0, 1),
       (try_end),
     ]),
 
@@ -8093,6 +8156,7 @@ coop_scripts = [
        (assign, ":preserved_gold", 0),
        (assign, ":preserved_renown", 0),
        (assign, ":preserved_pris", 0),
+       (assign, ":preserved_cas", 0),
        (assign, ":preserved_local_enemy", 0),
        (assign, ":preserved_rel_n", 0),
        (dict_create, "$coop_char_preserve_dict"),
@@ -8130,6 +8194,10 @@ coop_scripts = [
        (try_begin),
            (dict_has_key, "$coop_char_preserve_dict", "@char_pending_pris_stacks"),
            (dict_get_int, ":preserved_pris", "$coop_char_preserve_dict", "@char_pending_pris_stacks"),
+       (try_end),
+       (try_begin),
+           (dict_has_key, "$coop_char_preserve_dict", "@char_pending_cas_n"),
+           (dict_get_int, ":preserved_cas", "$coop_char_preserve_dict", "@char_pending_cas_n"),
        (try_end),
        (try_begin),
            (dict_has_key, "$coop_char_preserve_dict", "@char_local_enemy"),
@@ -8543,6 +8611,15 @@ coop_scripts = [
            (dict_set_int, "$coop_char_dict", "@char_pending_pris_troop_{reg22}", ":pv"),
            (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_pris_count_{reg22}"),
            (dict_set_int, "$coop_char_dict", "@char_pending_pris_count_{reg22}", ":pv"),
+       (try_end),
+       (dict_set_int, "$coop_char_dict", "@char_pending_cas_n", ":preserved_cas"),
+       (try_for_range, reg22, 0, ":preserved_cas"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_cas_{reg22}_trp"),
+           (dict_set_int, "$coop_char_dict", "@char_pending_cas_{reg22}_trp", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_cas_{reg22}_ded"),
+           (dict_set_int, "$coop_char_dict", "@char_pending_cas_{reg22}_ded", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_cas_{reg22}_wnd"),
+           (dict_set_int, "$coop_char_dict", "@char_pending_cas_{reg22}_wnd", ":pv"),
        (try_end),
        (dict_free, "$coop_char_preserve_dict"),
 
@@ -9739,6 +9816,121 @@ coop_scripts = [
        (try_end),
        (val_add, ":kx_base", 1),
        (troop_set_slot, ":kx_troop", slot_troop_coop_battle_xp_base, ":kx_base"),
+       (call_script, "script_coop_battle_add_joiner_party", ":player_no"),
+   ]),
+
+  # coop_battle_add_joiner_party
+  # param 1: player_no (battle server, hydrated).
+  # The campaign server writes only the initiator's party (ally0) into the
+  # battle dict; players who join with the B key arrive later. When a
+  # joiner hydrates, their party roster is read from their char dict
+  # (saved by the campaign server when they left it to join) and appended
+  # as the next ally roster entry, owned by them: it fills the next free
+  # ally spawn party, its troops join the ally reserves, and the entry is
+  # saved to the slot dict so a scene restart re-reads it and the results
+  # writer records its casualties. Idempotent across startMission wipes:
+  # a player who already owns an entry (or is the initiator) is skipped.
+  # The written party id is 0 -- the temp spawn party is not a campaign
+  # party -- so the campaign only routes it by owner.
+  ("coop_battle_add_joiner_party",
+   [
+       (store_script_param, ":player_no", 1),
+       (try_begin),
+           (neg|is_vanilla_warband),
+           (multiplayer_is_server),
+           (eq, "$coop_battle_state", coop_battle_state_setup_mp),
+           (eq, "$g_round_ended", 0),
+           (player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+           (dict_create, ":bd"),
+           (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
+           (dict_load_file, ":bd", s41, 2),
+           (str_store_player_username, s1, ":player_no"),
+           (str_clear, s2),
+           (try_begin),
+               (dict_has_key, ":bd", "@battle_host_player_name"),
+               (dict_get_str, s2, ":bd", "@battle_host_player_name"),
+           (try_end),
+           (dict_get_int, ":num_ally", ":bd", "@num_parties_ally"),
+           (assign, ":listed", 0),
+           (try_begin),
+               (str_equals, s1, s2),
+               (assign, ":listed", 1),
+           (try_end),
+           (try_for_range, ":ai", 0, ":num_ally"),
+               (call_script, "script_coop_battle_dict_get_ally_owner", ":bd", ":ai"),
+               (eq, reg0, 1),
+               (str_equals, s0, s1),
+               (assign, ":listed", 1),
+           (try_end),
+           (try_begin),
+               (eq, ":listed", 0),
+               (lt, ":num_ally", 40),
+               (store_add, ":temp_party", coop_temp_party_ally_begin, ":num_ally"),
+               (party_clear, ":temp_party"),
+               (assign, ":morale", 100),
+               # Clobbers s10-s12/reg0/reg3; the username stays in s1.
+               (call_script, "script_coop_char_store_dict_name", ":player_no"),
+               (try_begin),
+                   (eq, reg0, 1),
+                   (dict_create, ":cd"),
+                   (dict_load_file, ":cd", s11),
+                   (dict_get_int, ":num_stacks", ":cd", "@char_party_stacks"),
+                   (dict_get_int, ":morale", ":cd", "@char_party_morale", 100),
+                   (try_for_range, reg22, 0, ":num_stacks"),
+                       (dict_get_int, ":trp", ":cd", "@char_party_troop_{reg22}"),
+                       (dict_get_int, ":cnt", ":cd", "@char_party_count_{reg22}"),
+                       (dict_get_int, ":wnd", ":cd", "@char_party_wound_{reg22}"),
+                       # Alive only -- wounded stay home, as for ally0.
+                       (store_sub, ":alive", ":cnt", ":wnd"),
+                       (gt, ":trp", 0),
+                       (gt, ":alive", 0),
+                       (party_add_members, ":temp_party", ":trp", ":alive"),
+                   (try_end),
+                   (dict_free, ":cd"),
+               (try_end),
+               (party_get_num_companions, ":added", ":temp_party"),
+               (gt, ":added", 0),
+               (party_set_morale, ":temp_party", ":morale"),
+
+               (call_script, "script_coop_battle_dict_write_roster_party", ":bd", 1, ":num_ally", ":temp_party", 0, 0),
+               (call_script, "script_coop_battle_dict_put_ally_partyid", ":bd", ":num_ally", 0),
+               (player_get_slot, ":acctid", ":player_no", slot_player_coop_steam_acctid),
+               (str_store_string, s0, s1),
+               (call_script, "script_coop_battle_dict_put_ally_owner", ":bd", ":num_ally", ":acctid"),
+               (store_add, ":new_num", ":num_ally", 1),
+               (dict_set_int, ":bd", "@num_parties_ally", ":new_num"),
+               (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
+               (dict_save, ":bd", s41),
+
+               # Live mission state, as coop_copy_file_to_parties_mp sets it.
+               (store_add, ":cas_party", coop_temp_casualties_ally_begin, ":num_ally"),
+               (party_clear, ":cas_party"),
+               (troop_set_slot, "trp_temp_array_b", ":num_ally", 0),
+               (party_get_num_companion_stacks, ":ns", ":temp_party"),
+               (try_for_range, ":si", 0, ":ns"),
+                   (party_stack_get_troop_id, ":st", ":temp_party", ":si"),
+                   (troop_is_hero, ":st"),
+                   (party_add_members, coop_temp_party_ally_heroes, ":st", 1),
+               (try_end),
+               (assign, "$coop_no_ally_parties", ":new_num"),
+               (val_add, "$coop_num_bots_team_2", ":added"),
+               # The reinforcement ratio is linear in the ally total
+               # (coop_on_admin_panel_load); scale it to the new total.
+               (try_begin),
+                   (gt, "$coop_team_2_troop_num", 0),
+                   (store_add, ":t2_new", "$coop_team_2_troop_num", ":added"),
+                   (val_mul, "$coop_team_ratio", ":t2_new"),
+                   (val_div, "$coop_team_ratio", "$coop_team_2_troop_num"),
+                   (val_clamp, "$coop_team_ratio", 500, 2000),
+               (try_end),
+               (val_add, "$coop_team_2_troop_num", ":added"),
+
+               (assign, reg1, ":added"),
+               (assign, reg2, ":num_ally"),
+               (display_message, "@[BATTLE] {s1}'s party joins the battle: {reg1} troops (ally{reg2})"),
+           (try_end),
+           (dict_free, ":bd"),
+       (try_end),
    ]),
 
   # coop_player_hydrate
@@ -9898,6 +10090,24 @@ coop_scripts = [
 			(dict_get_int, ":party_share", "$coop_char_apply_dict", "@char_pending_party_xp"),
 			(dict_get_int, ":hero_share",  "$coop_char_apply_dict", "@char_pending_hero_xp"),
 
+			# Own troops lost in a battle whose results were applied while
+			# this player was away (coop_apply_owned_ally_casualties).
+			# Before the XP shares, so the dead earn none.
+			(dict_get_int, ":pend_cas_n", "$coop_char_apply_dict", "@char_pending_cas_n"),
+			(try_begin),
+				(gt, ":pend_cas_n", 0),
+				(party_get_skill_level, ":pc_surgery", ":party_no", "skl_surgery"),
+				(val_mul, ":pc_surgery", 4),
+				(try_for_range, reg22, 0, ":pend_cas_n"),
+					(dict_get_int, ":pc_trp", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_trp"),
+					(dict_get_int, ":pc_ded", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_ded"),
+					(dict_get_int, ":pc_wnd", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_wnd"),
+					(call_script, "script_coop_apply_player_stack_casualty", ":party_no", ":pc_trp", ":pc_ded", ":pc_wnd", ":pc_surgery"),
+				(try_end),
+				(assign, reg1, ":pend_cas_n"),
+				(display_message, "@[BATTLE RESULTS] {s10}: {reg1} stashed casualty stacks applied"),
+			(try_end),
+
 			(call_script, "script_coop_apply_xp_shares", ":player_no", ":party_share", ":hero_share"),
 
 			# A7 pending grants
@@ -9980,6 +10190,7 @@ coop_scripts = [
 			(dict_set_int, "$coop_char_apply_dict", "@char_pending_gold", 0),
 			(dict_set_int, "$coop_char_apply_dict", "@char_pending_renown", 0),
 			(dict_set_int, "$coop_char_apply_dict", "@char_pending_pris_stacks", 0),
+			(dict_set_int, "$coop_char_apply_dict", "@char_pending_cas_n", 0),
 			(dict_save, "$coop_char_apply_dict", s11),
 			(assign, ":phase2_applied", 1),
 		(try_end),
@@ -18389,11 +18600,13 @@ coop_scripts = [
 
 		# Look up host player by matching ally_party to each active player's party_id
 		(str_clear, s15),
+		(assign, ":host_acctid", 0),
 		(try_for_players, ":hp_player_no", 1),
 			(player_is_active, ":hp_player_no"),
 			(player_get_party_id, ":hp_party", ":hp_player_no"),
 			(eq, ":hp_party", ":ally_party"),
 			(str_store_player_username, s15, ":hp_player_no"),
+			(player_get_slot, ":host_acctid", ":hp_player_no", slot_player_coop_steam_acctid),
 		(try_end),
 		(dict_set_str, ":dict", "@battle_host_player_name", s15),
 		(display_message, "@[BATTLE SETUP] host_player_name={s15}"),
@@ -18591,6 +18804,14 @@ coop_scripts = [
 		(val_add, ":ally_strength", reg0),
 		(call_script, "script_coop_battle_dict_write_roster_party", ":dict", 1, ":num_ally_parties", ":ally_party", 1, ":wbd_mark"),
 		(val_add, ":ally_bot_total", reg0),
+		# ally0 is owned by the initiator: its casualties go to their party
+		# whoever rejoins first. B-key joiners' parties are appended as
+		# owned entries by the battle server (coop_battle_add_joiner_party).
+		(try_begin),
+			(dict_get_str, s0, ":dict", "@battle_host_player_name"),
+			(neg|str_is_empty, s0),
+			(call_script, "script_coop_battle_dict_put_ally_owner", ":dict", ":num_ally_parties", ":host_acctid"),
+		(try_end),
 		(val_add, ":num_ally_parties", 1),
 		(try_begin),
 			(eq, ":battle_type", coop_battle_type_siege_player_attack),
@@ -19337,6 +19558,97 @@ coop_scripts = [
 	# Called from multiplayer_campaign_player_joined when battle_in_progress or
 	# battle_ended (DLL IPC signal). Reads battle dict, applies enemy casualties
 	# to campaign enemy parties, ally casualties + XP to the player's party by troop type.
+	# Casualties of a player-owned ally roster entry (@p_ally{i}_owner:
+	# the initiator's ally0 or a B-key joiner's party) belong to the
+	# owner's party, not to whoever rejoined first. The rejoiner's own
+	# entry and that of any other hydrated, connected owner are applied
+	# to the live party; an absent owner's are stashed in their char dict
+	# (@char_pending_cas_*) for coop_player_hydrate to apply on rejoin.
+	# Expects $coop_dict loaded (coop_apply_battle_results).
+	# INPUT: p1 ally index, p2 rejoining player_no, p3 their party,
+	#        p4 their surgery (skill x4)
+	("coop_apply_owned_ally_casualties", [
+		(store_script_param, ":idx", 1),
+		(store_script_param, ":rejoiner", 2),
+		(store_script_param, ":rejoiner_party", 3),
+		(store_script_param, ":rejoiner_surgery", 4),
+		(call_script, "script_coop_battle_dict_get_ally_owner", "$coop_dict", ":idx"),
+		(assign, ":owner_acctid", reg1),
+		(str_store_string, s7, s0),
+		(call_script, "script_coop_battle_dict_get_stack_cas_count", 1, ":idx"),
+		(assign, ":num_cas", reg0),
+
+		(assign, ":target_party", -1),
+		(assign, ":surgery", 0),
+		(str_store_player_username, s1, ":rejoiner"),
+		(try_begin),
+			(str_equals, s1, s7),
+			(assign, ":target_party", ":rejoiner_party"),
+			(assign, ":surgery", ":rejoiner_surgery"),
+		(else_try),
+			(str_store_string, s1, s7),
+			(call_script, "script_coop_find_player_no_by_name"),
+			(assign, ":owner_pno", reg0),
+			(ge, ":owner_pno", 0),
+			(player_slot_eq, ":owner_pno", slot_player_coop_char_state, coop_char_state_ready),
+			(player_get_party_id, ":owner_party", ":owner_pno"),
+			(gt, ":owner_party", 0),
+			(party_is_active, ":owner_party"),
+			(assign, ":target_party", ":owner_party"),
+			(party_get_skill_level, ":surgery", ":owner_party", "skl_surgery"),
+			(val_mul, ":surgery", 4),
+		(try_end),
+
+		(assign, reg1, ":idx"),
+		(assign, reg2, ":num_cas"),
+		(try_begin),
+			(gt, ":target_party", 0),
+			(try_for_range, ":si", 0, ":num_cas"),
+				(call_script, "script_coop_battle_dict_get_stack_cas", 1, ":idx", ":si"),
+				(assign, ":troop_id", reg0),
+				(assign, ":dead", reg1),
+				(assign, ":wounded", reg2),
+				(call_script, "script_coop_apply_player_stack_casualty", ":target_party", ":troop_id", ":dead", ":wounded", ":surgery"),
+			(try_end),
+			(assign, reg1, ":idx"),
+			(assign, reg2, ":num_cas"),
+			(display_message, "@[BATTLE RESULTS] ally{reg1}: {reg2} casualty stacks applied to {s7}'s party"),
+		(else_try),
+			(gt, ":num_cas", 0),
+			(str_store_string, s10, s7),
+			(call_script, "script_coop_char_store_dict_name_raw", ":owner_acctid"),
+			(dict_create, ":cd"),
+			(dict_load_file, ":cd", s11),
+			(try_begin),
+				# Never create a char dict: a missing one would read as a
+				# saved character on the owner's next join.
+				(dict_has_key, ":cd", "@char_level"),
+				(dict_get_int, ":n", ":cd", "@char_pending_cas_n"),
+				(try_for_range, ":si", 0, ":num_cas"),
+					(call_script, "script_coop_battle_dict_get_stack_cas", 1, ":idx", ":si"),
+					(assign, ":troop_id", reg0),
+					(assign, ":dead", reg1),
+					(assign, ":wounded", reg2),
+					(assign, reg22, ":n"),
+					(dict_set_int, ":cd", "@char_pending_cas_{reg22}_trp", ":troop_id"),
+					(dict_set_int, ":cd", "@char_pending_cas_{reg22}_ded", ":dead"),
+					(dict_set_int, ":cd", "@char_pending_cas_{reg22}_wnd", ":wounded"),
+					(val_add, ":n", 1),
+				(try_end),
+				(dict_set_int, ":cd", "@char_pending_cas_n", ":n"),
+				(dict_set_int, ":cd", "@char_battle_pending", 1),
+				(dict_save, ":cd", s11),
+				(assign, reg1, ":idx"),
+				(assign, reg2, ":num_cas"),
+				(display_message, "@[BATTLE RESULTS] ally{reg1}: {reg2} casualty stacks stashed for {s7}"),
+			(else_try),
+				(assign, reg1, ":idx"),
+				(display_message, "@[BATTLE RESULTS] ally{reg1}: no char dict for {s7} -- casualties dropped"),
+			(try_end),
+			(dict_free, ":cd"),
+		(try_end),
+	]),
+
 	("coop_apply_battle_results", [
 		(store_script_param, ":player_no", 1),
 		(store_script_param, ":slot", 2),
@@ -19579,12 +19891,15 @@ coop_scripts = [
 		(party_get_skill_level, ":surgery", ":party_no", "skl_surgery"),
 		(val_mul, ":surgery", 4),
 
-		# Ally casualty routing: the host party's stacks (ally0) go through
-		# the player-casualty path against the rejoiner's rebuilt party;
-		# foreign partyids are AI attacker parties -- apply directly to the
-		# campaign party like the enemy loop (no surgery, no player-casualty
-		# accounting, no XP pool contribution). Dicts written before
-		# @p_ally{i}_partyid existed fall back to the player path.
+		# Ally casualty routing: player-owned entries (@p_ally{i}_owner --
+		# the initiator's ally0 and every B-key joiner's party) go to their
+		# owner's party (coop_apply_owned_ally_casualties). Unowned entries:
+		# the host party's stacks go through the player-casualty path
+		# against the rejoiner's rebuilt party; foreign partyids are AI
+		# attacker parties -- apply directly to the campaign party like the
+		# enemy loop (no surgery, no player-casualty accounting, no XP pool
+		# contribution). Dicts written before @p_ally{i}_partyid existed
+		# fall back to the player path.
 		(dict_get_int, "$coop_no_ally_parties", "$coop_dict", "@num_parties_ally"),
 		(assign, reg1, "$coop_no_ally_parties"),
 		(display_message, "@[BATTLE RESULTS] num_ally_parties={reg1}"),
@@ -19601,7 +19916,12 @@ coop_scripts = [
 				(call_script, "script_coop_battle_dict_read_roster_party", "$coop_dict", 1, reg20),
 				(assign, ":aa_partyid", reg0),
 			(try_end),
+			(call_script, "script_coop_battle_dict_get_ally_owner", "$coop_dict", reg20),
+			(assign, ":aa_owned", reg0),
 			(try_begin),
+				(eq, ":aa_owned", 1),
+				(call_script, "script_coop_apply_owned_ally_casualties", reg20, ":player_no", ":party_no", ":surgery"),
+			(else_try),
 				(this_or_next|eq, ":aa_partyid", -1),
 				(eq, ":aa_partyid", ":aa_host_party"),
 				(try_for_range, reg21, 0, ":num_cas_stacks"),
