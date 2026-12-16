@@ -3166,6 +3166,25 @@ coop_scripts = [
           (try_end),
         (try_end),
       ]),
+#script_coop_player_add_spawn_horse
+  # Input: arg1 = player_no, arg2 = player troop
+  # Battle server, right before player_spawn_new_agent: a horse cannot be
+  # added to an agent after it spawns (coop_equip_player_agent covers
+  # weapons and armor only), so the character's equipped horse goes in the
+  # player's spawn items. Skipped where native puts the player on foot
+  # (bandit lair: af_override_horse on the player's entry).
+  ("coop_player_add_spawn_horse",
+    [
+     (store_script_param, ":player_no", 1),
+     (store_script_param, ":troop_no", 2),
+        (try_begin),
+          (troop_is_hero, ":troop_no"),
+          (neq, "$coop_battle_type", coop_battle_type_bandit_lair),
+          (troop_get_inventory_slot, ":horse", ":troop_no", ek_horse),
+          (gt, ":horse", 0),
+          (player_add_spawn_item, ":player_no", ek_horse, ":horse"),
+        (try_end),
+      ]),
 #script_coop_check_item_bug
   ("coop_check_item_bug",
     [
@@ -9558,6 +9577,12 @@ coop_scripts = [
 				(multiplayer_send_3_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events, multiplayer_event_multiplayer_campaign_server_event_party_set_banner_icon, ":party_no", ":banner_icon"),
 			(try_end),
 			
+			(try_begin),
+				(is_between, ":party_no", multiplayer_campaign_player_parties_begin, multiplayer_campaign_player_parties_end),
+				(party_get_icon, ":party_icon", ":party_no"),
+				(multiplayer_send_3_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events, multiplayer_event_multiplayer_campaign_server_event_party_icon, ":party_no", ":party_icon"),
+			(try_end),
+
 			(party_get_extra_icon, ":extra_icon", ":party_no"),
 			(try_begin),
 				(gt, ":extra_icon", 0),
@@ -13247,6 +13272,35 @@ coop_scripts = [
 		(try_end),
 	]),
 
+	# Server: native's map icon for a player's party (module_simple_triggers
+	# "Updating player icon"): the rider when the character has a horse
+	# equipped, the walker otherwise. Sets the server copy and, on a change,
+	# tells every client (ch125 71); party icons are not in the engine's
+	# replication rows. Returns the icon in reg0.
+	("coop_player_party_icon_update", [
+		(store_script_param, ":player_no", 1),
+		(store_add, ":party_no", multiplayer_campaign_player_parties_begin, ":player_no"),
+		(store_add, ":troop_no", multiplayer_campaign_player_troops_begin, ":player_no"),
+		(troop_get_inventory_slot, ":horse", ":troop_no", ek_horse),
+		(try_begin),
+			(gt, ":horse", 0),
+			(assign, ":icon", "icon_player_horseman"),
+		(else_try),
+			(assign, ":icon", "icon_player"),
+		(try_end),
+		(party_get_icon, ":cur_icon", ":party_no"),
+		(try_begin),
+			(neq, ":icon", ":cur_icon"),
+			(party_set_icon, ":party_no", ":icon"),
+			(try_for_players, ":to_player", 1),
+				(player_is_active, ":to_player"),
+				(multiplayer_send_3_int_to_player, ":to_player", multiplayer_event_multiplayer_campaign_server_events,
+					multiplayer_event_multiplayer_campaign_server_event_party_icon, ":party_no", ":icon"),
+			(try_end),
+		(try_end),
+		(assign, reg0, ":icon"),
+	]),
+
 	# Server, ch125 70: the player's guild debt into the client's
 	# $debt_to_merchants_guild, which native's guild master dialog reads.
 	("coop_guild_debt_send", [
@@ -16555,6 +16609,11 @@ coop_scripts = [
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_guild_debt),  # 70
             (store_script_param, ":p2", 2),
             (assign, "$debt_to_merchants_guild", ":p2"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_party_icon),  # 71
+            (store_script_param, ":p2", 2),
+            (store_script_param, ":p3", 3),
+            (party_set_icon, ":p2", ":p3"),
 		(try_end),
     ]),
 

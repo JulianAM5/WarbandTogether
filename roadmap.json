@@ -717,8 +717,8 @@
       "id": "map_party_icon",
       "milestone": "full_parity",
       "name": "Party icon on the map (rider, camp)",
-      "note": "Your party always shows the walking icon on the map, even when you ride.",
-      "status": "Planned"
+      "note": "Your party shows a rider on the map when you have a horse equipped. The camp icon is not shown yet. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Coop features",
