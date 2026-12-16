@@ -2090,14 +2090,18 @@ slot_party_coop_toll_player = 607   # party slots are one namespace; 606 = slot_
 slot_party_coop_toll_until  = 608
 coop_toll_hours = 72        # native bandit_barter_3a: party_ignore_player for 72 hours
 coop_map_talk_range = 3     # map distance within which a toll is taken (coop_quest_ransom_range)
-# $g_coop_map_talk_kind: who the player is talking to on the map.
-coop_map_talk_lord       = 1   # a lord leads the party: native's lord talk
-coop_map_talk_bandits    = 2   # bandits or deserters: they ask a toll
-coop_map_talk_raiders    = 3   # looters and sea raiders: no bargain
-coop_map_talk_manhunters = 4
-coop_map_talk_farmers    = 5
-coop_map_talk_caravan    = 6
-coop_map_talk_other      = 7
+# $g_coop_map_talk_state: the step of a map talk (mnu_coop_map_talk).
+coop_map_talk_bandits        = 1   # bandits or deserters greet: a toll or a fight
+coop_map_talk_toll_asked     = 2
+coop_map_talk_toll_paid      = 3
+coop_map_talk_toll_short     = 4
+coop_map_talk_raiders        = 5   # looters and sea raiders: no bargain
+coop_map_talk_manhunters     = 6
+coop_map_talk_manhunters_yes = 7
+coop_map_talk_manhunters_no  = 8
+coop_map_talk_farmers        = 9
+coop_map_talk_caravan        = 10
+coop_map_talk_other          = 11
 # One past the last quest id coop keeps records for (destroy_bandit_lair = 59).
 coop_quests_end = "qst_blank_quest_2"
 # A caravan or herd escorting a player's quest carries that player's

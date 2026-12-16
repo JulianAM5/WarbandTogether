@@ -14549,19 +14549,6 @@ game_menus = [
     "{s11}",
     "none",
     [
-        # Back from a map talk (coop_map_talk_start): a talk that ended in
-        # parting ways (native's $g_leave_encounter) closes the encounter;
-        # any other end leaves the menu up to fight or leave.
-        (try_begin),
-            (eq, "$g_coop_map_talk", 1),
-            (assign, "$g_coop_map_talk", 0),
-            (assign, "$talk_context", 0),
-            (eq, "$g_leave_encounter", 1),
-            (assign, "$g_leave_encounter", 0),
-            (multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events, multiplayer_event_multiplayer_campaign_leave_encounter),
-            (assign, "$g_coop_encounter_done", 1),
-            (change_screen_return),
-        (try_end),
         (set_background_mesh, "mesh_pic_bandits"),
         (assign, reg11, "$g_encounter_enemy_count"),
         (try_begin),
@@ -14573,13 +14560,13 @@ game_menus = [
         (try_end),
     ],
     [
-      # Native's map conversation with the party's leader, on this client
-      # (coop_map_talk_start; dialogs at the top of module_dialogs.py).
+      # A talk with the party, as a menu (coop_map_talk_start: the engine's
+      # map conversation cannot run on a multiplayer client).
       ("encounter_talk",
       [
           (call_script, "script_cf_coop_map_talk_offered"),
       ],
-      "Talk to {s1}.",
+      "Talk to the {s1}.",
       [
           (call_script, "script_coop_map_talk_start"),
       ]),
@@ -14758,6 +14745,99 @@ game_menus = [
           (assign, "$g_coop_encounter_done", 1),
           (change_screen_return),
       ]),
+    ]
+  ),
+
+  # --- Coop map talk (script_coop_map_talk_start) ---
+  ("coop_map_talk", mnf_scale_picture,
+    "{s12}: \"{s11}\"",
+    "none",
+    [
+        (set_background_mesh, "mesh_pic_bandits"),
+        (call_script, "script_coop_map_talk_text"),
+    ],
+    [
+      ("coop_talk_steel",
+      [(this_or_next|eq, "$g_coop_map_talk_state", coop_map_talk_bandits),
+       (eq, "$g_coop_map_talk_state", coop_map_talk_raiders)],
+      "\"I'll give you nothing but cold steel, you scum!\"",
+      [(call_script, "script_coop_map_talk_back")]),
+
+      ("coop_talk_offer_toll",
+      [(eq, "$g_coop_map_talk_state", coop_map_talk_bandits)],
+      "\"There's no need to fight. I can pay for free passage.\"",
+      [
+          (call_script, "script_coop_my_troop"),
+          (call_script, "script_coop_bandit_toll", reg0),
+          (assign, "$bandit_tribute", reg0),
+          (assign, "$g_coop_map_talk_state", coop_map_talk_toll_asked),
+          (jump_to_menu, "mnu_coop_map_talk"),
+      ]),
+
+      ("coop_talk_pay_toll",
+      [(eq, "$g_coop_map_talk_state", coop_map_talk_toll_asked),
+       (call_script, "script_coop_my_troop"),
+       (store_troop_gold, ":gold", reg0),
+       (ge, ":gold", "$bandit_tribute")],
+      "\"Very well, take it.\"",
+      [
+          (multiplayer_send_3_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+              multiplayer_event_multiplayer_campaign_map_talk_toll, "$g_encountered_party", "$bandit_tribute"),
+          (assign, "$g_coop_map_talk_state", coop_map_talk_toll_paid),
+          (jump_to_menu, "mnu_coop_map_talk"),
+      ]),
+
+      ("coop_talk_toll_short",
+      [(eq, "$g_coop_map_talk_state", coop_map_talk_toll_asked)],
+      "\"I don't have that much money with me.\"",
+      [
+          (assign, "$g_coop_map_talk_state", coop_map_talk_toll_short),
+          (jump_to_menu, "mnu_coop_map_talk"),
+      ]),
+
+      ("coop_talk_manhunters_yes",
+      [(eq, "$g_coop_map_talk_state", coop_map_talk_manhunters)],
+      "\"Yes, they went this way about an hour ago.\"",
+      [
+          (assign, "$g_coop_map_talk_state", coop_map_talk_manhunters_yes),
+          (jump_to_menu, "mnu_coop_map_talk"),
+      ]),
+
+      ("coop_talk_manhunters_no",
+      [(eq, "$g_coop_map_talk_state", coop_map_talk_manhunters)],
+      "\"No, haven't seen any outlaws lately.\"",
+      [
+          (assign, "$g_coop_map_talk_state", coop_map_talk_manhunters_no),
+          (jump_to_menu, "mnu_coop_map_talk"),
+      ]),
+
+      ("coop_talk_farewell",
+      [(this_or_next|eq, "$g_coop_map_talk_state", coop_map_talk_farmers),
+       (eq, "$g_coop_map_talk_state", coop_map_talk_caravan)],
+      "\"Carry on, then. Farewell.\"",
+      [(call_script, "script_coop_map_talk_part")]),
+
+      ("coop_talk_peace",
+      [(eq, "$g_coop_map_talk_state", coop_map_talk_other)],
+      "\"Nothing. We'll leave you in peace.\"",
+      [(call_script, "script_coop_map_talk_part")]),
+
+      # The band let the player go, or the manhunters rode off: the
+      # encounter is over.
+      ("coop_talk_part",
+      [(this_or_next|eq, "$g_coop_map_talk_state", coop_map_talk_toll_paid),
+       (this_or_next|eq, "$g_coop_map_talk_state", coop_map_talk_manhunters_yes),
+       (eq, "$g_coop_map_talk_state", coop_map_talk_manhunters_no)],
+      "Continue...",
+      [(call_script, "script_coop_map_talk_part")]),
+
+      ("coop_talk_back",
+      [(this_or_next|eq, "$g_coop_map_talk_state", coop_map_talk_toll_short),
+       (this_or_next|eq, "$g_coop_map_talk_state", coop_map_talk_other),
+       (this_or_next|eq, "$g_coop_map_talk_state", coop_map_talk_farmers),
+       (eq, "$g_coop_map_talk_state", coop_map_talk_caravan)],
+      "Back.",
+      [(call_script, "script_coop_map_talk_back")]),
     ]
   ),
 

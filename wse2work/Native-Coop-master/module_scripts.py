@@ -17878,7 +17878,7 @@ scripts = [
       (store_script_param_1, ":giver_troop"),
 
       (try_begin),
-        (call_script, "script_cf_coop_talk_relayed"),
+        (eq, "$g_coop_in_local_visit", 1),
         (call_script, "script_coop_quest_offer_get", ":giver_troop"),
       (else_try),
       (store_character_level, ":player_level", "trp_player"),
