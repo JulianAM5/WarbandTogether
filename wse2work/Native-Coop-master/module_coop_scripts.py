@@ -7502,6 +7502,13 @@ coop_scripts = [
         (assign, "$g_coop_inv_sync_ready", 1),
         # Baseline fully mirrored from server pushes -- close diff may run.
         (assign, "$g_coop_inv_snap_ready", 1),
+        # First push after a trade/loot close: put back the loadout the
+        # player chose on that screen (coop_inv_client_relayout).
+        (try_begin),
+            (eq, "$g_coop_inv_relayout_pending", 1),
+            (assign, "$g_coop_inv_relayout_pending", 0),
+            (call_script, "script_coop_inv_client_relayout"),
+        (try_end),
       (else_try),
         (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_inv_slot_amount),  # 66
         (store_script_param, ":slot", 2),
@@ -10729,6 +10736,204 @@ coop_scripts = [
               multiplayer_event_multiplayer_campaign_inv_sync_back_done),
 	]),
 
+	# Trade / loot screens: keep the player's own loadout.
+	# The merchant and loot screens show the player's inventory too, and
+	# the player can equip, unequip and move items there. The close sends
+	# only the merchant/loot troop's diff (what changed hands); the
+	# server places each received item where the client says when that
+	# slot is empty on the server, else in the first free bag slot, and
+	# its push then overwrites the client. Any equip change made on those
+	# screens was lost (a looted weapon equipped over the old one ended up
+	# in the bag, the old weapon stayed equipped on the server and so in
+	# the next battle). Fix: stash the player's layout when the screen
+	# closes; when the server's post-trade push lands (ev 26), rebuild
+	# the closest arrangement of the server's items to the stashed layout
+	# and send the moves as a normal inventory batch. The batch is a
+	# permutation of what the server already holds, so it passes the
+	# INV GUARD against the dict the trade/loot close just saved.
+
+	# Stash the player's slots 0-105 at a trade/loot close and arm the
+	# relayout for the next inventory push.
+	("coop_inv_relayout_stash", [
+          (multiplayer_get_my_player, ":my_player"),
+          (player_get_troop_id, ":my_troop", ":my_player"),
+          (try_for_range, ":slot", 0, 106),
+              (troop_get_inventory_slot, ":item", ":my_troop", ":slot"),
+              (troop_get_inventory_slot_modifier, ":imod", ":my_troop", ":slot"),
+              (store_add, ":s", slot_coop_inv_relayout_item_begin, ":slot"),
+              (troop_set_slot, "trp_temp_troop", ":s", ":item"),
+              (store_add, ":s", slot_coop_inv_relayout_mod_begin, ":slot"),
+              (troop_set_slot, "trp_temp_troop", ":s", ":imod"),
+          (try_end),
+          (assign, "$g_coop_inv_relayout_pending", 1),
+	]),
+
+	# Runs from the ev 26 arm while a relayout is armed, after the push
+	# mirrored the server's inventory into the snapshot slots. The
+	# server's items (snapshot) are matched to the stashed layout: same
+	# slot and modifier first, then any slot with the same modifier, then
+	# any slot with the same item. Server items left over (not in the
+	# stashed layout) keep their bag slot, or go to the first free bag
+	# slot; if one does not fit, the server's arrangement is kept as is.
+	# The result is written to the client troop and, when it differs from
+	# the snapshot, sent as an inventory batch (or left to the close diff
+	# if the inventory window is open).
+	("coop_inv_client_relayout", [
+          (multiplayer_get_my_player, ":my_player"),
+          (player_get_troop_id, ":my_troop", ":my_player"),
+          (call_script, "script_coop_inv_bag_cap", ":my_troop"),
+          (assign, ":cap", reg0),
+
+          (try_for_range, ":slot", 0, ":cap"),
+              (store_add, ":s", slot_coop_inv_relayout_used_begin, ":slot"),
+              (troop_set_slot, "trp_temp_troop", ":s", 0),
+              (store_add, ":s", slot_coop_inv_relayout_out_item_begin, ":slot"),
+              (troop_set_slot, "trp_temp_troop", ":s", -1),
+              (store_add, ":s", slot_coop_inv_relayout_out_mod_begin, ":slot"),
+              (troop_set_slot, "trp_temp_troop", ":s", 0),
+          (try_end),
+
+          # Pass 0: same slot, same modifier. Pass 1: any slot, same
+          # modifier. Pass 2: any slot, same item.
+          (try_for_range, ":pass", 0, 3),
+              (try_for_range, ":slot", 0, ":cap"),
+                  (store_add, ":s", slot_coop_inv_relayout_item_begin, ":slot"),
+                  (troop_get_slot, ":want_item", "trp_temp_troop", ":s"),
+                  (gt, ":want_item", 0),
+                  (store_add, ":s", slot_coop_inv_relayout_mod_begin, ":slot"),
+                  (troop_get_slot, ":want_mod", "trp_temp_troop", ":s"),
+                  (store_add, ":out_item_slot", slot_coop_inv_relayout_out_item_begin, ":slot"),
+                  (troop_get_slot, ":out_item", "trp_temp_troop", ":out_item_slot"),
+                  (le, ":out_item", 0),
+                  (assign, ":found", -1),
+                  (assign, ":p_begin", 0),
+                  (assign, ":p_end", ":cap"),
+                  (try_begin),
+                      (eq, ":pass", 0),
+                      (assign, ":p_begin", ":slot"),
+                      (store_add, ":p_end", ":slot", 1),
+                  (try_end),
+                  (try_for_range, ":p", ":p_begin", ":p_end"),
+                      (eq, ":found", -1),
+                      (store_add, ":s", slot_coop_inv_relayout_used_begin, ":p"),
+                      (troop_slot_eq, "trp_temp_troop", ":s", 0),
+                      (call_script, "script_coop_inv_snap_slots", ":p"),
+                      (troop_get_slot, ":have_item", "trp_temp_troop", reg0),
+                      (troop_get_slot, ":have_mod", "trp_temp_troop", reg1),
+                      (eq, ":have_item", ":want_item"),
+                      (this_or_next|eq, ":pass", 2),
+                      (eq, ":have_mod", ":want_mod"),
+                      (assign, ":found", ":p"),
+                  (try_end),
+                  (ge, ":found", 0),
+                  (call_script, "script_coop_inv_snap_slots", ":found"),
+                  (troop_get_slot, ":have_item", "trp_temp_troop", reg0),
+                  (troop_get_slot, ":have_mod", "trp_temp_troop", reg1),
+                  (troop_set_slot, "trp_temp_troop", ":out_item_slot", ":have_item"),
+                  (store_add, ":s", slot_coop_inv_relayout_out_mod_begin, ":slot"),
+                  (troop_set_slot, "trp_temp_troop", ":s", ":have_mod"),
+                  (store_add, ":s", slot_coop_inv_relayout_used_begin, ":found"),
+                  (troop_set_slot, "trp_temp_troop", ":s", 1),
+              (try_end),
+          (try_end),
+
+          # Leftover server items: own bag slot, else the first free bag
+          # slot, else (equipment) its own equipment slot.
+          (assign, ":fail", 0),
+          (try_for_range, ":p", 0, ":cap"),
+              (store_add, ":s", slot_coop_inv_relayout_used_begin, ":p"),
+              (troop_slot_eq, "trp_temp_troop", ":s", 0),
+              (call_script, "script_coop_inv_snap_slots", ":p"),
+              (troop_get_slot, ":have_item", "trp_temp_troop", reg0),
+              (troop_get_slot, ":have_mod", "trp_temp_troop", reg1),
+              (gt, ":have_item", 0),
+              (assign, ":dest", -1),
+              (try_begin),
+                  (ge, ":p", 10),
+                  (store_add, ":s", slot_coop_inv_relayout_out_item_begin, ":p"),
+                  (troop_get_slot, ":out_item", "trp_temp_troop", ":s"),
+                  (le, ":out_item", 0),
+                  (assign, ":dest", ":p"),
+              (try_end),
+              (try_for_range, ":q", 10, ":cap"),
+                  (eq, ":dest", -1),
+                  (store_add, ":s", slot_coop_inv_relayout_out_item_begin, ":q"),
+                  (troop_get_slot, ":out_item", "trp_temp_troop", ":s"),
+                  (le, ":out_item", 0),
+                  (assign, ":dest", ":q"),
+              (try_end),
+              (try_begin),
+                  (eq, ":dest", -1),
+                  (lt, ":p", 10),
+                  (store_add, ":s", slot_coop_inv_relayout_out_item_begin, ":p"),
+                  (troop_get_slot, ":out_item", "trp_temp_troop", ":s"),
+                  (le, ":out_item", 0),
+                  (assign, ":dest", ":p"),
+              (try_end),
+              (try_begin),
+                  (eq, ":dest", -1),
+                  (assign, ":fail", 1),
+              (else_try),
+                  (store_add, ":s", slot_coop_inv_relayout_out_item_begin, ":dest"),
+                  (troop_set_slot, "trp_temp_troop", ":s", ":have_item"),
+                  (store_add, ":s", slot_coop_inv_relayout_out_mod_begin, ":dest"),
+                  (troop_set_slot, "trp_temp_troop", ":s", ":have_mod"),
+                  (store_add, ":s", slot_coop_inv_relayout_used_begin, ":p"),
+                  (troop_set_slot, "trp_temp_troop", ":s", 1),
+              (try_end),
+          (try_end),
+
+          (assign, ":changed", 0),
+          (try_begin),
+              (eq, ":fail", 0),
+              (try_for_range, ":slot", 0, ":cap"),
+                  (store_add, ":s", slot_coop_inv_relayout_out_item_begin, ":slot"),
+                  (troop_get_slot, ":out_item", "trp_temp_troop", ":s"),
+                  (store_add, ":s", slot_coop_inv_relayout_out_mod_begin, ":slot"),
+                  (troop_get_slot, ":out_mod", "trp_temp_troop", ":s"),
+                  (call_script, "script_coop_inv_snap_slots", ":slot"),
+                  (troop_get_slot, ":have_item", "trp_temp_troop", reg0),
+                  (troop_get_slot, ":have_mod", "trp_temp_troop", reg1),
+                  (try_begin),
+                      (le, ":out_item", 0),
+                      # Empty: keep the snapshot's own empty encoding so the
+                      # close diff does not report an empty-to-empty change.
+                      (try_begin),
+                          (le, ":have_item", 0),
+                          (assign, ":out_item", ":have_item"),
+                          (assign, ":out_mod", ":have_mod"),
+                      (else_try),
+                          (assign, ":out_item", -1),
+                          (assign, ":out_mod", 0),
+                      (try_end),
+                  (try_end),
+                  (try_begin),
+                      (this_or_next|neq, ":out_item", ":have_item"),
+                      (neq, ":out_mod", ":have_mod"),
+                      (val_add, ":changed", 1),
+                  (try_end),
+                  # Write the client troop only where it differs: a rewrite
+                  # refills a consumable stack the push just set.
+                  (troop_get_inventory_slot, ":live_item", ":my_troop", ":slot"),
+                  (troop_get_inventory_slot_modifier, ":live_mod", ":my_troop", ":slot"),
+                  (this_or_next|neq, ":live_item", ":out_item"),
+                  (neq, ":live_mod", ":out_mod"),
+                  (troop_set_inventory_slot, ":my_troop", ":slot", ":out_item"),
+                  (troop_set_inventory_slot_modifier, ":my_troop", ":slot", ":out_mod"),
+              (try_end),
+          (else_try),
+              (display_message, "@[COOP] Your inventory is full: the loadout from the last trade could not be kept."),
+          (try_end),
+
+          (try_begin),
+              (gt, ":changed", 0),
+              # Inventory window open: its close diff sends the moves
+              # (the snapshot is the server state, snap_ready is set).
+              (neq, "$g_coop_inv_screen_open", 1),
+              (call_script, "script_coop_inv_client_diff_and_send"),
+          (try_end),
+	]),
+
   # ==================================================================
   # CLIENT OUTBOX
   # A local visit mission cannot talk to the campaign server: the engine
@@ -10954,6 +11159,9 @@ coop_scripts = [
 	("coop_trade_client_diff_and_send", [
           (multiplayer_get_my_player, ":my_player"),
           (player_get_troop_id, ":my_troop", ":my_player"),
+          # The player's own layout on this screen (equips, moves) is not in
+          # the merchant/loot diff: re-applied after the server's push.
+          (call_script, "script_coop_inv_relayout_stash"),
           (try_begin),
               (eq, "$g_coop_trade_is_loot", 1),
               (assign, "$g_coop_trade_is_loot", 0),

@@ -1989,6 +1989,15 @@ slot_coop_inv_snap_equip_mod_begin  = 170   # 170-179: equipment modifiers (slot
 slot_coop_inv_snap_bag_item_begin   = 180   # 180-275: bag item IDs (slots 10-105)
 slot_coop_inv_snap_bag_mod_begin    = 276   # 276-371: bag modifiers (slots 10-105)
 
+# trp_temp_troop slots for the trade/loot loadout relayout
+# (coop_inv_relayout_stash / coop_inv_client_relayout), indexed by
+# inventory slot 0-105.
+slot_coop_inv_relayout_item_begin     = 400   # 400-505: player's layout at close, items
+slot_coop_inv_relayout_mod_begin      = 506   # 506-611: same, modifiers
+slot_coop_inv_relayout_used_begin     = 612   # 612-717: server item already placed
+slot_coop_inv_relayout_out_item_begin = 718   # 718-823: rebuilt layout, items
+slot_coop_inv_relayout_out_mod_begin  = 824   # 824-929: rebuilt layout, modifiers
+
 # Where the inventory / merchant close diffs emit each changed slot:
 # straight to the server (campaign map) or into the client outbox (inside
 # a visit, replayed after the rejoin).
