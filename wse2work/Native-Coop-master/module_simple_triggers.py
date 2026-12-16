@@ -4862,6 +4862,20 @@ simple_triggers = [
       (try_end),
    ]),
 
+  # Map icon of each player's party: rider with a horse equipped, walker
+  # without (module_coop_scripts.py coop_player_party_icon_update). Native's
+  # per-frame p_main_party trigger above is single-player only.
+  (1,
+   [
+      (multiplayer_is_server),
+      (multiplayer_is_campaign),
+      (try_for_players, ":player_no", 1),
+          (player_is_active, ":player_no"),
+          (player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+          (call_script, "script_coop_player_party_icon_update", ":player_no"),
+      (try_end),
+   ]),
+
   # Per-player campaign-hour dispatcher (module_coop_scripts.py WAGES).
   (1,
    [

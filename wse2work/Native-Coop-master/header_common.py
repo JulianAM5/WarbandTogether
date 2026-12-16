@@ -284,6 +284,11 @@ multiplayer_event_multiplayer_campaign_server_event_loot_sync_done = 69
 # Sent at hydrate and whenever a quest, a payment or weekly interest changes it.
 # (67-69 are taken by post-battle loot.)
 multiplayer_event_multiplayer_campaign_server_event_guild_debt = 70
+# Map icon of a player's party (coop_player_party_icon_update): int1 = party,
+# int2 = icon. Rider when the character has a horse equipped, walker otherwise,
+# as native's per-frame p_main_party icon trigger. Sent on change to everyone
+# and for every player party in the join-time initial information.
+multiplayer_event_multiplayer_campaign_server_event_party_icon = 71
 
 #multiplayer campaign client events
 multiplayer_event_multiplayer_campaign_leave_encounter = 0

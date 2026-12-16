@@ -740,6 +740,7 @@ coop_mission_templates = [
           (lt, ":team", multi_team_spectator),
           (player_get_troop_id, ":troop", ":player_no"),
           (ge, ":troop", 0),
+          (call_script, "script_coop_player_add_spawn_horse", ":player_no", ":troop"),
           (player_spawn_new_agent, ":player_no", 0),
           (player_set_slot, ":player_no", slot_player_spawned_this_round, 1),
         (try_end),
