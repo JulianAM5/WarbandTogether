@@ -284,6 +284,11 @@ multiplayer_event_multiplayer_campaign_server_event_loot_sync_done = 69
 # Sent at hydrate and whenever a quest, a payment or weekly interest changes it.
 # (67-69 are taken by post-battle loot.)
 multiplayer_event_multiplayer_campaign_server_event_guild_debt = 70
+# A lord's quest offer for one player (coop_quest_push_lord_offer), sent
+# with the hall roster: int1 = lord, int2 = quest_no + 1 (bits 0-7, 0 =
+# none) | target center + 1 (8-19), int3 = target troop + 1 (bits 0-11) |
+# object troop + 1 (12-23) | amount (24-30).
+multiplayer_event_multiplayer_campaign_server_event_lord_offer = 71
 # Map icon of a player's party (coop_player_party_icon_update): int1 = party,
 # int2 = icon. Rider when the character has a horse equipped, walker otherwise,
 # as native's per-frame p_main_party icon trigger. Sent on change to everyone

@@ -155,7 +155,7 @@ Take contracts, follow marshal campaigns, swear fealty, receive a fief, do kingd
 | Claiming a conquered castle or town | Combat | Planned | Captured castles and towns go to a shared player faction; you cannot claim them for yourself yet. |
 | Raiding villages | Combat | Planned | You cannot raid villages yet. |
 | Sneaking into enemy towns | Towns | Planned | Sneaking into enemy towns is not available yet. |
-| Lord quests | Quests | Planned | Lords don't give quests yet. |
+| Lord quests | Quests | In testing | Lords in their halls can ask you to deliver a message to another lord or to raise and train troops for them; their other quests aren't in yet. Built and waiting for a test. |
 | Army and kingdom quests | Quests | Planned | Army and kingdom quests aren't in yet; they need joining a kingdom first. |
 | Lords reacting to each player | Lords, ladies & companions | Planned | Lords do not yet act on how much they like you: they will not ride to your aid or invite you to feasts. |
 | Mercenary contracts | Politics & kingdoms | Known issue | Lords offer mercenary contracts, but accepting one has no lasting effect yet. |

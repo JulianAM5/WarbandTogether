@@ -1045,8 +1045,8 @@
       "id": "quests_lord",
       "milestone": "mercenary_vassal",
       "name": "Lord quests",
-      "note": "Lords don't give quests yet.",
-      "status": "Planned"
+      "note": "Lords in their halls can ask you to deliver a message to another lord or to raise and train troops for them; their other quests aren't in yet. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Quests",

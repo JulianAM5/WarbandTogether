@@ -10154,11 +10154,15 @@ dialogs = [
   [anyone,"lord_message_delivered", [], "Oh? Let me see that...\
  Well, well, well! It was good of you to bring me this, {playername}. Take my seal as proof that I've received it,\
  and give my regards to {s9} when you see him again.", "lord_pretalk",[
-     (call_script, "script_end_quest", "qst_deliver_message"),
      (quest_get_slot, ":quest_giver", "qst_deliver_message", slot_quest_giver_troop),
      (str_store_troop_name,s9,":quest_giver"),
+     (try_begin),
+     (call_script, "script_cf_coop_quest_claim_choice", "qst_deliver_message", "$g_talk_troop"),
+     (else_try),
+     (call_script, "script_end_quest", "qst_deliver_message"),
 	 (call_script, "script_change_player_relation_with_troop", ":quest_giver", 1),
      (call_script, "script_change_player_relation_with_troop", "$g_talk_troop", 1),
+     (try_end),
    ]],
 
   [anyone|plyr,"lord_talk",[(check_quest_active,"qst_deliver_message_to_enemy_lord"),
@@ -13753,18 +13757,23 @@ dialogs = [
                                          (eq,":lords_quest","qst_raise_troops"),
                                          (quest_get_slot, ":quest_target_troop", ":lords_quest", slot_quest_target_troop),
                                          (quest_get_slot, ":quest_target_amount", ":lords_quest", slot_quest_target_amount),
-                                         (party_count_companions_of_type, ":num_companions", "p_main_party", ":quest_target_troop"),
+                                         (call_script, "script_coop_quest_my_party"),
+                                         (party_count_companions_of_type, ":num_companions", reg0, ":quest_target_troop"),
                                          (ge, ":num_companions", ":quest_target_amount"),
                                          (assign, reg1, ":quest_target_amount"),
                                          (str_store_troop_name_plural, s13, ":quest_target_troop")],
    "Indeed. I have raised {reg1} {s13}. You can take them.", "lord_raise_troops_thank",[(quest_get_slot, ":quest_target_troop", "qst_raise_troops", slot_quest_target_troop),
                                                                                          (quest_get_slot, ":quest_target_amount", "qst_raise_troops", slot_quest_target_amount),
+                                                                                         (try_begin),
+                                                                                         (call_script, "script_cf_coop_quest_claim", "qst_raise_troops"),
+                                                                                         (else_try),
                                                                                          (call_script,"script_change_player_relation_with_troop","$g_talk_troop", 3),
                                                                                          (party_remove_members, "p_main_party", ":quest_target_troop", ":quest_target_amount"),
                                                                                          (call_script, "script_end_quest", "qst_raise_troops"),
                                                                                          (troop_get_slot, ":cur_lords_party", "$g_talk_troop", slot_troop_leaded_party),
                                                                                          (gt, ":cur_lords_party", 0),
                                                                                          (party_add_members, ":cur_lords_party", ":quest_target_troop", ":quest_target_amount"),
+                                                                                         (try_end),
                                                                                          ]],
 
   [anyone,"lord_raise_troops_thank", [],
@@ -13986,7 +13995,11 @@ Hand over my {reg19} denars, if you please, and end our business together.", "lo
    [
     (call_script, "script_lord_comment_to_s43", "$g_talk_troop", "str_lord_mission_failed_default"),
     (store_partner_quest,":lords_quest"),
-    (call_script, "script_abort_quest", ":lords_quest", 1)]],
+    (try_begin),
+    (call_script, "script_cf_coop_quest_abandon", ":lords_quest"),
+    (else_try),
+    (call_script, "script_abort_quest", ":lords_quest", 1),
+    (try_end)]],
 #Post 0907 changes end
   
 
@@ -14683,8 +14696,13 @@ Hand over my {reg19} denars, if you please, and end our business together.", "lo
 
   [anyone,"lord_mission_deliver_message_accepted", [], "I appreciate it, {playername}. Here's the letter,\
  and a small sum to cover your travel expenses. Give my regards to {s13} when you see him.", "close_window",
-   [(call_script, "script_start_quest", "$random_quest_no", "$g_talk_troop"),
-    (call_script, "script_troop_add_gold", "trp_player", 30),    (assign, "$g_leave_encounter",1),
+   [(try_begin),
+    (call_script, "script_cf_coop_quest_accept", "$random_quest_no"),
+    (else_try),
+    (call_script, "script_start_quest", "$random_quest_no", "$g_talk_troop"),
+    (call_script, "script_troop_add_gold", "trp_player", 30),
+    (try_end),
+    (assign, "$g_leave_encounter",1),
    ]],
 
   [anyone,"lord_mission_deliver_message_rejected", [], "Ah, all right then. Well, I am sure I will find someone else.", "lord_pretalk",
@@ -14951,12 +14969,16 @@ I'd like nothing better than to go out there and teach them a lesson,\
  I shall tell my sergeants to send you the recruits and attach them to your command.\
  Also, I'll advance you some money to help with expenses. Here, this purse should do it.\
  Thank you for your help.", "close_window",
-   [(call_script, "script_start_quest", "$random_quest_no", "$g_talk_troop"),
+   [(try_begin),
+    (call_script, "script_cf_coop_quest_accept", "$random_quest_no"),
+    (else_try),
+    (call_script, "script_start_quest", "$random_quest_no", "$g_talk_troop"),
     (call_script, "script_troop_add_gold", "trp_player", 100),
     (quest_get_slot, ":recruit_troop", "$random_quest_no", slot_quest_object_troop),
     (quest_get_slot, ":num_recruits", "$random_quest_no", slot_quest_target_amount),
     (party_add_members, "p_main_party", ":recruit_troop", ":num_recruits"),
     (call_script, "script_change_player_relation_with_troop","$g_talk_troop",1),
+    (try_end),
     (assign, "$g_leave_encounter",1),
    ]],
 
