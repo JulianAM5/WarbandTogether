@@ -27,9 +27,9 @@ Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, 
 | Party morale | Character & party | Works |  |
 | Food and supplies | Character & party | Works | Your party eats food and meat spoils, counted over the time you are online. |
 | Taking and keeping prisoners | Character & party | Works |  |
-| Selling prisoners to ransom brokers | Character & party | Planned | Prisoners cannot be sold to ransom brokers yet. |
+| Selling prisoners to ransom brokers | Character & party | In testing | Sell prisoners to a town's ransom broker in the tavern, all at once or group by group, at native's prices. Built and waiting for a test. |
 | Recruiting prisoners | Character & party | Planned | You cannot recruit your prisoners yet. |
-| Ransom offers for captured lords | Character & party | Planned | Factions never offer ransom for lords you hold. |
+| Ransom offers for captured lords | Character & party | In testing | Kingdoms now offer ransom for lords and ladies you hold, at most once a day; refusing costs relation with the prisoner. Built and waiting for a test. |
 | Wounded troops and surgery | Character & party | Works |  |
 | Healing over time | Character & party | Partly works | Wounds heal over time, but resting does not speed it up yet and lame horses stay lame. |
 | Permanent injuries after defeat | Character & party | Not yet assessed |  |
@@ -62,7 +62,7 @@ Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, 
 | Tavern and mercenaries | Towns | Works |  |
 | Buying the tavern a round | Towns | Known issue | Buying a round for the tavern does not charge you properly yet. |
 | Paying travellers for news | Towns | Known issue | Travellers in taverns cannot be paid for news yet. |
-| Ransom broker | Towns | In testing | Ransoming a captured companion is built and waiting for a test; selling prisoners to the broker comes with prisoner selling. |
+| Ransom broker | Towns | In testing | Ransoming a captured companion and selling prisoners to the broker are built and waiting for a test. |
 | Tavern brawls and duels | Towns | Planned | Tavern brawls and assassins do not fight yet. |
 | Arena | Towns | Planned | The arena is not available yet. |
 | Tournaments | Towns | Planned | Tournaments cannot be entered yet. |

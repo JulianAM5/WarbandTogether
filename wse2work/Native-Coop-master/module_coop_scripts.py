@@ -10298,6 +10298,8 @@ coop_scripts = [
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_join),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_leave),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_map_talk_toll),
+		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_tavern_sell_prisoners),
+		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_ransom_offer_answer),
 		(eq, ":event_type", multiplayer_event_multiplayer_campaign_debug_teleport),
 	]),
 
@@ -15189,6 +15191,7 @@ coop_scripts = [
 		(call_script, "script_coop_captivity_tick", ":player_no"),
 		(call_script, "script_coop_guild_debt_tick", ":player_no", ":played"),
 		(call_script, "script_coop_kingdom_tick", ":player_no"),
+		(call_script, "script_coop_prisoner_tick", ":player_no"),
 	]),
 
 	# Wage of one party for one week: calculate_player_faction_wage for a
@@ -17606,6 +17609,12 @@ coop_scripts = [
             (store_script_param, ":p3", 3),
             (store_script_param, ":p4", 4),
             (call_script, "script_coop_kingdom_client_recv", ":p2", ":p3", ":p4"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_prisoner_news),  # 74
+            (store_script_param, ":p2", 2),
+            (store_script_param, ":p3", 3),
+            (store_script_param, ":p4", 4),
+            (call_script, "script_coop_prisoner_client_recv", ":p2", ":p3", ":p4"),
 		(try_end),
     ]),
 
@@ -17919,6 +17928,17 @@ coop_scripts = [
             (store_script_param, ":band", 3),
             (store_script_param, ":agreed", 4),
             (call_script, "script_coop_ev_cli_map_talk_toll", ":player_no", ":band", ":agreed"),
+        # --- Prisoners (50-51) ---
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_tavern_sell_prisoners),  # 50
+            (store_script_param, ":troop", 3),
+            (store_script_param, ":count", 4),
+            (store_script_param, ":center", 5),
+            (call_script, "script_coop_ev_cli_tavern_sell_prisoners", ":player_no", ":troop", ":count", ":center"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_ransom_offer_answer),  # 51
+            (store_script_param, ":accept", 3),
+            (call_script, "script_coop_ev_cli_ransom_offer_answer", ":player_no", ":accept"),
 		(try_end),
     ]),
 
@@ -21180,5 +21200,302 @@ coop_scripts = [
 		(party_slot_eq, ":band", slot_party_coop_toll_player, ":payer"),
 		(store_current_hours, ":now"),
 		(party_slot_ge, ":band", slot_party_coop_toll_until, ":now"),
+	]),
+  # ==================================================================
+  # PRISONERS: selling to ransom brokers and ransom offers for lords a
+  # player holds. The prisoners sit in the player's
+  # party on the campaign server; every change is made there and reaches
+  # the client through the party's own replication.
+  # ==================================================================
+
+	# Native's broker price per head (game_get_prisoner_price while a
+	# ransom broker is talking): (level + 10)^2 / 6. Input: troop.
+	# Output: reg0.
+	("coop_prisoner_broker_price", [
+		(store_script_param, ":troop", 1),
+		(store_character_level, ":level", ":troop"),
+		(store_add, ":price", ":level", 10),
+		(val_mul, ":price", ":price"),
+		(val_div, ":price", 6),
+		(assign, reg0, ":price"),
+	]),
+
+	# The regular (non-hero) prisoners a party could sell to a broker.
+	# Input: party. Output: reg0 = heads, reg1 = native's broker price
+	# for all of them.
+	("coop_prisoner_sale_total", [
+		(store_script_param, ":party", 1),
+		(assign, ":heads", 0),
+		(assign, ":total", 0),
+		(try_begin),
+			(gt, ":party", 0),
+			(party_get_num_prisoner_stacks, ":num_stacks", ":party"),
+			(try_for_range, ":i_stack", 0, ":num_stacks"),
+				(party_prisoner_stack_get_troop_id, ":troop", ":party", ":i_stack"),
+				(neg|troop_is_hero, ":troop"),
+				(party_prisoner_stack_get_size, ":size", ":party", ":i_stack"),
+				(gt, ":size", 0),
+				(call_script, "script_coop_prisoner_broker_price", ":troop"),
+				(val_mul, reg0, ":size"),
+				(val_add, ":total", reg0),
+				(val_add, ":heads", ":size"),
+			(try_end),
+		(try_end),
+		(assign, reg0, ":heads"),
+		(assign, reg1, ":total"),
+	]),
+
+	# Client, broker dialog in a tavern visit: reg0 = the visit's own
+	# party copy (coop_my_party), then coop_prisoner_sale_total on it.
+	("coop_prisoner_client_sale_total", [
+		(call_script, "script_coop_my_party"),
+		(call_script, "script_coop_prisoner_sale_total", reg0),
+	]),
+
+	# Client, broker dialog: sells one prisoner stack (count heads of troop)
+	# on the visit's party copy as native's trade screen would, and queues
+	# the sale for the server (ch49 ev 50 through the outbox), which pays
+	# from its own copy when the client rejoins.
+	("coop_prisoner_client_sell", [
+		(store_script_param, ":troop", 1),
+		(store_script_param, ":count", 2),
+		(call_script, "script_coop_my_party"),
+		(assign, ":party", reg0),
+		(try_begin),
+			(neg|troop_is_hero, ":troop"),
+			(party_count_prisoners_of_type, ":held", ":party", ":troop"),
+			(val_min, ":count", ":held"),
+			(gt, ":count", 0),
+			(call_script, "script_coop_prisoner_broker_price", ":troop"),
+			(store_mul, ":price", reg0, ":count"),
+			(party_remove_prisoners, ":party", ":troop", ":count"),
+			(call_script, "script_coop_my_troop"),
+			(troop_add_gold, reg0, ":price"),
+			(call_script, "script_coop_outbox_push",
+				multiplayer_event_multiplayer_campaign_tavern_sell_prisoners,
+				":troop", ":count", "$g_coop_center_party"),
+		(try_end),
+	]),
+
+	# Client, broker dialog: the stack at a prisoner stack index (the
+	# dialog's repeat object). reg0 = troop (-1 when the index holds no
+	# regular prisoner), reg1 = heads, reg2 = their price; s4 = the line.
+	("coop_prisoner_client_stack_offer", [
+		(store_script_param, ":i_stack", 1),
+		(assign, reg0, -1),
+		(call_script, "script_coop_my_party"),
+		(assign, ":party", reg0),
+		(assign, reg0, -1),
+		(try_begin),
+			(party_get_num_prisoner_stacks, ":num_stacks", ":party"),
+			(lt, ":i_stack", ":num_stacks"),
+			(party_prisoner_stack_get_troop_id, ":troop", ":party", ":i_stack"),
+			(neg|troop_is_hero, ":troop"),
+			(party_prisoner_stack_get_size, ":size", ":party", ":i_stack"),
+			(gt, ":size", 0),
+			(call_script, "script_coop_prisoner_broker_price", ":troop"),
+			(store_mul, reg2, reg0, ":size"),
+			(assign, reg1, ":size"),
+			(assign, reg0, ":troop"),
+			(str_store_troop_name_by_count, s3, ":troop", ":size"),
+			(str_store_string, s4, "@{reg1} {s3}, for {reg2} denars."),
+		(try_end),
+	]),
+
+	# Client, broker dialog: every regular prisoner, stack by stack.
+	("coop_prisoner_client_sell_all", [
+		(call_script, "script_coop_my_party"),
+		(assign, ":party", reg0),
+		(party_get_num_prisoner_stacks, ":num_stacks", ":party"),
+		(try_for_range_backwards, ":i_stack", 0, ":num_stacks"),
+			(party_prisoner_stack_get_troop_id, ":troop", ":party", ":i_stack"),
+			(neg|troop_is_hero, ":troop"),
+			(party_prisoner_stack_get_size, ":size", ":party", ":i_stack"),
+			(gt, ":size", 0),
+			(call_script, "script_coop_prisoner_client_sell", ":troop", ":size"),
+		(try_end),
+	]),
+
+	# ch49 ev 50: prisoners sold to a town's ransom broker in a tavern
+	# visit, replayed from the outbox. The town must have a broker and the
+	# party must stand at it; the server sells only what it still holds,
+	# at native's broker price.
+	("coop_ev_cli_tavern_sell_prisoners", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":troop", 2),
+		(store_script_param, ":count", 3),
+		(store_script_param, ":center", 4),
+		(str_store_player_username, s0, ":player_no"),
+		(assign, ":sold", 0),
+		(assign, ":paid", 0),
+		(try_begin),
+			(str_store_string, s2, "@character not loaded"),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(str_store_string, s2, "@malformed request"),
+			(is_between, ":center", towns_begin, towns_end),
+			(gt, ":troop", 0),
+			(neg|troop_is_hero, ":troop"),
+			(gt, ":count", 0),
+			(str_store_string, s2, "@no ransom broker in the town"),
+			(party_slot_ge, ":center", slot_center_ransom_broker, 1),
+			(str_store_string, s2, "@no active party"),
+			(player_get_party_id, ":party", ":player_no"),
+			(gt, ":party", 0),
+			(party_is_active, ":party"),
+			(str_store_string, s2, "@party not at the town"),
+			(store_distance_to_party_from_party, ":dist", ":party", ":center"),
+			(lt, ":dist", coop_tavern_transaction_range),
+			(str_store_string, s2, "@no such prisoners held"),
+			(party_count_prisoners_of_type, ":held", ":party", ":troop"),
+			(val_min, ":count", ":held"),
+			(gt, ":count", 0),
+			(call_script, "script_coop_prisoner_broker_price", ":troop"),
+			(store_mul, ":paid", reg0, ":count"),
+			(party_remove_prisoners, ":party", ":troop", ":count"),
+			(player_get_troop_id, ":ptrp", ":player_no"),
+			(troop_add_gold, ":ptrp", ":paid"),
+			(assign, ":sold", ":count"),
+			(call_script, "script_coop_save_character", ":player_no"),
+			(call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+		(try_end),
+		(str_store_troop_name, s1, ":troop"),
+		(try_begin),
+			(gt, ":sold", 0),
+			(assign, reg1, ":sold"),
+			(assign, reg2, ":paid"),
+			(display_message, "@[PRISONERS] {s0} sold {reg1} {s1} to a ransom broker for {reg2}"),
+		(else_try),
+			(display_message, "@[PRISONERS] {s0}: selling {s1} REJECTED ({s2})"),
+		(try_end),
+	]),
+
+	# Server: ch125 74 to one player.
+	("coop_prisoner_send_news", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":kind", 2),
+		(store_script_param, ":troop", 3),
+		(store_script_param, ":value", 4),
+		(multiplayer_send_4_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
+			multiplayer_event_multiplayer_campaign_server_event_prisoner_news, ":kind", ":troop", ":value"),
+	]),
+
+	# ch49 ev 51: the answer to a ransom offer (native's
+	# enemy_offer_ransom_for_prisoner). Accepting frees the lord for the
+	# sum; refusing costs 4 relation with him (honour is not kept yet) and
+	# no new offer comes for three days, as native's rejected flag.
+	("coop_ev_cli_ransom_offer_answer", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":accept", 2),
+		(str_store_player_username, s0, ":player_no"),
+		(player_get_slot, ":lord", ":player_no", slot_player_coop_ransom_offer_troop),
+		(player_get_slot, ":amount", ":player_no", slot_player_coop_ransom_offer_amount),
+		(player_set_slot, ":player_no", slot_player_coop_ransom_offer_troop, 0),
+		(player_set_slot, ":player_no", slot_player_coop_ransom_offer_amount, 0),
+		(try_begin),
+			(str_store_string, s2, "@no offer pending"),
+			(gt, ":lord", 0),
+			(str_store_troop_name, s1, ":lord"),
+			(str_store_string, s2, "@character not loaded"),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(str_store_string, s2, "@no active party"),
+			(player_get_party_id, ":party", ":player_no"),
+			(gt, ":party", 0),
+			(party_is_active, ":party"),
+			(str_store_string, s2, "@the lord is no longer held"),
+			(party_count_prisoners_of_type, ":held", ":party", ":lord"),
+			(gt, ":held", 0),
+			(try_begin),
+				(eq, ":accept", 1),
+				(party_remove_prisoners, ":party", ":lord", 1),
+				(troop_set_slot, ":lord", slot_troop_prisoner_of_party, -1),
+				(player_get_troop_id, ":ptrp", ":player_no"),
+				(troop_add_gold, ":ptrp", ":amount"),
+				(call_script, "script_coop_save_character", ":player_no"),
+				(call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+				(assign, reg1, ":amount"),
+				(display_message, "@[PRISONERS] {s0} ransomed {s1} for {reg1}"),
+			(else_try),
+				(call_script, "script_coop_player_ctx_begin", ":player_no"),
+				(call_script, "script_change_player_relation_with_troop", ":lord", -4),
+				(call_script, "script_coop_player_ctx_end", 1),
+				(store_current_hours, ":next"),
+				(val_add, ":next", coop_ransom_offer_days_after_refusal * 24),
+				(player_set_slot, ":player_no", slot_player_coop_ransom_next_hour, ":next"),
+				(display_message, "@[PRISONERS] {s0} refused the ransom for {s1}"),
+			(try_end),
+		(else_try),
+			(display_message, "@[PRISONERS] {s0}: ransom answer REJECTED ({s2})"),
+		(try_end),
+	]),
+
+	# Arm of coop_player_hour_tick: native's daily ransom offer (simple
+	# trigger 24, offer_ransom_amount_to_player_for_prisoners_in_party):
+	# each lord or lady held whose kingdom still stands has a 6% chance a
+	# day that their kingdom offers a ransom. Only while the player is free
+	# and on the map, and never twice at once.
+	("coop_prisoner_tick", [
+		(store_script_param, ":player_no", 1),
+		(player_get_party_id, ":party", ":player_no"),
+		# An offer the player never answered (the menu was lost) lapses
+		# after a day, so a new one can come.
+		(store_current_hours, ":now"),
+		(try_begin),
+			(player_slot_ge, ":player_no", slot_player_coop_ransom_offer_troop, 1),
+			(player_slot_ge, ":player_no", slot_player_coop_ransom_next_hour, 1),
+			(player_get_slot, ":next", ":player_no", slot_player_coop_ransom_next_hour),
+			(ge, ":now", ":next"),
+			(player_set_slot, ":player_no", slot_player_coop_ransom_offer_troop, 0),
+			(player_set_slot, ":player_no", slot_player_coop_ransom_offer_amount, 0),
+		(try_end),
+		(try_begin),
+			(gt, ":party", 0),
+			(party_is_active, ":party"),
+			(player_slot_eq, ":player_no", slot_player_coop_captor, 0),
+			(player_slot_eq, ":player_no", slot_player_coop_in_local_encounter, 0),
+			(player_slot_eq, ":player_no", slot_player_coop_ransom_offer_troop, 0),
+			(player_get_slot, ":next", ":player_no", slot_player_coop_ransom_next_hour),
+			(ge, ":now", ":next"),
+			(store_add, ":next", ":now", 24),
+			(player_set_slot, ":player_no", slot_player_coop_ransom_next_hour, ":next"),
+			(assign, ":offered", 0),
+			(party_get_num_prisoner_stacks, ":num_stacks", ":party"),
+			(try_for_range, ":i_stack", 0, ":num_stacks"),
+				(eq, ":offered", 0),
+				(party_prisoner_stack_get_troop_id, ":stack_troop", ":party", ":i_stack"),
+				(troop_is_hero, ":stack_troop"),
+				(this_or_next|troop_slot_eq, ":stack_troop", slot_troop_occupation, slto_kingdom_hero),
+				(troop_slot_eq, ":stack_troop", slot_troop_occupation, slto_kingdom_lady),
+				(store_troop_faction, ":stack_troop_faction", ":stack_troop"),
+				(faction_slot_eq, ":stack_troop_faction", slot_faction_state, sfs_active),
+				(store_random_in_range, ":random_no", 0, 100),
+				(le, ":random_no", 5),
+				(assign, ":offered", ":stack_troop"),
+			(try_end),
+			(gt, ":offered", 0),
+			(call_script, "script_calculate_ransom_amount_for_troop", ":offered"),
+			(assign, ":amount", reg0),
+			(player_set_slot, ":player_no", slot_player_coop_ransom_offer_troop, ":offered"),
+			(player_set_slot, ":player_no", slot_player_coop_ransom_offer_amount, ":amount"),
+			(call_script, "script_coop_prisoner_send_news", ":player_no",
+				coop_prisoner_news_ransom_offer, ":offered", ":amount"),
+			(str_store_player_username, s0, ":player_no"),
+			(str_store_troop_name, s1, ":offered"),
+			(assign, reg1, ":amount"),
+			(display_message, "@[PRISONERS] {s0}: ransom of {reg1} offered for {s1}"),
+		(try_end),
+	]),
+
+	# Client, ch125 74.
+	("coop_prisoner_client_recv", [
+		(store_script_param, ":kind", 1),
+		(store_script_param, ":troop", 2),
+		(store_script_param, ":value", 3),
+		(try_begin),
+			(eq, ":kind", coop_prisoner_news_ransom_offer),
+			(gt, ":troop", 0),
+			(assign, "$g_coop_ransom_offer_troop", ":troop"),
+			(assign, "$g_coop_ransom_offer_amount", ":value"),
+			(call_script, "script_coop_client_request_menu", "mnu_coop_ransom_offer"),
+		(try_end),
 	]),
 ]

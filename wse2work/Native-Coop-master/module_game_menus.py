@@ -15365,6 +15365,35 @@ game_menus = [
     ]
   ),
 
+  # Native's enemy_offer_ransom_for_prisoner, offered by the campaign
+  # server (ch125 74 kind 1); the answer is ch49 ev 51.
+  ("coop_ransom_offer", mnf_disable_all_keys,
+    "{s2} offers you a sum of {reg12} denars in silver if you are willing to sell him {s1}.",
+    "none",
+    [
+      (assign, reg12, "$g_coop_ransom_offer_amount"),
+      (str_store_troop_name, s1, "$g_coop_ransom_offer_troop"),
+      (store_troop_faction, ":faction_no", "$g_coop_ransom_offer_troop"),
+      (str_store_faction_name, s2, ":faction_no"),
+    ],
+    [
+      ("coop_ransom_accept", [], "Accept the offer.",
+       [
+         (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+             multiplayer_event_multiplayer_campaign_ransom_offer_answer, 1),
+         (assign, "$g_coop_ransom_offer_troop", 0),
+         (change_screen_return),
+       ]),
+      ("coop_ransom_reject", [], "Reject the offer.",
+       [
+         (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+             multiplayer_event_multiplayer_campaign_ransom_offer_answer, 0),
+         (assign, "$g_coop_ransom_offer_troop", 0),
+         (change_screen_return),
+       ]),
+    ]
+  ),
+
   ("coop_captivity", mnf_scale_picture|mnf_disable_all_keys,
     "{s1}",
     "none",

@@ -877,8 +877,8 @@
       "id": "prisoner_ransom_offers",
       "milestone": "adventurer",
       "name": "Ransom offers for captured lords",
-      "note": "Factions never offer ransom for lords you hold.",
-      "status": "Planned"
+      "note": "Kingdoms now offer ransom for lords and ladies you hold, at most once a day; refusing costs relation with the prisoner. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Character & party",
@@ -893,8 +893,8 @@
       "id": "prisoner_selling",
       "milestone": "adventurer",
       "name": "Selling prisoners to ransom brokers",
-      "note": "Prisoners cannot be sold to ransom brokers yet.",
-      "status": "Planned"
+      "note": "Sell prisoners to a town's ransom broker in the tavern, all at once or group by group, at native's prices. Built and waiting for a test.",
+      "status": "In testing"
     },
     {
       "group": "Character & party",
@@ -1285,7 +1285,7 @@
       "id": "tavern_ransom_broker",
       "milestone": "adventurer",
       "name": "Ransom broker",
-      "note": "Ransoming a captured companion is built and waiting for a test; selling prisoners to the broker comes with prisoner selling.",
+      "note": "Ransoming a captured companion and selling prisoners to the broker are built and waiting for a test.",
       "status": "In testing"
     },
     {

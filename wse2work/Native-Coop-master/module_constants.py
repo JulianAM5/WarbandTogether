@@ -2130,6 +2130,15 @@ slot_player_coop_kingdom_homage = 76
 # player has not yet answered the renew menu.
 slot_player_coop_kingdom_renew_day = 77
 slot_player_coop_kingdom_expired   = 78
+# Prisoners (coop_prisoner_*). A ransom offer for a lord the player holds:
+# the lord and the sum, 0 = none pending; no new offer is rolled before
+# ransom_next_hour (a daily roll, three days after a refusal).
+slot_player_coop_ransom_offer_troop  = 79
+slot_player_coop_ransom_offer_amount = 80
+slot_player_coop_ransom_next_hour    = 81
+# ch125 74 prisoner_news kinds.
+coop_prisoner_news_ransom_offer  = 1   # troop = the lord, value = the sum
+coop_ransom_offer_days_after_refusal = 3
 # kingdom_join kinds (ch49 ev 46 b)
 coop_kingdom_join_mercenary = 0
 coop_kingdom_join_vassal    = 1
