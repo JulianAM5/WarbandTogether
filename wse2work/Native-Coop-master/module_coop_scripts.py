@@ -10731,7 +10731,8 @@ coop_scripts = [
 
 	# ch125 ev 67-69, client side of the post-battle loot. The loot is
 	# shown on trp_temp_troop (native's loot troop; not a merchant, so the
-	# screen charges nothing) and closes through the trade session: the
+	# screen charges nothing) from mnu_coop_loot, and closes through the
+	# trade session: the
 	# poller's trade-close block sends the merchant-style diff as
 	# loot_change + loot_done, and the trade guards (window hook, menu
 	# jump, inventory-diff suppression) cover it unchanged.
@@ -10759,9 +10760,12 @@ coop_scripts = [
 			(eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_loot_sync_done),  # 69
 			(assign, "$g_coop_loot_available", 0),
 			(call_script, "script_coop_trade_snapshot_merchant", "trp_temp_troop"),
-			(assign, "$g_coop_trade_is_loot", 1),
-			(assign, "$g_coop_trade_screen_open", 1),
-			(change_screen_loot, "trp_temp_troop"),
+			# The screen opens from mnu_coop_loot's init (deferred menu
+			# jump): change_screen_loot from a receive handler on the bare
+			# map does nothing.
+			(assign, "$g_coop_trade_is_loot", 0),
+			(assign, "$g_coop_loot_screen_pending", 1),
+			(call_script, "script_coop_client_request_menu", "mnu_coop_loot"),
 		(try_end),
 	]),
 

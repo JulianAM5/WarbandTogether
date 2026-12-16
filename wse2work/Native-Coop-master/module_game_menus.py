@@ -15124,6 +15124,47 @@ game_menus = [
     ]
   ),
 
+  # Post-battle loot (coop_client_recv_loot). The loot screen is opened
+  # from this menu's init, like native's mnu_total_victory: a screen
+  # change from a network receive handler on the bare map is not taken.
+  # The loot closes through the trade session ($g_coop_trade_screen_open
+  # with $g_coop_trade_is_loot), which the map poller diffs and sends as
+  # loot_change + loot_done; leaving without looking sends an empty diff.
+  ("coop_loot", mnf_scale_picture,
+    "Your men gather the spoils of the battle.",
+    "none",
+    [
+        (set_background_mesh, "mesh_pic_victory"),
+        (try_begin),
+            (eq, "$g_coop_loot_screen_pending", 1),
+            (assign, "$g_coop_loot_screen_pending", 0),
+            (assign, "$g_coop_trade_is_loot", 1),
+            (assign, "$g_coop_trade_screen_open", 1),
+            (change_screen_loot, "trp_temp_troop"),
+        (else_try),
+            (eq, "$g_coop_trade_is_loot", 1),
+            # Back from the loot screen: the map poller sends the diff.
+            (change_screen_return),
+        (try_end),
+    ],
+    [
+      ("coop_loot_take", [],
+       "Look over the spoils.",
+       [
+           (assign, "$g_coop_trade_is_loot", 1),
+           (assign, "$g_coop_trade_screen_open", 1),
+           (change_screen_loot, "trp_temp_troop"),
+       ]),
+      ("coop_loot_leave", [],
+       "Leave.",
+       [
+           (assign, "$g_coop_trade_is_loot", 1),
+           (assign, "$g_coop_trade_screen_open", 1),
+           (change_screen_return),
+       ]),
+    ]
+  ),
+
   ("coop_captivity", mnf_scale_picture|mnf_disable_all_keys,
     "{s1}",
     "none",
