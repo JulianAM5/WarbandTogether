@@ -2130,6 +2130,29 @@ slot_player_coop_kingdom_homage = 76
 # player has not yet answered the renew menu.
 slot_player_coop_kingdom_renew_day = 77
 slot_player_coop_kingdom_expired   = 78
+# Prisoners (coop_prisoner_*). A ransom offer for a lord the player holds:
+# the lord and the sum, 0 = none pending; no new offer is rolled before
+# ransom_next_hour (a daily roll, three days after a refusal).
+slot_player_coop_ransom_offer_troop  = 79
+slot_player_coop_ransom_offer_amount = 80
+slot_player_coop_ransom_next_hour    = 81
+# Recruiting prisoners: campaign hour + 1 of the last offer made to them
+# (one a day, as native's camp menu), the stack that accepted and waits for
+# the player's answer, and the last recruits, who may slip away at night.
+slot_player_coop_recruit_last_hour   = 82
+slot_player_coop_recruit_troop       = 83
+slot_player_coop_recruit_size        = 84
+slot_player_coop_recruit_joined_troop = 85
+slot_player_coop_recruit_joined_size  = 86
+# ch125 74 prisoner_news kinds.
+coop_prisoner_news_ransom_offer  = 1   # troop = the lord, value = the sum
+coop_prisoner_news_recruit_offer = 2   # troop = who accepts (or a coop_recruit_prisoners_* below), value = how many
+coop_prisoner_news_escaped       = 3   # troop, value = how many recruits ran off in the night
+# recruit_offer troop values that are not a troop.
+coop_recruit_prisoners_none     = 0    # no prisoner who could join
+coop_recruit_prisoners_too_soon = -1   # already asked within the last day
+coop_recruit_prisoners_refused  = -7   # native's "No one accepts the offer."
+coop_ransom_offer_days_after_refusal = 3
 # kingdom_join kinds (ch49 ev 46 b)
 coop_kingdom_join_mercenary = 0
 coop_kingdom_join_vassal    = 1
@@ -2153,6 +2176,8 @@ coop_wage_week_hours = 168
 coop_morale_reason_drift = 0
 coop_morale_reason_sync  = 1
 coop_morale_reason_no_food = 2
+# Prisoners recruited from the party's own prisoners (native's -3 a head).
+coop_morale_reason_prisoners_joined = 3
 # Client-side quest slot: the server's looter kill count (ev 58). Native
 # reads an engine per-player counter instead, which coop cannot use.
 slot_quest_coop_count = 30          # native slot_quest_* end at 27

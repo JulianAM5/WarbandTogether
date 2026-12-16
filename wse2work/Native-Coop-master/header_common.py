@@ -302,6 +302,10 @@ multiplayer_event_multiplayer_campaign_server_event_party_icon = 72
 # int3 = the day the mercenary contract runs out + 1 (0 = none). Sent at
 # hydrate, on every change and before a payday's wage report.
 multiplayer_event_multiplayer_campaign_server_event_kingdom_state = 73
+# Prisoners: (kind, troop, value), kind = coop_prisoner_news_* (ransom
+# offer for a lord held, the prisoners' answer to a recruiting offer,
+# recruits who ran off in the night).
+multiplayer_event_multiplayer_campaign_server_event_prisoner_news = 74
 
 #multiplayer campaign client events
 multiplayer_event_multiplayer_campaign_leave_encounter = 0
@@ -362,9 +366,10 @@ multiplayer_event_multiplayer_campaign_tavern_hire_mercenary = 33
 #   34 tavern_recruit_companion: a = companion troop, b = center
 multiplayer_event_multiplayer_campaign_tavern_recruit_companion = 34
 #   35 tavern_ransom_companion: a = companion troop, b = center
-# Selling prisoners to the broker has no event: change_screen_trade_prisoners
-# takes no party and is bound to the engine's main party, which on a coop
-# client is not the player's -- see docs/DEFERRED.md.
+# Selling prisoners to the broker is tavern_sell_prisoners (50) below:
+# change_screen_trade_prisoners takes no party and is bound to the engine's
+# main party, which on a coop client is not the player's, so the broker
+# sells through dialog lines instead.
 multiplayer_event_multiplayer_campaign_tavern_ransom_companion = 35
 
 # Kidnapped girl: pay the ransom from the map encounter menu (live, the
@@ -422,6 +427,19 @@ multiplayer_event_multiplayer_campaign_kingdom_renew = 48
 # player's gold and goods, charges it if it is no more than b, and keeps
 # the band from engaging that player for a few days.
 multiplayer_event_multiplayer_campaign_map_talk_toll = 49
+
+# Prisoners.
+#   50 tavern_sell_prisoners: a = troop, b = count, c = center. Outbox (the
+#      broker is in a tavern visit); the server pays native's broker price
+#      for the prisoners it still finds in the player's party.
+#   51 ransom_offer_answer: a = 1 accept, 0 refuse the pending offer for a
+#      lord the player holds (ch125 74 kind 1). Live, from a map menu.
+#   52 recruit_prisoners: a = 0 make the offer, 1 take who accepted,
+#      2 turn them away. Live, from the center menu; the server rolls the
+#      answer and replies with ch125 74 kind 2.
+multiplayer_event_multiplayer_campaign_tavern_sell_prisoners = 50
+multiplayer_event_multiplayer_campaign_ransom_offer_answer   = 51
+multiplayer_event_multiplayer_campaign_recruit_prisoners     = 52
 
 #multiplayer message types
 multiplayer_message_type_auto_team_balance_done      = 2
