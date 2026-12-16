@@ -51345,6 +51345,13 @@ scripts = [
             (set_trigger_result, -1),
         (else_try),
             (eq, ":window_no", window_inventory),
+            # A map trade/loot session's window is up: from here on a
+            # return to the center menu means it closed
+            # (coop_trade_flush_closed).
+            (try_begin),
+                (eq, "$g_coop_trade_screen_open", 1),
+                (assign, "$g_coop_trade_window_up", 1),
+            (try_end),
             (try_begin),
                 # change_screen_trade also opens window_inventory; the trade
                 # session owns the diff there (poller runs trade first and

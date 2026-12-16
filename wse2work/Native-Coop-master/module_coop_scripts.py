@@ -10959,6 +10959,28 @@ coop_scripts = [
           # the inventory-close block.)
           (assign, "$g_coop_inv_screen_open", 0),
           (assign, "$g_coop_inv_snap_ready", 0),
+          (assign, "$g_coop_trade_window_up", 0),
+	]),
+
+	# Center menus: send a merchant session the player has already closed.
+	# The trade-close poller only runs on the campaign map, so without this
+	# a second merchant picked from the same menu visit replaced the first
+	# session (gold re-synced, merchant swapped, baseline overwritten) and
+	# the first merchant's trade never reached the server: sold items came
+	# back and the gold was undone. Called from the menus' init (which runs
+	# again when the trade screen returns to the menu) and before each
+	# request_trade. Only a session whose window actually came up is sent
+	# (wse_window_opened sets $g_coop_trade_window_up), so a session whose
+	# screen is still about to open is left alone.
+	("coop_trade_flush_closed", [
+          (try_begin),
+              (neg|multiplayer_is_server),
+              (eq, "$g_coop_in_local_visit", 0),
+              (eq, "$g_coop_trade_screen_open", 1),
+              (eq, "$g_coop_trade_window_up", 1),
+              (assign, "$g_coop_trade_screen_open", 2),
+              (call_script, "script_coop_trade_client_diff_and_send"),
+          (try_end),
 	]),
 
 	# Visit dialog, right before change_screen_trade: baseline for the

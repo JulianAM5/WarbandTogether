@@ -14733,6 +14733,8 @@ game_menus = [
     "{s10}",
     "none",
     [
+        # Back from the village elder's screen: send that trade now.
+        (call_script, "script_coop_trade_flush_closed"),
         # The menu can be re-initialised mid-rejoin, before the client
         # has a player id; the stash keeps its last value until then.
         (try_begin),
@@ -14782,6 +14784,7 @@ game_menus = [
       ],
       "Buy supplies from the village elder.",
       [
+          (call_script, "script_coop_trade_flush_closed"),
           (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
               multiplayer_event_multiplayer_campaign_request_trade, coop_merchant_type_village_elder),
       ]),
@@ -15045,12 +15048,15 @@ game_menus = [
     "none",
     [
         (set_background_mesh, "mesh_pic_town1"),
+        # Back from a merchant's screen: send that trade now.
+        (call_script, "script_coop_trade_flush_closed"),
     ],
     [
       ("coop_trade_weaponsmith",
       [],
       "Weaponsmith",
       [
+          (call_script, "script_coop_trade_flush_closed"),
           (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
               multiplayer_event_multiplayer_campaign_request_trade, coop_merchant_type_weaponsmith),
       ]),
@@ -15059,6 +15065,7 @@ game_menus = [
       [],
       "Armorer",
       [
+          (call_script, "script_coop_trade_flush_closed"),
           (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
               multiplayer_event_multiplayer_campaign_request_trade, coop_merchant_type_armorer),
       ]),
@@ -15067,6 +15074,7 @@ game_menus = [
       [],
       "Horse merchant",
       [
+          (call_script, "script_coop_trade_flush_closed"),
           (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
               multiplayer_event_multiplayer_campaign_request_trade, coop_merchant_type_horse),
       ]),
@@ -15075,6 +15083,7 @@ game_menus = [
       [],
       "Goods merchant",
       [
+          (call_script, "script_coop_trade_flush_closed"),
           (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
               multiplayer_event_multiplayer_campaign_request_trade, coop_merchant_type_goods),
       ]),
