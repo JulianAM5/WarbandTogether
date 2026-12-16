@@ -2501,7 +2501,10 @@ coop_scripts = [
 		#(display_message, "@Set this after client has received ALL data."),
 #		#(multiplayer_send_string_to_player, ":player_no", multiplayer_event_coop_send_to_player_string, "str_revision"), #New #REVISION VERSION
           # player remembers troop selections, send to server when player joins (player id will change between rounds)
-          (multiplayer_send_2_int_to_server, multiplayer_event_set_bot_selection, slot_player_bot_type_1_wanted, "$g_multiplayer_bot_type_1_wanted"),
+          # Type 1 ("all troops in party") is not resent: client globals are
+          # wiped per connect, so this value could be a 0 that raced
+          # ti_after_mission_start and read as an opt-out. The server
+          # defaults it on and only the commander-select toggle changes it.
           (multiplayer_send_2_int_to_server, multiplayer_event_set_bot_selection, slot_player_bot_type_2_wanted, "$g_multiplayer_bot_type_2_wanted"),
           (multiplayer_send_2_int_to_server, multiplayer_event_set_bot_selection, slot_player_bot_type_3_wanted, "$g_multiplayer_bot_type_3_wanted"),
           (multiplayer_send_2_int_to_server, multiplayer_event_set_bot_selection, slot_player_bot_type_4_wanted, "$g_multiplayer_bot_type_4_wanted"),
@@ -3899,8 +3902,11 @@ coop_scripts = [
           (eq, ":player_party_no",":agent_party_no"), #remove this if hero should command troops in other parties
           (this_or_next|eq, ":agent_group", -1),#not already commanded
           (eq, ":agent_group", ":cur_player"),#commanded by me
-          (player_get_slot, ":type_1_wanted", ":cur_player", slot_player_bot_type_1_wanted),
-          (eq, ":type_1_wanted", 1), #player wants type 1
+          # Default on; only an explicit commander-select opt-out turns it
+          # off. Read from the troop mirror: the player slot is zeroed by
+          # every startMission wipe.
+          (store_add, ":cmd_troop", multiplayer_campaign_player_troops_begin, ":cur_player"),
+          (troop_slot_eq, ":cmd_troop", slot_troop_coop_battle_cmd_off, 0), #player wants type 1
           (assign, ":leader_player", ":cur_player"),
           (assign, ":end_cond", 0),
         (try_end),
@@ -3916,6 +3922,52 @@ coop_scripts = [
 
       ]),
 
+
+  # script_coop_player_agent_spawn_party
+  # The coop party a player's agent belongs to, i.e. the party whose bots
+  # it commands (coop_change_leader_of_bot matches on it). Player agents
+  # used to inherit $coop_agent_party, which is the party of whichever
+  # bot spawned last -- often an enemy or allied-lord party, leaving the
+  # player with no troops to order. Only the initiator's party is in the
+  # battle (ally0 = $coop_main_party_spawn), so the initiator gets it and
+  # other players get none. If the initiator can't be matched by username
+  # (empty dict name, or nobody connected under it) every player gets the
+  # main party rather than nobody.
+  # Input: arg1 = player agent
+  # Output: reg0 = coop spawn party, -1 = none
+  ("coop_player_agent_spawn_party",
+    [
+      (store_script_param, ":agent_no", 1),
+      (assign, ":party", "$coop_main_party_spawn"),
+      (agent_get_player_id, ":player_no", ":agent_no"),
+      (try_begin),
+        (ge, ":player_no", 0),
+        (neg|is_vanilla_warband),
+        (str_clear, s2),
+        (dict_create, ":sp_dict"),
+        (try_begin),
+          (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
+          (dict_load_file, ":sp_dict", s41, 2),
+          (dict_has_key, ":sp_dict", "@battle_host_player_name"),
+          (dict_get_str, s2, ":sp_dict", "@battle_host_player_name"),
+        (try_end),
+        (dict_free, ":sp_dict"),
+        (neg|str_is_empty, s2),
+        (assign, ":host_present", 0),
+        (get_max_players, ":num_players"),
+        (try_for_range, ":cur_player", 1, ":num_players"),
+          (player_is_active, ":cur_player"),
+          (str_store_player_username, s1, ":cur_player"),
+          (str_equals, s1, s2),
+          (assign, ":host_present", 1),
+        (try_end),
+        (eq, ":host_present", 1),
+        (str_store_player_username, s1, ":player_no"),
+        (neg|str_equals, s1, s2),
+        (assign, ":party", -1),
+      (try_end),
+      (assign, reg0, ":party"),
+      ]),
 
 #
   # script_coop_find_bot_troop_for_spawn
