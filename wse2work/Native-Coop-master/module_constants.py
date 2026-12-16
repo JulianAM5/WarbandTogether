@@ -2085,6 +2085,20 @@ slot_player_coop_captor        = 70
 slot_player_coop_captive_kind  = 71
 slot_player_coop_captive_until = 72
 slot_player_coop_captive_ransom = 73
+# Serving a kingdom (coop_kingdom_*): the kingdom the player serves (0 =
+# independent) and 1 once they swore fealty. Cached from the char dict
+# (@char_kingdom, @char_kingdom_homage) at hydrate and on every change.
+slot_player_coop_kingdom        = 75
+slot_player_coop_kingdom_homage = 76
+# A mercenary's contract: the day it runs out, and 1 once it has and the
+# player has not yet answered the renew menu.
+slot_player_coop_kingdom_renew_day = 77
+slot_player_coop_kingdom_expired   = 78
+# kingdom_join kinds (ch49 ev 46 b)
+coop_kingdom_join_mercenary = 0
+coop_kingdom_join_vassal    = 1
+# Native's mercenary contract runs a month at a time.
+coop_kingdom_contract_days = 30
 # slot_player_coop_in_local_encounter value while captive (debug teleport gate).
 coop_busy_captive = 3
 coop_captive_kind_wilderness = 1

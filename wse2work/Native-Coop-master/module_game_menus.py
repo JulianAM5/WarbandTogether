@@ -14546,11 +14546,18 @@ game_menus = [
 
   (
     "multiplayer_campaign_encounter",mnf_enable_hot_keys|mnf_scale_picture,
-    "Your party encounters a hostile force! They have {reg11} troops.",
+    "{s11}",
     "none",
     [
         (set_background_mesh, "mesh_pic_bandits"),
         (assign, reg11, "$g_encounter_enemy_count"),
+        (try_begin),
+            (call_script, "script_cf_coop_encounter_not_own_kingdom"),
+            (str_store_string, s11, "@Your party encounters a hostile force! They have {reg11} troops."),
+        (else_try),
+            (str_store_faction_name, s12, "$players_kingdom"),
+            (str_store_string, s11, "@You meet a party of {s12}, the realm you serve. They have {reg11} troops."),
+        (try_end),
     ],
     [
       # One dedicated-battle entry only: a second "Charge the enemy!" option
@@ -14559,6 +14566,7 @@ game_menus = [
       # non-initiator arm -- no auto-connect, no initiator rights (retreat).
       ("encounter_attack_mp",
       [
+          (call_script, "script_cf_coop_encounter_not_own_kingdom"),
       ],
       "Fight in Multiplayer Battle!",
       [
@@ -14577,6 +14585,7 @@ game_menus = [
       ("encounter_fight_sp",
       [
           (call_script, "script_cf_coop_encounter_not_lair"),
+          (call_script, "script_cf_coop_encounter_not_own_kingdom"),
       ],
       "Fight locally (Singleplayer).",
       [
@@ -15221,6 +15230,33 @@ game_menus = [
            (assign, "$g_coop_trade_is_loot", 1),
            (assign, "$g_coop_trade_screen_open", 1),
            (change_screen_return),
+       ]),
+    ]
+  ),
+
+  # A mercenary contract has run its month (native mnu_oath_fulfilled). The
+  # campaign server opens it (ch125 73) and keeps the contract until the
+  # player answers (ch49 48).
+  ("coop_oath_fulfilled", mnf_disable_all_keys,
+    "You had a contract with {s1} to serve him for a certain duration.\
+ Your contract has now expired. What will you do?",
+    "none",
+    [
+      (faction_get_slot, ":faction_leader", "$players_kingdom", slot_faction_leader),
+      (str_store_troop_name, s1, ":faction_leader"),
+    ],
+    [
+      ("coop_renew_oath", [], "Renew your contract with {s1} for another month.",
+       [
+         (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+             multiplayer_event_multiplayer_campaign_kingdom_renew, 1),
+         (change_screen_return),
+       ]),
+      ("coop_dont_renew_oath", [], "Become free of your bond.",
+       [
+         (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+             multiplayer_event_multiplayer_campaign_kingdom_renew, 0),
+         (change_screen_return),
        ]),
     ]
   ),

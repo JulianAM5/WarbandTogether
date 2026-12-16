@@ -158,9 +158,9 @@ Take contracts, follow marshal campaigns, swear fealty, receive a fief, do kingd
 | Lord quests | Quests | Works | Lords can ask you to deliver a message, raise troops, or destroy a bandit hideout near their town. Messages and troops can be handed over in the hall or on the map; their other quests aren't in yet. |
 | Army and kingdom quests | Quests | Planned | Army and kingdom quests aren't in yet; they need joining a kingdom first. |
 | Lords reacting to each player | Lords, ladies & companions | Planned | Lords do not yet act on how much they like you: they will not ride to your aid or invite you to feasts. |
-| Mercenary contracts | Politics & kingdoms | Known issue | Lords offer mercenary contracts, but accepting one has no lasting effect yet. |
-| Serving a kingdom (per-player faction) | Politics & kingdoms | Planned | Players cannot join a kingdom yet; everyone plays as an independent. |
-| Swearing fealty | Politics & kingdoms | Known issue | You can swear an oath to a king, but it is forgotten when you leave the hall. |
+| Mercenary contracts | Politics & kingdoms | In testing | A lord's mercenary contract is kept by the server: you get his advance, weekly pay on payday, and each month a choice to renew or leave. Built and waiting for a test. |
+| Serving a kingdom (per-player faction) | Politics & kingdoms | In testing | Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you take go to it. Marshal campaigns, fiefs and kingdom quests are not in yet. Built and waiting for a test. |
+| Swearing fealty | Politics & kingdoms | In testing | An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Built and waiting for a test. |
 | Marshals and kingdom campaigns | Politics & kingdoms | Planned | Kingdom campaigns run without you: marshals never call on players yet. |
 | Wars, peace and lord politics | Politics & kingdoms | Partly works | Wars and peace run for the whole world, but lords held in castle prisons never escape yet. |
 | News of wars, peace, sieges and raids | Reports & screens | Planned | You are not told about world events such as wars, sieges and raids. |

@@ -8360,6 +8360,17 @@ coop_scripts = [
            (dict_set_int, "$coop_char_dict", "@char_wage_held", ":pv"),
        (try_end),
        (try_begin),
+           (dict_has_key, "$coop_char_preserve_dict", "@char_kingdom"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_kingdom"),
+           (dict_set_int, "$coop_char_dict", "@char_kingdom", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_kingdom_homage"),
+           (dict_set_int, "$coop_char_dict", "@char_kingdom_homage", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_kingdom_renew_day"),
+           (dict_set_int, "$coop_char_dict", "@char_kingdom_renew_day", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_kingdom_expired"),
+           (dict_set_int, "$coop_char_dict", "@char_kingdom_expired", ":pv"),
+       (try_end),
+       (try_begin),
            (dict_has_key, "$coop_char_preserve_dict", "@char_guild_debt"),
            (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_guild_debt"),
            (dict_set_int, "$coop_char_dict", "@char_guild_debt", ":pv"),
@@ -9927,6 +9938,12 @@ coop_scripts = [
 			(call_script, "script_coop_save_character", ":player_no"),
 		(try_end),
 
+       # The kingdom served: the party's faction and the client's globals,
+       # before anything that reads coop_player_faction (lord offers, wages'
+       # mercenary pay). Runs for a character in creation too, to put a
+       # reused party slot back in fac_player_faction.
+       (call_script, "script_coop_kingdom_hydrate", ":player_no"),
+
        # Wages: the client's debt mirror, before the char push carries the
        # gold. Time away is never charged (played = 0).
        (call_script, "script_coop_wage_tick", ":player_no", 1, 0),
@@ -10219,6 +10236,8 @@ coop_scripts = [
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_tavern_ransom_companion),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_quest_pay_ransom),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_request_loot),
+		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_join),
+		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_leave),
 		(eq, ":event_type", multiplayer_event_multiplayer_campaign_debug_teleport),
 	]),
 
@@ -10371,7 +10390,8 @@ coop_scripts = [
 		(player_get_troop_id, ":troop", ":player_no"),
 		(store_random_in_range, ":roll", 0, 10),
 		(store_faction_of_party, ":captor_faction", ":captor"),
-		(store_relation, ":relation", ":captor_faction", "fac_player_faction"),
+		(call_script, "script_coop_player_faction", ":player_no"),
+		(store_relation, ":relation", ":captor_faction", reg0),
 		(str_store_player_username, s0, ":player_no"),
 		(str_store_faction_name, s1, ":captor_faction"),
 		(assign, reg1, ":roll"),
@@ -14907,6 +14927,7 @@ coop_scripts = [
 		(call_script, "script_coop_food_spoil_tick", ":player_no", ":played"),
 		(call_script, "script_coop_captivity_tick", ":player_no"),
 		(call_script, "script_coop_guild_debt_tick", ":player_no", ":played"),
+		(call_script, "script_coop_kingdom_tick", ":player_no"),
 	]),
 
 	# Wage of one party for one week: calculate_player_faction_wage for a
@@ -15035,11 +15056,20 @@ coop_scripts = [
 		(dict_get_int, ":debt", "$coop_quest_dict", "@char_wage_debt", 0),
 		(store_add, ":due", ":wage", ":debt"),
 		(player_get_troop_id, ":troop_no", ":player_no"),
+		# A mercenary's pay arrives on payday before the wages go out, as in
+		# native's budget report.
+		(call_script, "script_coop_kingdom_merc_pay", ":player_no"),
+		(store_mul, ":merc_pay", reg0, ":paydays"),
+		(try_begin),
+			(gt, ":merc_pay", 0),
+			(troop_add_gold, ":troop_no", ":merc_pay"),
+		(try_end),
 		(store_troop_gold, ":gold", ":troop_no"),
 		(assign, ":paid", ":due"),
 		(val_min, ":paid", ":gold"),
 		(store_sub, ":new_debt", ":due", ":paid"),
 		(try_begin),
+			(this_or_next|gt, ":merc_pay", 0),
 			(gt, ":paid", 0),
 			(troop_remove_gold, ":troop_no", ":paid"),
 			(player_get_slot, ":dirty", ":player_no", slot_player_coop_char_dirty),
@@ -15049,12 +15079,19 @@ coop_scripts = [
 		(dict_set_int, "$coop_quest_dict", "@char_wage_debt", ":new_debt"),
 		(dict_set_int, "$coop_quest_dict", "@char_wage_half_days", 0),
 		(call_script, "script_coop_quest_dict_save", ":player_no"),
-		# Nothing due (no paid troops, no debt): the advanced payday above is
-		# all there is to persist.
+		# Nothing due and no mercenary pay: the advanced payday above is all
+		# there is to persist.
 		(try_begin),
+			(this_or_next|gt, ":merc_pay", 0),
 			(gt, ":due", 0),
 			(call_script, "script_coop_save_character", ":player_no"),
 			(call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+			# Before the wage report: the client takes this payday's
+			# mercenary pay out of the gold it shows as before payday.
+			(try_begin),
+				(gt, ":merc_pay", 0),
+				(call_script, "script_coop_kingdom_send", ":player_no", ":merc_pay"),
+			(try_end),
 			(str_store_player_username, s0, ":player_no"),
 			(assign, reg1, ":paydays"),
 			(assign, reg2, ":wage"),
@@ -15109,6 +15146,13 @@ coop_scripts = [
 			(call_script, "script_coop_my_troop"),
 			(store_troop_gold, "$g_coop_payday_gold_before", reg0),
 			(val_add, "$g_coop_payday_gold_before", ":paid"),
+			# The server pays a mercenary before the wages (ch125 73 came
+			# first with this payday's pay).
+			(try_begin),
+				(gt, "$players_kingdom", 0),
+				(eq, "$player_has_homage", 0),
+				(val_sub, "$g_coop_payday_gold_before", "$g_coop_merc_pay"),
+			(try_end),
 			(assign, "$g_coop_budget_report_pending", 1),
 			(assign, reg1, ":wage"),
 			(assign, reg2, ":paid"),
@@ -15537,6 +15581,10 @@ coop_scripts = [
 		(call_script, "script_coop_battle_find_free_slot"),
 		(assign, ":slot", reg0),
 		(try_begin),
+			(call_script, "script_cf_coop_kingdom_friendly_target", ":player_no", ":target_party"),
+			(multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events, multiplayer_event_multiplayer_campaign_server_event_battle_rejected, 0),
+			(display_message, "@{s0}: battle rejected -- the target belongs to the kingdom they serve."),
+		(else_try),
 			(lt, ":slot", 0),
 			(multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events, multiplayer_event_multiplayer_campaign_server_event_battle_rejected, 0),
 			(try_begin),
@@ -15667,6 +15715,7 @@ coop_scripts = [
                 (party_is_active, ":requester_party"),
                 (store_distance_to_party_from_party, ":dist", ":requester_party", ":center_party"),
                 (lt, ":dist", coop_tavern_transaction_range),
+                (call_script, "script_cf_coop_kingdom_target_allowed", ":player_no", ":center_party"),
                 (party_get_slot, ":ptype", ":center_party", slot_party_type),
                 (this_or_next|eq, ":ptype", spt_town),
                 (eq, ":ptype", spt_castle),
@@ -16198,11 +16247,18 @@ coop_scripts = [
 			multiplayer_event_multiplayer_campaign_server_event_visit_roster_done, ":hall_scene", ":tavern_scene", ":ambush"),
 	]),
 
-	# The faction a player's standing is measured against. Every player party
-	# belongs to the shared fac_player_faction until per-player factions
-	# exist; that feature changes only this body. Param 1 is the player.
+	# The faction a player's standing is measured against, and the one their
+	# party belongs to: the kingdom they serve (coop_kingdom_*), otherwise
+	# the shared fac_player_faction. Param 1 is the player.
 	("coop_player_faction", [
-		(assign, reg0, "fac_player_faction"),
+		(store_script_param, ":player_no", 1),
+		(player_get_slot, ":kingdom", ":player_no", slot_player_coop_kingdom),
+		(try_begin),
+			(is_between, ":kingdom", npc_kingdoms_begin, npc_kingdoms_end),
+			(assign, reg0, ":kingdom"),
+		(else_try),
+			(assign, reg0, "fac_player_faction"),
+		(try_end),
 	]),
 
 	# ch125 ev 28 access bitfield for a player arriving at a center; reg0 = 0
@@ -16791,15 +16847,31 @@ coop_scripts = [
 			(is_between, ":center_no", towns_begin, towns_end),
 			(assign, ":damage", 40),
 		(try_end),
+		# The captor's kingdom takes it when they serve one (native gives
+		# it to $players_kingdom), otherwise the shared player faction.
+		# Claiming it as a fief is not in coop yet.
+		(assign, ":new_faction", "fac_player_faction"),
+		(try_begin),
+			(ge, ":captor_player_no", 0),
+			(player_is_active, ":captor_player_no"),
+			(call_script, "script_coop_player_faction", ":captor_player_no"),
+			(assign, ":new_faction", reg0),
+		(try_end),
 		(try_begin),
 			(is_between, ":old_faction", kingdoms_begin, kingdoms_end),
-			(call_script, "script_faction_inflict_war_damage_on_faction", "fac_player_faction", ":old_faction", ":damage"),
+			(call_script, "script_faction_inflict_war_damage_on_faction", ":new_faction", ":old_faction", ":damage"),
 		(try_end),
 
-		(call_script, "script_give_center_to_faction", ":center_no", "fac_player_faction"),
+		(call_script, "script_give_center_to_faction", ":center_no", ":new_faction"),
 
 		(str_store_party_name, s1, ":center_no"),
-		(display_message, "@{s1} has fallen to the coop players!"),
+		(try_begin),
+			(neq, ":new_faction", "fac_player_faction"),
+			(str_store_faction_name, s2, ":new_faction"),
+			(display_message, "@{s1} has fallen to the coop players, for {s2}!"),
+		(else_try),
+			(display_message, "@{s1} has fallen to the coop players!"),
+		(try_end),
 	]),
 
 	# ch49 ev 17: local fight outcome + XP delta from the client.
@@ -17263,10 +17335,16 @@ coop_scripts = [
             (store_script_param, ":p4", 4),
             (call_script, "script_coop_quest_client_recv_lord_offer", ":p2", ":p3", ":p4"),
         (else_try),
-            (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_party_icon),  # 71
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_party_icon),  # 72
             (store_script_param, ":p2", 2),
             (store_script_param, ":p3", 3),
             (party_set_icon, ":p2", ":p3"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_kingdom_state),  # 73
+            (store_script_param, ":p2", 2),
+            (store_script_param, ":p3", 3),
+            (store_script_param, ":p4", 4),
+            (call_script, "script_coop_kingdom_client_recv", ":p2", ":p3", ":p4"),
 		(try_end),
     ]),
 
@@ -17560,6 +17638,21 @@ coop_scripts = [
         (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_guild_debt_pay),  # 45
             (call_script, "script_coop_ev_cli_guild_debt_pay", ":player_no"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_join),  # 46
+            (store_script_param, ":lord", 3),
+            (store_script_param, ":kind", 4),
+            (store_script_param, ":center", 5),
+            (call_script, "script_coop_ev_cli_kingdom_join", ":player_no", ":lord", ":kind", ":center"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_leave),  # 47
+            (store_script_param, ":lord", 3),
+            (store_script_param, ":center", 4),
+            (call_script, "script_coop_ev_cli_kingdom_leave", ":player_no", ":lord", ":center"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_renew),  # 48
+            (store_script_param, ":renew", 3),
+            (call_script, "script_coop_ev_cli_kingdom_renew", ":player_no", ":renew"),
 		(try_end),
     ]),
 
@@ -20116,4 +20209,462 @@ coop_scripts = [
        (display_message, "@[DEBUG] {s0}: {s1} declares war on the players"),
      (try_end),
    ]),
+
+  # ==================================================================
+  # KINGDOM SERVICE (serving_kingdom): each player serves at most one
+  # kingdom, as a mercenary or as a sworn vassal. The campaign server owns
+  # it, in the char dict (@char_kingdom, @char_kingdom_homage,
+  # @char_kingdom_renew_day, @char_kingdom_expired) with a copy in player
+  # slots, and puts the player's party in that kingdom's faction, so the
+  # world treats it the way native treats p_main_party of a vassal: the
+  # kingdom's lords are friends, its enemies hunt it and its enemies'
+  # towns close their gates. An independent's party is back in the shared
+  # fac_player_faction. Joining and leaving happen in hall talks (outbox,
+  # ch49 46/47); the client mirrors native's globals ($players_kingdom,
+  # $player_has_homage, $mercenary_service_next_renew_day) from ch125 73.
+  # ==================================================================
+
+	# Server: hydrate (or creation) step. Reads the service from the char
+	# dict, drops it when the kingdom has fallen since, fills the player
+	# slots (wiped per connection), sets the party's faction and tells the
+	# client. A character still in creation is an independent.
+	("coop_kingdom_hydrate", [
+		(store_script_param, ":player_no", 1),
+		(assign, ":kingdom", 0),
+		(assign, ":homage", 0),
+		(assign, ":renew_day", 0),
+		(assign, ":expired", 0),
+		(try_begin),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(call_script, "script_coop_quest_dict_load", ":player_no"),
+			(eq, reg0, 1),
+			(dict_get_int, ":kingdom", "$coop_quest_dict", "@char_kingdom", 0),
+			(dict_get_int, ":homage", "$coop_quest_dict", "@char_kingdom_homage", 0),
+			(dict_get_int, ":renew_day", "$coop_quest_dict", "@char_kingdom_renew_day", 0),
+			(dict_get_int, ":expired", "$coop_quest_dict", "@char_kingdom_expired", 0),
+			(try_begin),
+				(gt, ":kingdom", 0),
+				(this_or_next|neg|is_between, ":kingdom", npc_kingdoms_begin, npc_kingdoms_end),
+				(neg|faction_slot_eq, ":kingdom", slot_faction_state, sfs_active),
+				(str_store_player_username, s0, ":player_no"),
+				(str_store_faction_name, s1, ":kingdom"),
+				(display_message, "@[KINGDOM] {s0}: {s1} has fallen, service ends"),
+				(assign, ":kingdom", 0),
+				(assign, ":homage", 0),
+				(assign, ":renew_day", 0),
+				(assign, ":expired", 0),
+				(dict_set_int, "$coop_quest_dict", "@char_kingdom", 0),
+				(dict_set_int, "$coop_quest_dict", "@char_kingdom_homage", 0),
+				(dict_set_int, "$coop_quest_dict", "@char_kingdom_renew_day", 0),
+				(dict_set_int, "$coop_quest_dict", "@char_kingdom_expired", 0),
+				(call_script, "script_coop_quest_dict_save", ":player_no"),
+			(else_try),
+				(dict_free, "$coop_quest_dict"),
+			(try_end),
+		(try_end),
+		(player_set_slot, ":player_no", slot_player_coop_kingdom, ":kingdom"),
+		(player_set_slot, ":player_no", slot_player_coop_kingdom_homage, ":homage"),
+		(player_set_slot, ":player_no", slot_player_coop_kingdom_renew_day, ":renew_day"),
+		(player_set_slot, ":player_no", slot_player_coop_kingdom_expired, ":expired"),
+		(call_script, "script_coop_kingdom_apply_faction", ":player_no"),
+		(call_script, "script_coop_kingdom_send", ":player_no", -1),
+	]),
+
+	# Server: the one writer of a player's service. Saves it to the char
+	# dict (do not hold $coop_quest_dict across this call), refreshes the
+	# slots and the party faction and tells the client.
+	# Input: player_no, kingdom (0 = independent), homage, renew day, expired.
+	("coop_kingdom_set", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":kingdom", 2),
+		(store_script_param, ":homage", 3),
+		(store_script_param, ":renew_day", 4),
+		(store_script_param, ":expired", 5),
+		(try_begin),
+			(call_script, "script_coop_quest_dict_load", ":player_no"),
+			(eq, reg0, 1),
+			(dict_set_int, "$coop_quest_dict", "@char_kingdom", ":kingdom"),
+			(dict_set_int, "$coop_quest_dict", "@char_kingdom_homage", ":homage"),
+			(dict_set_int, "$coop_quest_dict", "@char_kingdom_renew_day", ":renew_day"),
+			(dict_set_int, "$coop_quest_dict", "@char_kingdom_expired", ":expired"),
+			(call_script, "script_coop_quest_dict_save", ":player_no"),
+		(try_end),
+		(player_set_slot, ":player_no", slot_player_coop_kingdom, ":kingdom"),
+		(player_set_slot, ":player_no", slot_player_coop_kingdom_homage, ":homage"),
+		(player_set_slot, ":player_no", slot_player_coop_kingdom_renew_day, ":renew_day"),
+		(player_set_slot, ":player_no", slot_player_coop_kingdom_expired, ":expired"),
+		(call_script, "script_coop_kingdom_apply_faction", ":player_no"),
+		(call_script, "script_coop_kingdom_send", ":player_no", -1),
+	]),
+
+	# Server: the player's party joins the faction coop_player_faction
+	# names (the kingdom served, or the shared fac_player_faction).
+	("coop_kingdom_apply_faction", [
+		(store_script_param, ":player_no", 1),
+		(player_get_party_id, ":party_no", ":player_no"),
+		(try_begin),
+			(gt, ":party_no", 0),
+			(call_script, "script_coop_player_faction", ":player_no"),
+			(party_set_faction, ":party_no", reg0),
+		(try_end),
+	]),
+
+	# Server: native's weekly mercenary pay (prsnt_budget_report): half the
+	# party's strength plus 30, rounded. reg0 = 0 when the player is not a
+	# mercenary.
+	("coop_kingdom_merc_pay", [
+		(store_script_param, ":player_no", 1),
+		(assign, ":pay", 0),
+		(try_begin),
+			(player_slot_ge, ":player_no", slot_player_coop_kingdom, 1),
+			(player_slot_eq, ":player_no", slot_player_coop_kingdom_homage, 0),
+			(player_get_party_id, ":party_no", ":player_no"),
+			(gt, ":party_no", 0),
+			(call_script, "script_party_calculate_strength", ":party_no", 0),
+			(store_div, ":pay", reg0, 2),
+			(val_add, ":pay", 30),
+			(call_script, "script_round_value", ":pay"),
+			(assign, ":pay", reg0),
+		(try_end),
+		(assign, reg0, ":pay"),
+	]),
+
+	# Server, ch125 73: the player's service from the slots. pay = the
+	# mercenary pay to report, or -1 for this week's estimate.
+	("coop_kingdom_send", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":pay", 2),
+		(try_begin),
+			(lt, ":pay", 0),
+			(call_script, "script_coop_kingdom_merc_pay", ":player_no"),
+			(assign, ":pay", reg0),
+		(try_end),
+		(val_clamp, ":pay", 0, 0x400000),
+		(player_get_slot, ":kingdom", ":player_no", slot_player_coop_kingdom),
+		(player_get_slot, ":homage", ":player_no", slot_player_coop_kingdom_homage),
+		(player_get_slot, ":expired", ":player_no", slot_player_coop_kingdom_expired),
+		(player_get_slot, ":renew_day", ":player_no", slot_player_coop_kingdom_renew_day),
+		(val_clamp, ":homage", 0, 2),
+		(val_clamp, ":expired", 0, 2),
+		(val_lshift, ":expired", 1),
+		(val_lshift, ":pay", 2),
+		(store_or, ":packed", ":homage", ":expired"),
+		(val_or, ":packed", ":pay"),
+		(assign, ":renew", 0),
+		(try_begin),
+			(gt, ":kingdom", 0),
+			(eq, ":homage", 0),
+			(store_add, ":renew", ":renew_day", 1),
+		(try_end),
+		(multiplayer_send_4_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
+			multiplayer_event_multiplayer_campaign_server_event_kingdom_state, ":kingdom", ":packed", ":renew"),
+	]),
+
+	# Server: the lord is in the center (his party attached to it, or he
+	# is held at court there) and the player's party stands on it. Outbox
+	# events arrive after the center lock is released, so the center comes
+	# from the event and is re-checked here.
+	("cf_coop_kingdom_lord_at_center", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":lord", 2),
+		(store_script_param, ":center", 3),
+		(is_between, ":center", walled_centers_begin, walled_centers_end),
+		(player_get_party_id, ":party_no", ":player_no"),
+		(gt, ":party_no", 0),
+		(store_distance_to_party_from_party, ":dist", ":party_no", ":center"),
+		(lt, ":dist", coop_tavern_transaction_range),
+		(call_script, "script_get_heroes_attached_to_center", ":center", "p_temp_party"),
+		(party_count_companions_of_type, ":here", "p_temp_party", ":lord"),
+		(gt, ":here", 0),
+	]),
+
+	# ch49 ev 46: the player took a mercenary contract or swore fealty in
+	# a hall. The lord, his kingdom and the center are re-checked; the
+	# player's relation and renown were already judged by native's talk on
+	# the client. A mercenary takes the lord's advance (native: party
+	# strength + 100) and a month's contract from a lord who is not the
+	# king; an oath is sworn to the king, and replaces a mercenary contract
+	# with the same kingdom or any service elsewhere.
+	("coop_ev_cli_kingdom_join", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":lord", 2),
+		(store_script_param, ":kind", 3),
+		(store_script_param, ":center", 4),
+		(str_store_player_username, s0, ":player_no"),
+		(player_get_slot, ":cur_kingdom", ":player_no", slot_player_coop_kingdom),
+		(player_get_slot, ":cur_homage", ":player_no", slot_player_coop_kingdom_homage),
+		(assign, ":ok", 0),
+		(try_begin),
+			(str_store_string, s2, "@character not loaded"),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(str_store_string, s2, "@not a kingdom lord"),
+			(is_between, ":lord", active_npcs_begin, active_npcs_end),
+			(troop_slot_eq, ":lord", slot_troop_occupation, slto_kingdom_hero),
+			(store_troop_faction, ":kingdom", ":lord"),
+			(is_between, ":kingdom", npc_kingdoms_begin, npc_kingdoms_end),
+			(faction_slot_eq, ":kingdom", slot_faction_state, sfs_active),
+			(str_store_string, s2, "@the lord is not here"),
+			(call_script, "script_cf_coop_kingdom_lord_at_center", ":player_no", ":lord", ":center"),
+			(faction_get_slot, ":king", ":kingdom", slot_faction_leader),
+			(try_begin),
+				(eq, ":kind", coop_kingdom_join_mercenary),
+				(str_store_string, s2, "@only a lord hires mercenaries, not the king"),
+				(neq, ":lord", ":king"),
+				(str_store_string, s2, "@already in service"),
+				(eq, ":cur_kingdom", 0),
+				(assign, ":ok", 1),
+			(else_try),
+				(eq, ":kind", coop_kingdom_join_vassal),
+				(str_store_string, s2, "@an oath is sworn to the king"),
+				(eq, ":lord", ":king"),
+				(str_store_string, s2, "@already his vassal"),
+				(this_or_next|neq, ":cur_kingdom", ":kingdom"),
+				(eq, ":cur_homage", 0),
+				(assign, ":ok", 1),
+			(try_end),
+		(try_end),
+		(try_begin),
+			(eq, ":ok", 1),
+			(str_store_faction_name, s1, ":kingdom"),
+			(try_begin),
+				(eq, ":kind", coop_kingdom_join_mercenary),
+				(player_get_party_id, ":party_no", ":player_no"),
+				(call_script, "script_party_calculate_strength", ":party_no", 0),
+				(store_add, ":advance", reg0, 100),
+				(call_script, "script_round_value", ":advance"),
+				(assign, ":advance", reg0),
+				(player_get_troop_id, ":ptrp", ":player_no"),
+				(troop_add_gold, ":ptrp", ":advance"),
+				(call_script, "script_coop_save_character", ":player_no"),
+				(call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+				(store_current_day, ":renew_day"),
+				(val_add, ":renew_day", coop_kingdom_contract_days),
+				(call_script, "script_coop_kingdom_set", ":player_no", ":kingdom", 0, ":renew_day", 0),
+				(assign, reg1, ":advance"),
+				(display_message, "@[KINGDOM] {s0}: mercenary of {s1}, advance {reg1}"),
+			(else_try),
+				(try_begin),
+					(gt, ":cur_kingdom", 0),
+					(neq, ":cur_kingdom", ":kingdom"),
+					(str_store_faction_name, s3, ":cur_kingdom"),
+					(display_message, "@[KINGDOM] {s0}: leaves {s3} to swear to {s1}"),
+				(try_end),
+				(call_script, "script_coop_kingdom_set", ":player_no", ":kingdom", 1, 0, 0),
+				(display_message, "@[KINGDOM] {s0}: sworn vassal of {s1}"),
+			(try_end),
+		(else_try),
+			(display_message, "@[KINGDOM] {s0}: kingdom_join REJECTED ({s2})"),
+			(call_script, "script_coop_kingdom_send", ":player_no", -1),
+		(try_end),
+	]),
+
+	# ch49 ev 47: the king released the player from their oath in his
+	# hall. Native's other consequences of leaving (the king's -20) come
+	# through the relation sync of the same talk.
+	("coop_ev_cli_kingdom_leave", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":lord", 2),
+		(store_script_param, ":center", 3),
+		(str_store_player_username, s0, ":player_no"),
+		(player_get_slot, ":kingdom", ":player_no", slot_player_coop_kingdom),
+		(try_begin),
+			(str_store_string, s2, "@character not loaded"),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(str_store_string, s2, "@not a sworn vassal"),
+			(gt, ":kingdom", 0),
+			(player_slot_eq, ":player_no", slot_player_coop_kingdom_homage, 1),
+			(str_store_string, s2, "@only the king releases an oath"),
+			(faction_slot_eq, ":kingdom", slot_faction_leader, ":lord"),
+			(str_store_string, s2, "@the king is not here"),
+			(call_script, "script_cf_coop_kingdom_lord_at_center", ":player_no", ":lord", ":center"),
+			(call_script, "script_coop_kingdom_set", ":player_no", 0, 0, 0, 0),
+			(str_store_faction_name, s1, ":kingdom"),
+			(display_message, "@[KINGDOM] {s0}: released from the oath to {s1}"),
+		(else_try),
+			(display_message, "@[KINGDOM] {s0}: kingdom_leave REJECTED ({s2})"),
+			(call_script, "script_coop_kingdom_send", ":player_no", -1),
+		(try_end),
+	]),
+
+	# ch49 ev 48: the player's answer to the ended mercenary contract
+	# (native mnu_oath_fulfilled): another month, or free of the bond.
+	("coop_ev_cli_kingdom_renew", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":renew", 2),
+		(str_store_player_username, s0, ":player_no"),
+		(player_get_slot, ":kingdom", ":player_no", slot_player_coop_kingdom),
+		(try_begin),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(gt, ":kingdom", 0),
+			(player_slot_eq, ":player_no", slot_player_coop_kingdom_homage, 0),
+			(player_slot_eq, ":player_no", slot_player_coop_kingdom_expired, 1),
+			(str_store_faction_name, s1, ":kingdom"),
+			(try_begin),
+				(eq, ":renew", 1),
+				(store_current_day, ":renew_day"),
+				(val_add, ":renew_day", coop_kingdom_contract_days),
+				(call_script, "script_coop_kingdom_set", ":player_no", ":kingdom", 0, ":renew_day", 0),
+				(display_message, "@[KINGDOM] {s0}: renews the contract with {s1}"),
+			(else_try),
+				(call_script, "script_coop_kingdom_set", ":player_no", 0, 0, 0, 0),
+				(display_message, "@[KINGDOM] {s0}: contract with {s1} ends"),
+			(try_end),
+		(else_try),
+			(display_message, "@[KINGDOM] {s0}: kingdom_renew REJECTED"),
+			(call_script, "script_coop_kingdom_send", ":player_no", -1),
+		(try_end),
+	]),
+
+	# Arm of coop_player_hour_tick: native's daily "oath fulfilled" check.
+	# A mercenary whose month is up is asked to renew or go (ch125 73 with
+	# the ended bit opens the menu); the contract holds until they answer.
+	# A kingdom that has fallen releases its servants.
+	("coop_kingdom_tick", [
+		(store_script_param, ":player_no", 1),
+		(player_get_slot, ":kingdom", ":player_no", slot_player_coop_kingdom),
+		(try_begin),
+			(gt, ":kingdom", 0),
+			(neg|faction_slot_eq, ":kingdom", slot_faction_state, sfs_active),
+			(str_store_player_username, s0, ":player_no"),
+			(str_store_faction_name, s1, ":kingdom"),
+			(display_message, "@[KINGDOM] {s0}: {s1} has fallen, service ends"),
+			(call_script, "script_coop_kingdom_set", ":player_no", 0, 0, 0, 0),
+		(else_try),
+			(gt, ":kingdom", 0),
+			(player_slot_eq, ":player_no", slot_player_coop_kingdom_homage, 0),
+			(player_slot_eq, ":player_no", slot_player_coop_kingdom_expired, 0),
+			(player_get_slot, ":renew_day", ":player_no", slot_player_coop_kingdom_renew_day),
+			(store_current_day, ":cur_day"),
+			(gt, ":cur_day", ":renew_day"),
+			(call_script, "script_coop_kingdom_set", ":player_no", ":kingdom", 0, ":renew_day", 1),
+			(str_store_player_username, s0, ":player_no"),
+			(display_message, "@[KINGDOM] {s0}: mercenary contract ended, asked to renew"),
+		(try_end),
+	]),
+
+	# Server: a player may not fight their own kingdom's parties or
+	# centers (the encounter menu hides the fight; this re-checks).
+	("cf_coop_kingdom_friendly_target", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":target", 2),
+		(player_get_slot, ":kingdom", ":player_no", slot_player_coop_kingdom),
+		(gt, ":kingdom", 0),
+		(gt, ":target", 0),
+		(party_is_active, ":target"),
+		(store_faction_of_party, ":target_faction", ":target"),
+		(eq, ":target_faction", ":kingdom"),
+	]),
+
+	# Server: the negation of cf_coop_kingdom_friendly_target, for a
+	# chain of conditions.
+	("cf_coop_kingdom_target_allowed", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":target", 2),
+		(assign, ":allowed", 1),
+		(try_begin),
+			(call_script, "script_cf_coop_kingdom_friendly_target", ":player_no", ":target"),
+			(assign, ":allowed", 0),
+		(try_end),
+		(eq, ":allowed", 1),
+	]),
+
+	# Client, ch125 73: native's own globals, which its dialogs, menus and
+	# budget report read; an ended contract opens the renew menu. A change
+	# from what the server last said is announced: a hall talk already set
+	# the globals locally, and the rejoin's hydrate repeats the old state
+	# before the outbox replay changes it, so the globals are no guide.
+	("coop_kingdom_client_recv", [
+		(store_script_param, ":kingdom", 1),
+		(store_script_param, ":packed", 2),
+		(store_script_param, ":renew", 3),
+		(assign, ":old_kingdom", "$g_coop_kingdom_known"),
+		(assign, ":old_homage", "$g_coop_kingdom_known_homage"),
+		(val_max, ":kingdom", 0),
+		(assign, "$players_kingdom", ":kingdom"),
+		(store_and, "$player_has_homage", ":packed", 1),
+		(assign, "$g_coop_kingdom_known", ":kingdom"),
+		(assign, "$g_coop_kingdom_known_homage", "$player_has_homage"),
+		(store_and, ":expired", ":packed", 2),
+		(assign, "$g_coop_merc_pay", ":packed"),
+		(val_rshift, "$g_coop_merc_pay", 2),
+		(try_begin),
+			(gt, ":renew", 0),
+			(store_sub, "$mercenary_service_next_renew_day", ":renew", 1),
+		(try_end),
+		(try_begin),
+			(this_or_next|neq, ":kingdom", ":old_kingdom"),
+			(neq, "$player_has_homage", ":old_homage"),
+			(try_begin),
+				(eq, ":kingdom", 0),
+				(gt, ":old_kingdom", 0),
+				(str_store_faction_name, s1, ":old_kingdom"),
+				(display_message, "@You are no longer in the service of {s1}."),
+			(else_try),
+				(gt, ":kingdom", 0),
+				(str_store_faction_name, s1, ":kingdom"),
+				(eq, "$player_has_homage", 1),
+				(display_message, "@You are a sworn vassal of {s1}."),
+			(else_try),
+				(gt, ":kingdom", 0),
+				(display_message, "@You serve {s1} as a mercenary."),
+			(try_end),
+		(try_end),
+		(try_begin),
+			(gt, ":kingdom", 0),
+			(gt, ":expired", 0),
+			(call_script, "script_coop_client_request_menu", "mnu_coop_oath_fulfilled"),
+		(try_end),
+	]),
+
+	# Client: replaces native's join in a hall talk (fails outside a visit,
+	# so native runs in singleplayer). Queues kingdom_join with the lord
+	# and the center; native's globals follow at once so the rest of the
+	# talk reads them, and the server's answer (ch125 73) settles them
+	# after the rejoin. Input: coop_kingdom_join_*.
+	("cf_coop_kingdom_join", [
+		(store_script_param, ":kind", 1),
+		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_coop_outbox_push",
+			multiplayer_event_multiplayer_campaign_kingdom_join, "$g_talk_troop", ":kind", "$g_coop_center_party"),
+		(assign, "$players_kingdom", "$g_talk_troop_faction"),
+		(try_begin),
+			(eq, ":kind", coop_kingdom_join_vassal),
+			(assign, "$player_has_homage", 1),
+		(else_try),
+			(assign, "$player_has_homage", 0),
+			(store_current_day, ":cur_day"),
+			(store_add, "$mercenary_service_next_renew_day", ":cur_day", coop_kingdom_contract_days),
+		(try_end),
+	]),
+
+	# Client: replaces native's player_leave_faction when the king releases
+	# the player in his hall (fails outside a visit).
+	("cf_coop_kingdom_leave", [
+		(eq, "$g_coop_in_local_visit", 1),
+		(call_script, "script_coop_outbox_push",
+			multiplayer_event_multiplayer_campaign_kingdom_leave, "$g_talk_troop", "$g_coop_center_party", 0),
+		(try_begin),
+			(eq, "$player_has_homage", 1),
+			(faction_get_slot, ":king", "$players_kingdom", slot_faction_leader),
+			(gt, ":king", 0),
+			(call_script, "script_change_player_relation_with_troop", ":king", -20),
+		(try_end),
+		(assign, "$players_kingdom", 0),
+		(assign, "$player_has_homage", 0),
+	]),
+
+	# Client: in the map encounter menu, fails when the encountered party
+	# belongs to the kingdom the player serves.
+	("cf_coop_encounter_not_own_kingdom", [
+		(assign, ":own", 0),
+		(try_begin),
+			(gt, "$players_kingdom", 0),
+			(gt, "$g_encountered_party", 0),
+			(party_is_active, "$g_encountered_party"),
+			(store_faction_of_party, ":faction", "$g_encountered_party"),
+			(eq, ":faction", "$players_kingdom"),
+			(assign, ":own", 1),
+		(try_end),
+		(eq, ":own", 0),
+	]),
 ]
