@@ -9476,6 +9476,16 @@ scripts = [
           (is_between, ":value", 0, 2),
           #condition checks are done
           (player_set_slot, ":player_no", ":slot_no", ":value"),
+          # Coop battles: keep "all troops in party" on the player's troop,
+          # which survives startMission player-slot wipes.
+          (try_begin),
+            (eq, ":slot_no", slot_player_bot_type_1_wanted),
+            (this_or_next|eq, "$g_multiplayer_game_type", multiplayer_game_type_coop_battle),
+            (eq, "$g_multiplayer_game_type", multiplayer_game_type_coop_siege),
+            (store_add, ":cmd_troop", multiplayer_campaign_player_troops_begin, ":player_no"),
+            (store_sub, ":cmd_off", 1, ":value"),
+            (troop_set_slot, ":cmd_troop", slot_troop_coop_battle_cmd_off, ":cmd_off"),
+          (try_end),
         (try_end),
       (else_try),
         (eq, ":event_type", multiplayer_event_change_team_no),

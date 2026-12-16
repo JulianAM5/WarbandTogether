@@ -193,6 +193,7 @@ coop_battle_clear_ident_on_exit = (
         (troop_set_slot, ":ident_troop", slot_troop_coop_battle_ident, 0),
         (troop_set_slot, ":ident_troop", slot_troop_coop_battle_nodict, 0),
         (troop_set_slot, ":ident_troop", slot_troop_coop_battle_xp_base, 0),
+        (troop_set_slot, ":ident_troop", slot_troop_coop_battle_cmd_off, 0),
        ])
 
 coop_store_respawn_as_bot = (
@@ -1041,6 +1042,13 @@ coop_mission_templates = [
           (assign, "$g_multiplayer_ready_for_spawning_agent", 1),
           (store_mission_timer_a, "$coop_last_agent_event_time"),
           (agent_set_slot, ":agent_no", slot_agent_coop_spawn_party, "$coop_agent_party"), #store party of agent
+          (try_begin),
+            (agent_is_human, ":agent_no"),
+            (neg|agent_is_non_player, ":agent_no"),
+            # $coop_agent_party is the last spawned bot's party, not this player's.
+            (call_script, "script_coop_player_agent_spawn_party", ":agent_no"),
+            (agent_set_slot, ":agent_no", slot_agent_coop_spawn_party, reg0),
+          (try_end),
           (try_begin),
             (agent_is_human, ":agent_no"),
             (agent_is_non_player, ":agent_no"),
@@ -5211,6 +5219,13 @@ coop_mission_templates = [
           (assign, "$g_multiplayer_ready_for_spawning_agent", 1),
           (store_mission_timer_a, "$coop_last_agent_event_time"),
           (agent_set_slot, ":agent_no", slot_agent_coop_spawn_party, "$coop_agent_party"), #store party of agent
+          (try_begin),
+            (agent_is_human, ":agent_no"),
+            (neg|agent_is_non_player, ":agent_no"),
+            # $coop_agent_party is the last spawned bot's party, not this player's.
+            (call_script, "script_coop_player_agent_spawn_party", ":agent_no"),
+            (agent_set_slot, ":agent_no", slot_agent_coop_spawn_party, reg0),
+          (try_end),
           (try_begin),
             (agent_is_human, ":agent_no"),
             (agent_is_non_player, ":agent_no"),

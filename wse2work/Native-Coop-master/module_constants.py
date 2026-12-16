@@ -1962,6 +1962,13 @@ slot_troop_coop_battle_nodict = 158
 # @char_xp at the baseline so the pending credit stays the single
 # payer. Cleared on player exit with the mirror.
 slot_troop_coop_battle_xp_base = 159
+# Battle-server "command my whole party" opt-out, mirrored on the player's
+# campaign troop like the identify mirror above: 1 = the player turned
+# "all troops in party" off in the commander-select screen this connection,
+# 0 = on (the default). slot_player_bot_type_1_wanted is a player slot, so
+# every startMission wipe zeroed it and the player silently lost command of
+# their troops. Cleared on player exit with the mirror.
+slot_troop_coop_battle_cmd_off = 169
 
 # trp_temp_troop slots for client-side character data (server-pushed)
 slot_coop_char_xp    = 30
