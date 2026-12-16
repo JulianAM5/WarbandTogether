@@ -2082,6 +2082,26 @@ slot_troop_coop_offer_amount       = 167
 slot_troop_coop_offer_target_center = 168
 # A bandit lair a player has come within sight of (revealed to everyone).
 slot_party_coop_lair_shown = 606   # party slots are one namespace; 605 = slot_center_coop_night_bandit_hold
+# Safe passage a player bought from a bandit or deserter band in a map
+# talk: the player's player_no + 1 and the hour it runs out. While it
+# runs, the band's encounters with that player bounce like a quest
+# caravan's. One buyer per band: a second buyer takes the slot over.
+slot_party_coop_toll_player = 607   # party slots are one namespace; 606 = slot_party_coop_lair_shown
+slot_party_coop_toll_until  = 608
+coop_toll_hours = 72        # native bandit_barter_3a: party_ignore_player for 72 hours
+coop_map_talk_range = 3     # map distance within which a toll is taken (coop_quest_ransom_range)
+# $g_coop_map_talk_state: the step of a map talk (mnu_coop_map_talk).
+coop_map_talk_bandits        = 1   # bandits or deserters greet: a toll or a fight
+coop_map_talk_toll_asked     = 2
+coop_map_talk_toll_paid      = 3
+coop_map_talk_toll_short     = 4
+coop_map_talk_raiders        = 5   # looters and sea raiders: no bargain
+coop_map_talk_manhunters     = 6
+coop_map_talk_manhunters_yes = 7
+coop_map_talk_manhunters_no  = 8
+coop_map_talk_farmers        = 9
+coop_map_talk_caravan        = 10
+coop_map_talk_other          = 11
 # One past the last quest id coop keeps records for (destroy_bandit_lair = 59).
 coop_quests_end = "qst_blank_quest_2"
 # A caravan or herd escorting a player's quest carries that player's

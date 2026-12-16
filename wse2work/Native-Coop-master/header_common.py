@@ -416,6 +416,13 @@ multiplayer_event_multiplayer_campaign_kingdom_join  = 46
 multiplayer_event_multiplayer_campaign_kingdom_leave = 47
 multiplayer_event_multiplayer_campaign_kingdom_renew = 48
 
+# Talking to a party met on the map. Bandits and deserters let a player
+# buy safe passage: a = the band's party, b = the toll the player agreed
+# to. The server recomputes native's toll from its own copy of the
+# player's gold and goods, charges it if it is no more than b, and keeps
+# the band from engaging that player for a few days.
+multiplayer_event_multiplayer_campaign_map_talk_toll = 49
+
 #multiplayer message types
 multiplayer_message_type_auto_team_balance_done      = 2
 multiplayer_message_type_auto_team_balance_next      = 3

@@ -701,8 +701,8 @@
       "id": "map_conversations",
       "milestone": "adventurer",
       "name": "Talking to parties on the map",
-      "note": "You can't talk to parties you meet on the map: no bargaining with bandits, no demanding surrender, no chatting with lords, caravans or farmers.",
-      "status": "Planned"
+      "note": "Talk from the map encounter menu: bandits and deserters ask a toll and leave you alone for three days once paid; manhunters, farmers and caravans can be chatted with. Lords on the map, demanding surrender and robbing caravans or farmers are not in yet.",
+      "status": "Works"
     },
     {
       "group": "Travel & world map",

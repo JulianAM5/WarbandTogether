@@ -10297,6 +10297,7 @@ coop_scripts = [
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_request_loot),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_join),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_leave),
+		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_map_talk_toll),
 		(eq, ":event_type", multiplayer_event_multiplayer_campaign_debug_teleport),
 	]),
 
@@ -17913,6 +17914,11 @@ coop_scripts = [
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_kingdom_renew),  # 48
             (store_script_param, ":renew", 3),
             (call_script, "script_coop_ev_cli_kingdom_renew", ":player_no", ":renew"),
+        (else_try),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_map_talk_toll),  # 49
+            (store_script_param, ":band", 3),
+            (store_script_param, ":agreed", 4),
+            (call_script, "script_coop_ev_cli_map_talk_toll", ":player_no", ":band", ":agreed"),
 		(try_end),
     ]),
 
@@ -20926,5 +20932,253 @@ coop_scripts = [
 			(assign, ":own", 1),
 		(try_end),
 		(eq, ":own", 0),
+	]),
+
+  # ==================================================================
+  # TALKING TO PARTIES ON THE MAP
+  # The engine's map conversation screen cannot run on a multiplayer
+  # campaign client (startMapConversation is an SP-only mission path and
+  # crashes; see the party-window Talk redirect in src/asi/coop.c), so a
+  # map talk is a game menu, mnu_coop_map_talk: the party's line is the
+  # menu text and the player's answers are its options, following
+  # native's encounter dialogs. Lords are not offered: their talk needs
+  # native's dialog tree.
+  # $g_coop_map_talk_state is the menu's dialog state (coop_map_talk_*).
+  # ==================================================================
+
+	# Client and server: succeeds for a band that asks a toll for free
+	# passage (native's bandit_barter and deserter_barter).
+	("cf_coop_party_takes_toll", [
+		(store_script_param, ":party", 1),
+		(party_get_template_id, ":tpl", ":party"),
+		(this_or_next|eq, ":tpl", "pt_mountain_bandits"),
+		(this_or_next|eq, ":tpl", "pt_forest_bandits"),
+		(this_or_next|eq, ":tpl", "pt_taiga_bandits"),
+		(this_or_next|eq, ":tpl", "pt_steppe_bandits"),
+		(this_or_next|eq, ":tpl", "pt_desert_bandits"),
+		(eq, ":tpl", "pt_deserters"),
+	]),
+
+	# Client and server: reg0 = the toll a band asks of this character.
+	# Native's bandit_barter: a tenth of the purse and the trade goods
+	# carried, at least 10 denars.
+	("coop_bandit_toll", [
+		(store_script_param, ":troop", 1),
+		(store_troop_gold, ":total", ":troop"),
+		(troop_get_inventory_capacity, ":inv_size", ":troop"),
+		(try_for_range, ":i_slot", 0, ":inv_size"),
+			(troop_get_inventory_slot, ":item", ":troop", ":i_slot"),
+			(is_between, ":item", trade_goods_begin, trade_goods_end),
+			(store_item_value, ":value", ":item"),
+			(val_add, ":total", ":value"),
+		(try_end),
+		(store_div, reg0, ":total", 10),
+		(val_max, reg0, 10),
+	]),
+
+	# Client, the encounter menu's "Talk" condition: the encountered party
+	# is on the map and led by someone to talk to (not a bandit lair, not
+	# a lord, not another player). s1 = how the option names them.
+	("cf_coop_map_talk_offered", [
+		(gt, "$g_encountered_party", 0),
+		(party_is_active, "$g_encountered_party"),
+		(call_script, "script_cf_coop_encounter_not_lair"),
+		(party_get_num_companion_stacks, ":stacks", "$g_encountered_party"),
+		(gt, ":stacks", 0),
+		(party_stack_get_troop_id, ":leader", "$g_encountered_party", 0),
+		(ge, ":leader", 0),
+		(neg|is_between, ":leader", kings_begin, lords_end),
+		(neg|is_between, ":leader", multiplayer_campaign_player_troops_begin, multiplayer_campaign_player_troops_end),
+		(str_store_party_name, s1, "$g_encountered_party"),
+	]),
+
+	# Client, the encounter menu's "Talk": picks the opening state from
+	# the encountered party and opens mnu_coop_map_talk.
+	("coop_map_talk_start", [
+		(party_get_template_id, ":tpl", "$g_encountered_party"),
+		(store_faction_of_party, "$g_encountered_party_faction", "$g_encountered_party"),
+		(store_relation, "$g_encountered_party_relation", "$g_encountered_party_faction", "fac_player_faction"),
+		(assign, "$g_encountered_party_template", ":tpl"),
+		(try_begin),
+			(call_script, "script_cf_coop_party_takes_toll", "$g_encountered_party"),
+			(assign, ":state", coop_map_talk_bandits),
+			(play_sound, "snd_encounter_bandits"),
+		(else_try),
+			(eq, ":tpl", "pt_sea_raiders"),
+			(assign, ":state", coop_map_talk_raiders),
+			(play_sound, "snd_encounter_sea_raiders"),
+		(else_try),
+			(eq, ":tpl", "pt_looters"),
+			(assign, ":state", coop_map_talk_raiders),
+			(play_sound, "snd_encounter_looters"),
+		(else_try),
+			(eq, ":tpl", "pt_manhunters"),
+			(assign, ":state", coop_map_talk_manhunters),
+		(else_try),
+			(eq, ":tpl", "pt_village_farmers"),
+			(assign, ":state", coop_map_talk_farmers),
+			(play_sound, "snd_encounter_farmers"),
+		(else_try),
+			(this_or_next|eq, ":tpl", "pt_kingdom_caravan_party"),
+			(eq, ":tpl", "pt_merchant_caravan"),
+			(assign, ":state", coop_map_talk_caravan),
+		(else_try),
+			(assign, ":state", coop_map_talk_other),
+		(try_end),
+		(assign, "$g_coop_map_talk_state", ":state"),
+		(store_random_in_range, "$g_coop_map_talk_line", 0, 4),
+		(jump_to_menu, "mnu_coop_map_talk"),
+	]),
+
+	# Client, mnu_coop_map_talk's text: s11 = the party's line for the
+	# current state, s12 = its name.
+	("coop_map_talk_text", [
+		(str_store_party_name, s12, "$g_encountered_party"),
+		(assign, ":state", "$g_coop_map_talk_state"),
+		(try_begin),
+			(eq, ":state", coop_map_talk_bandits),
+			(try_begin),
+				(eq, "$g_encountered_party_template", "pt_deserters"),
+				(str_store_string, s11, "@We are the free brothers. We will fight only for ourselves from now on. Now give us your gold or taste our steel."),
+			(else_try),
+				(eq, "$g_coop_map_talk_line", 0),
+				(str_store_string, s11, "@I can smell a fat purse a mile away. Methinks yours could do with some lightening, eh?"),
+			(else_try),
+				(eq, "$g_coop_map_talk_line", 1),
+				(str_store_string, s11, "@Why, it be another traveller, chance met upon the road! I should warn you, country here's a mite dangerous for a good {fellow/woman} like you. But for a small donation my boys and I'll make sure you get rightways to your destination, eh?"),
+			(else_try),
+				(eq, "$g_coop_map_talk_line", 2),
+				(str_store_string, s11, "@Well well, look at this! You'd best start coughing up some silver, friend, or me and my boys'll have to break you."),
+			(else_try),
+				(str_store_string, s11, "@There's a toll for passin' through this land, payable to us, so if you don't mind we'll just be collectin' our due from your purse..."),
+			(try_end),
+		(else_try),
+			(eq, ":state", coop_map_talk_toll_asked),
+			(assign, reg5, "$bandit_tribute"),
+			(str_store_string, s11, "@Silver without blood, that's our favourite kind! Hmm, having a look at you, I reckon you could easily come up with {reg5} denars. Pay it, and we'll let you be on your way."),
+		(else_try),
+			(eq, ":state", coop_map_talk_toll_paid),
+			(str_store_string, s11, "@Heh, that wasn't so hard, was it? All right, we'll let you go now. Be off."),
+		(else_try),
+			(eq, ":state", coop_map_talk_toll_short),
+			(str_store_string, s11, "@That's too bad. I guess we'll just have to sell you into slavery. Take {him/her}, lads!"),
+		(else_try),
+			(eq, ":state", coop_map_talk_raiders),
+			(try_begin),
+				(eq, "$g_encountered_party_template", "pt_sea_raiders"),
+				(str_store_string, s11, "@I will drink from your skull!"),
+			(else_try),
+				(eq, "$g_coop_map_talk_line", 0),
+				(str_store_string, s11, "@It's your money or your life, {mate/girlie}. No sudden moves or we'll run you through."),
+			(else_try),
+				(eq, "$g_coop_map_talk_line", 1),
+				(str_store_string, s11, "@Lucky for you, you caught me in a good mood. Give us all your coin and I might just let you live."),
+			(else_try),
+				(str_store_string, s11, "@This a robbery, eh? I givin' you one chance to hand over everythin' you got, or me and my mates'll kill you. Understand?"),
+			(try_end),
+		(else_try),
+			(eq, ":state", coop_map_talk_manhunters),
+			(str_store_string, s11, "@Hey, you there! You seen any outlaws around here?"),
+		(else_try),
+			(eq, ":state", coop_map_talk_manhunters_yes),
+			(str_store_string, s11, "@I knew it! Come on, lads, lets go get these bastards! Thanks a lot, friend."),
+		(else_try),
+			(eq, ":state", coop_map_talk_manhunters_no),
+			(str_store_string, s11, "@Bah. They're holed up in this country like rats, but we'll smoke them out yet. Sooner or later."),
+		(else_try),
+			(eq, ":state", coop_map_talk_farmers),
+			(str_store_string, s11, "@My {lord/lady}, we're only poor farmers taking our goods to market. Please let us pass."),
+		(else_try),
+			(eq, ":state", coop_map_talk_caravan),
+			(try_begin),
+				(ge, "$g_encountered_party_relation", 0),
+				(str_store_string, s11, "@Hail, friend."),
+			(else_try),
+				(eq, "$g_encountered_party_faction", "fac_merchants"),
+				(str_store_string, s11, "@What do you want? We are but simple merchants, we've no quarrel with you, so leave us alone."),
+			(else_try),
+				(faction_get_slot, ":faction_leader", "$g_encountered_party_faction", slot_faction_leader),
+				(gt, ":faction_leader", 0),
+				(str_store_troop_name, s9, ":faction_leader"),
+				(str_store_string, s11, "@Be warned, knave! This caravan is under the protection of {s9}. Step out of our way or you will face his fury!"),
+			(else_try),
+				(str_store_string, s11, "@Yes? What do you want?"),
+			(try_end),
+		(else_try),
+			(str_store_string, s11, "@What do you want?"),
+		(try_end),
+	]),
+
+	# Client, mnu_coop_map_talk: back to the encounter menu (to fight or
+	# leave), or close the encounter as native's $g_leave_encounter does.
+	("coop_map_talk_back", [
+		(jump_to_menu, "mnu_multiplayer_campaign_encounter"),
+	]),
+	("coop_map_talk_part", [
+		(multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events, multiplayer_event_multiplayer_campaign_leave_encounter),
+		(assign, "$g_coop_encounter_done", 1),
+		(change_screen_return),
+	]),
+
+	# ch49 ev 49: a toll paid in a map talk. The band must take tolls and
+	# stand next to the player; the toll is native's, recomputed from the
+	# server's copy of the player's gold and goods, and is charged only if
+	# it is no more than the player agreed to. The band then lets the
+	# player be for coop_toll_hours (game_event_party_encounter).
+	("coop_ev_cli_map_talk_toll", [
+		(store_script_param, ":player_no", 1),
+		(store_script_param, ":band", 2),
+		(store_script_param, ":agreed", 3),
+		(str_store_player_username, s0, ":player_no"),
+		(assign, ":paid", 0),
+		(try_begin),
+			(str_store_string, s2, "@character not loaded"),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(str_store_string, s2, "@no such band"),
+			(gt, ":band", 0),
+			(party_is_active, ":band"),
+			(call_script, "script_cf_coop_party_takes_toll", ":band"),
+			(str_store_string, s2, "@band not in reach"),
+			(player_get_party_id, ":party", ":player_no"),
+			(gt, ":party", 0),
+			(party_is_active, ":party"),
+			(store_distance_to_party_from_party, ":dist", ":party", ":band"),
+			(lt, ":dist", coop_map_talk_range),
+			(player_get_troop_id, ":ptrp", ":player_no"),
+			(call_script, "script_coop_bandit_toll", ":ptrp"),
+			(assign, ":toll", reg0),
+			(str_store_string, s2, "@toll above what was agreed"),
+			(le, ":toll", ":agreed"),
+			(str_store_string, s2, "@not enough gold"),
+			(store_troop_gold, ":gold", ":ptrp"),
+			(ge, ":gold", ":toll"),
+			(troop_remove_gold, ":ptrp", ":toll"),
+			(store_add, ":payer", ":player_no", 1),
+			(party_set_slot, ":band", slot_party_coop_toll_player, ":payer"),
+			(store_current_hours, ":until"),
+			(val_add, ":until", coop_toll_hours),
+			(party_set_slot, ":band", slot_party_coop_toll_until, ":until"),
+			(assign, ":paid", ":toll"),
+		(try_end),
+		(try_begin),
+			(gt, ":paid", 0),
+			(call_script, "script_coop_save_character", ":player_no"),
+			(call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+			(assign, reg1, ":paid"),
+			(display_message, "@[MAPTALK] {s0} paid a toll of {reg1} denars"),
+		(else_try),
+			(display_message, "@[MAPTALK] {s0}: toll REJECTED ({s2})"),
+		(try_end),
+	]),
+
+	# Server, game_event_party_encounter: succeeds while the band holds a
+	# toll this player paid that has not run out.
+	("cf_coop_toll_protects", [
+		(store_script_param, ":band", 1),
+		(store_script_param, ":player_no", 2),
+		(store_add, ":payer", ":player_no", 1),
+		(party_slot_eq, ":band", slot_party_coop_toll_player, ":payer"),
+		(store_current_hours, ":now"),
+		(party_slot_ge, ":band", slot_party_coop_toll_until, ":now"),
 	]),
 ]
