@@ -209,6 +209,12 @@ Native rolls loot after a won battle (`mnu_total_victory` ->
   (`coop_ev_cli_trade_change` inverse) and `trade_done` ends with the full
   inventory push; a trade close suppresses the client's local inventory
   diff (trade-close poller block runs before the inventory-close block).
+  The poller only runs on the campaign map, so a merchant screen closed
+  back into a center menu is sent by `coop_trade_flush_closed` (menu
+  init of `coop_town_trade` / `coop_center_encounter`, and before each
+  `request_trade`), gated on `$g_coop_trade_window_up` from
+  `wse_window_opened`; otherwise picking a second merchant in the same
+  visit dropped the first trade (not yet runtime-validated).
   Inside a visit scene (`$g_coop_in_local_visit`) the inventory key is
   blocked (`coop_visit_inventory_block`,
   `module_coop_mission_templates.py:44`, `cfef13a`) and only the scene's
