@@ -200,6 +200,18 @@ Native rolls loot after a won battle (`mnu_total_victory` ->
   inventory. What is left behind is lost, as in native; a disconnect with
   the screen open loses the untaken loot, never duplicates it (the dict
   pool is cleared when it is served).
+- **One session at a time.** The loot screen shows `trp_temp_troop`, so
+  its inventory must not change while the screen is armed or up. Two
+  `loot_available` offers in a row (hydrate + dedicated stash) used to
+  send two `request_loot`; the second answer's ev 68 clear wiped the
+  troop under the open screen (crash on its Return button) and reset the
+  server's open session. Now the client sends one request per session
+  (`$g_coop_loot_requested`, cleared by the loot close or an ev 67 of 0),
+  ev 68/69 are dropped while `$g_coop_loot_screen_pending` or
+  `$g_coop_trade_is_loot` is set, and the server answers a request with
+  an empty pool with ev 67 0 only, leaving an open session alone. A loot
+  menu jump pushed out by another menu (`$g_coop_loot_displaced`) is
+  offered again by the map poller (not yet runtime-validated).
 
 ## Loadout changes on the trade and loot screens (not yet runtime-validated)
 
