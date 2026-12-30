@@ -1,0 +1,28 @@
+Compiling warband_coop...
+coop.c
+src\asi\coop.c(685): warning C4996: 'fopen': This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+src\asi\coop.c(701): warning C4996: '_snprintf': This function or variable may be unsafe. Consider using _snprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+hook.c
+modglobals.c
+warband_addrs_wse2.c
+steam_flat.c
+steam_tunnel.c
+src\asi\steam_tunnel.c(114): warning C4996: '_snprintf': This function or variable may be unsafe. Consider using _snprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+src\asi\steam_tunnel.c(123): warning C4996: '_snprintf': This function or variable may be unsafe. Consider using _snprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+src\asi\steam_tunnel.c(139): warning C4996: '_snprintf': This function or variable may be unsafe. Consider using _snprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+src\asi\steam_tunnel.c(146): warning C4996: '_snprintf': This function or variable may be unsafe. Consider using _snprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+src\asi\steam_tunnel.c(548): warning C4996: '_snprintf': This function or variable may be unsafe. Consider using _snprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+src\asi\steam_tunnel.c(1423): warning C4996: '_snprintf': This function or variable may be unsafe. Consider using _snprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+asi_rglstring.c
+asi_publish.c
+local_result.c
+local_mission.c
+browser_row.c
+autojoin.c
+asi_patch.c
+asi_config.c
+asi_gvars.c
+Generando código...
+Linking warband_coop.asi...
+=== Build successful: warband_coop.asi ===
+WARN: game not found at C:\Users\Julian\Desktop\WarbandTogether\bin\local-0e946a8-coop -- deploy skipped

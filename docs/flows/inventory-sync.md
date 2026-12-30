@@ -160,7 +160,12 @@ sequenceDiagram
 None — all audit rows resolved module-side (native screen internals were
 already covered by `docs/archive/RE_NATIVE_SCREENS.md`; no new engine RE required).
 
-## Post-battle loot (not yet runtime-validated)
+## Post-battle loot
+
+On 2026-12-30 the player confirmed three consecutive successful battles.
+The campaign log recorded three Return messages (02:02:44, 02:05:20 and
+02:10:59). The last client trace reached stage 6. Stage 7 and equipment
+layout persistence after reconnecting remain unverified.
 
 Native rolls loot after a won battle (`mnu_total_victory` ->
 `script_party_calculate_loot`) and opens `change_screen_loot`. Coop
@@ -188,9 +193,16 @@ Native rolls loot after a won battle (`mnu_total_victory` ->
   `slot_player_coop_loot_item/imod_begin` + loot slot (bag slots 10-95),
   sends ch125 ev 68 `loot_slot` per item and ev 69 `loot_sync_done`; the
   client fills `trp_temp_troop` and opens `change_screen_loot` as a trade
-  session (`$g_coop_trade_screen_open` + `$g_coop_trade_is_loot`), so the
-  trade guards apply unchanged.
-- **Close.** The trade-close poller block diffs `trp_temp_troop` with
+  session. Loot uses the inventory snapshot received on the campaign map.
+  The inventory window hook skips its normal refresh request. Equipment,
+  bag and amount pushes are ignored while loot is open or returning.
+  On Return, the menu calls `coop_loot_finish` before switching directly
+  to the map. It changes `$g_coop_trade_screen_open` from 1 to 2 before
+  sending, so reinitialization and the fallback button cannot submit twice.
+  If the menu remains visible, its only option calls the same guarded
+  finish and jumps to Native's `mnu_auto_return_to_map`.
+- **Close.** The menu (or the map poller if the window closed directly
+  to the map) diffs `trp_temp_troop` with
   `coop_trade_client_diff` (emit `coop_emit_send_loot` -> ch49 ev 43
   `loot_change`, trade_change layout) then sends ev 44 `loot_done`. The
   server applies each change through `coop_inv_exchange_apply` (shared
@@ -213,6 +225,25 @@ Native rolls loot after a won battle (`mnu_total_victory` ->
   menu jump pushed out by another menu (`$g_coop_loot_displaced`) is
   offered again by the map poller (not yet runtime-validated).
 
+### Diagnosing a freeze on Return
+
+Repeat two dedicated victories without restarting the servers. Take items
+into the bag on both, then repeat without moving anything. Check the bag
+after reconnecting. The campaign log should contain one `[LOOT] Return
+received` per close. The client overwrites a small WSE dictionary named
+`coop_loot_trace` in INI format. WSE may replace underscores with spaces.
+Read its last stage before opening another loot screen.
+
+| Stage | Last action |
+|---|---|
+| 1 | Loot arrived and the menu was requested |
+| 2 | The inventory window hook ran |
+| 3 | The loot menu claimed the session for closing |
+| 4 | The client started sending changes |
+| 5 | The client sent loot_done |
+| 6 | The client received the inventory sync completion |
+| 7 | The map poller finished reconciling the layout |
+
 ## Loadout changes on the trade and loot screens (not yet runtime-validated)
 
 The merchant and loot screens show the player's own inventory, and the
@@ -227,8 +258,11 @@ and so it was the one the battle server spawned with.
 
 Now `coop_trade_client_diff_and_send` first stashes the player's slots
 0-105 (`coop_inv_relayout_stash`, trp_temp_troop slots 400-611) and arms
-`$g_coop_inv_relayout_pending`. The ev 26 arm of the server's post-close
-push (trade_done / loot_done) runs `coop_inv_client_relayout`: it matches
+`$g_coop_inv_relayout_pending`. For merchants, ev 26 runs the layout
+check directly. For loot, ev 26 moves the pending state from 2 to 3 and
+the next idle map tick runs the check outside the network callback.
+`coop_inv_client_relayout` skips matching when the slots already agree.
+Otherwise `coop_inv_restore_layout` matches
 the server's items (the snapshot the push just mirrored) to the stashed
 layout (same slot + modifier, then any slot + modifier, then any slot),
 puts leftovers in their own or the first free bag slot, writes the result

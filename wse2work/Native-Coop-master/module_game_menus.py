@@ -15297,12 +15297,8 @@ game_menus = [
     ]
   ),
 
-  # Post-battle loot (coop_client_recv_loot). The loot screen is opened
-  # from this menu's init, like native's mnu_total_victory: a screen
-  # change from a network receive handler on the bare map is not taken.
-  # The loot closes through the trade session ($g_coop_trade_screen_open
-  # with $g_coop_trade_is_loot), which the map poller diffs and sends as
-  # loot_change + loot_done; leaving without looking sends an empty diff.
+  # Return from the native inventory reinitializes this menu. Finish
+  # the session here, even if the engine never resumes map triggers.
   ("coop_loot", mnf_scale_picture,
     "Your men gather the spoils of the battle.",
     "none",
@@ -15316,24 +15312,18 @@ game_menus = [
             (change_screen_loot, "trp_temp_troop"),
         (else_try),
             (eq, "$g_coop_trade_is_loot", 1),
-            # Back from the loot screen: the map poller sends the diff.
-            (change_screen_return),
+            (call_script, "script_coop_loot_finish"),
+            (change_screen_map),
         (try_end),
     ],
     [
-      ("coop_loot_take", [],
-       "Look over the spoils.",
-       [
-           (assign, "$g_coop_trade_is_loot", 1),
-           (assign, "$g_coop_trade_screen_open", 1),
-           (change_screen_loot, "trp_temp_troop"),
-       ]),
+      # A stale menu must never reopen a consumed loot pool. Use the
+      # native map trampoline if the direct switch left this menu up.
       ("coop_loot_leave", [],
-       "Leave.",
+       "Return to the map.",
        [
-           (assign, "$g_coop_trade_is_loot", 1),
-           (assign, "$g_coop_trade_screen_open", 1),
-           (change_screen_return),
+           (call_script, "script_coop_loot_finish"),
+           (jump_to_menu, "mnu_auto_return_to_map"),
        ]),
     ]
   ),

@@ -190,6 +190,7 @@ coop_battle_clear_ident_on_exit = (
        [
         (store_trigger_param_1, ":player_no"),
         (store_add, ":ident_troop", multiplayer_campaign_player_troops_begin, ":player_no"),
+        (call_script, "script_coop_battle_player_left", ":player_no"),
         (troop_set_slot, ":ident_troop", slot_troop_coop_battle_ident, 0),
         (troop_set_slot, ":ident_troop", slot_troop_coop_battle_nodict, 0),
         (troop_set_slot, ":ident_troop", slot_troop_coop_battle_xp_base, 0),

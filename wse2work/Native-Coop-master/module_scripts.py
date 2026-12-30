@@ -51361,7 +51361,22 @@ scripts = [
             (set_trigger_result, -1),
         (else_try),
             (eq, ":window_no", window_inventory),
-            # A map trade/loot session's window is up: from here on a
+            (eq, "$g_coop_trade_is_loot", 1),
+            # Loot opens only after the initial inventory baseline landed.
+            # A second inventory request here can rewrite the open window
+            # or arrive after Return and consume the pending layout.
+            (assign, "$g_coop_trade_window_up", 1),
+            (call_script, "script_coop_loot_checkpoint", 2),
+            (set_trigger_result, -1),
+        (else_try),
+            (eq, ":window_no", window_inventory),
+            # A new manual inventory edit takes priority over the layout
+            # of a previously closed loot screen.
+            (try_begin),
+                (ge, "$g_coop_inv_relayout_pending", 2),
+                (assign, "$g_coop_inv_relayout_pending", 0),
+            (try_end),
+            # A map trade session's window is up: from here on a
             # return to the center menu means it closed
             # (coop_trade_flush_closed).
             (try_begin),

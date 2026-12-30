@@ -1,0 +1,176 @@
+Initializing...
+variables.txt not found. Creating new variables.txt file
+Compiling all global variables...
+variables.txt not found. Creating new variables.txt file
+variable_uses.txt not found. Creating new variable_uses.txt file
+Exporting strings...
+Exporting skills...
+Exporting tracks...
+Exporting animations...
+Exporting meshes...
+Exporting sounds...
+Exporting skins...
+Exporting map icons...
+Creating new tag_uses.txt file...
+Creating new quick_strings.txt file...
+Exporting faction data...
+Exporting item data...
+Exporting scene data...
+Exporting troops data
+Exporting particle data...
+Exporting scene props...
+Exporting tableau materials data...
+Exporting presentations...
+WARNING: Local variable never used: cur_time, at: 0
+WARNING: Local variable never used: value, at: 0
+WARNING: Local variable never used: cur_time, at: 0
+WARNING: Local variable never used: value, at: 0
+WARNING: Local variable never used: cur_time, at: 0
+WARNING: Local variable never used: value, at: 0
+WARNING: Local variable never used: cur_time, at: 0
+Exporting party_template data...
+Exporting parties
+Exporting quest data...
+Exporting info_page data...
+Exporting scripts...
+WARNING: store_script_param_1 is used more than once:game_event_party_encounter
+WARNING: store_script_param_2 is used more than once:game_event_party_encounter
+WARNING: Local variable never used: window_param_1, at: wse_window_opened
+WARNING: Local variable never used: window_param_2, at: wse_window_opened
+WARNING: Local variable never used: killer_agent_party, at: coop_server_on_agent_killed_or_wounded_common
+WARNING: Usage of unassigned global variable: $coop_encountered_party
+WARNING: Usage of unassigned global variable: $coop_encountered_party
+WARNING: Usage of unassigned global variable: $coop_encountered_party
+WARNING: Usage of unassigned global variable: $coop_encountered_party
+WARNING: store_script_param_2 is used more than once:coop_char_client_receive
+WARNING: store_script_param_2 is used more than once:coop_client_recv_inventory
+WARNING: store_script_param_2 is used more than once:coop_client_recv_recruit
+WARNING: Local variable never used: event_type, at: coop_client_start_siege_local
+WARNING: Script can fail at operation #3. Use cf_ at the beginning of its name: coop_char_siege_center_set
+WARNING: Script can fail at operation #2. Use cf_ at the beginning of its name: coop_char_siege_center_get
+WARNING: Script can fail at operation #3. Use cf_ at the beginning of its name: coop_char_local_enemy_set
+WARNING: Script can fail at operation #2. Use cf_ at the beginning of its name: coop_char_local_enemy_get
+WARNING: Script can fail at operation #3. Use cf_ at the beginning of its name: coop_battle_player_hydrate
+WARNING: Script can fail at operation #2. Use cf_ at the beginning of its name: coop_send_own_party_position
+WARNING: Script can fail at operation #3. Use cf_ at the beginning of its name: coop_player_hydrate
+WARNING: Script can fail at operation #1. Use cf_ at the beginning of its name: coop_trade_visit_open
+WARNING: Script can fail at operation #2. Use cf_ at the beginning of its name: coop_relation_push_all
+WARNING: Script can fail at operation #2. Use cf_ at the beginning of its name: coop_relation_report
+WARNING: Script can fail at operation #6. Use cf_ at the beginning of its name: coop_relation_report
+WARNING: Script can fail at operation #1. Use cf_ at the beginning of its name: coop_npc_met_report
+WARNING: Script can fail at operation #3. Use cf_ at the beginning of its name: coop_quest_hydrate
+WARNING: Script can fail at operation #4. Use cf_ at the beginning of its name: coop_quest_transition
+WARNING: Script can fail at operation #2. Use cf_ at the beginning of its name: coop_quest_tick
+WARNING: Script can fail at operation #3. Use cf_ at the beginning of its name: coop_quest_tick
+WARNING: Script can fail at operation #5. Use cf_ at the beginning of its name: coop_quest_tick
+WARNING: Script can fail at operation #1. Use cf_ at the beginning of its name: coop_player_hour_tick
+WARNING: Script can fail at operation #5. Use cf_ at the beginning of its name: coop_player_hour_tick
+WARNING: Script can fail at operation #0. Use cf_ at the beginning of its name: coop_center_enter
+WARNING: store_script_param_2 is used more than once:multiplayer_campaign_server_events
+WARNING: Script can fail at operation #39. Use cf_ at the beginning of its name: coop_victory_consequences_dedicated
+WARNING: Local variable never used: player_no, at: coop_victory_consequences_dedicated
+WARNING: Script can fail at operation #2. Use cf_ at the beginning of its name: coop_visit_push_merchant_stock
+Exporting mission_template data...
+WARNING: Local variable never used: killer_agent_no, at: 0
+WARNING: Local variable never used: killer_agent_no, at: 0
+WARNING: Local variable never used: troop_id, at: 0
+WARNING: Usage of unassigned global variable: $fplayer_agent_no
+WARNING: Usage of unassigned global variable: $fplayer_agent_no
+Exporting game menus data...
+WARNING: Usage of unassigned global variable: $g_presentation_marshall_selection_max_renown_3
+WARNING: Usage of unassigned global variable: $g_presentation_marshall_selection_max_renown_3_troop
+WARNING: Usage of unassigned global variable: $g_presentation_marshall_selection_max_renown_3
+WARNING: Usage of unassigned global variable: $g_presentation_marshall_selection_max_renown_3_troop
+exporting simple triggers...
+WARNING: Usage of unassigned global variable: $g_coop_pending_win_loss
+WARNING: Usage of unassigned global variable: $g_coop_pending_xp
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_count
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_0
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_0
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_1
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_1
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_2
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_2
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_3
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_3
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_4
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_4
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_5
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_5
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_6
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_6
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_7
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_7
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_8
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_8
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_tid_9
+WARNING: Usage of unassigned global variable: $g_coop_pending_cas_killed_9
+exporting triggers...
+exporting dialogs...
+Checking global variable usages...
+WARNING: Global variable never used: g_coop_asi_local_mission
+WARNING: Global variable never used: g_coop_result_cas_0
+WARNING: Global variable never used: g_coop_result_cas_1
+WARNING: Global variable never used: g_coop_result_cas_2
+WARNING: Global variable never used: g_coop_result_cas_3
+WARNING: Global variable never used: g_coop_result_cas_4
+WARNING: Global variable never used: g_coop_result_cas_5
+WARNING: Global variable never used: g_coop_result_cas_6
+WARNING: Global variable never used: g_coop_result_cas_7
+WARNING: Global variable never used: g_coop_result_cas_8
+WARNING: Global variable never used: g_coop_result_cas_9
+WARNING: Global variable never used: g_coop_result_win_loss
+WARNING: Global variable never used: g_coop_result_xp
+WARNING: Global variable never used: g_coop_result_cas_count
+WARNING: Global variable never used: g_coop_result_ready
+WARNING: Global variable never used: tutorial_1_finished
+WARNING: Global variable never used: tutorial_2_finished
+WARNING: Global variable never used: tutorial_3_finished
+WARNING: Global variable never used: tutorial_4_finished
+WARNING: Global variable never used: tutorial_5_finished
+WARNING: Global variable never used: coop_inventory_box
+WARNING: Global variable never used: spear_in_position
+WARNING: Global variable never used: gk_order_hold_over_there
+WARNING: Global variable never used: autorotate_at_player
+WARNING: Global variable never used: fclock
+WARNING: Global variable never used: killcount
+WARNING: Global variable never used: g_coop_inv_gate_passed
+WARNING: Global variable never used: g_election_date
+WARNING: Global variable never used: g_coop_return_to_campaign
+WARNING: Global variable never used: g_presentation_lines_to_display_begin
+WARNING: Global variable never used: g_presentation_lines_to_display_end
+WARNING: Global variable never used: $coop_encountered_party
+WARNING: Global variable never used: $coop_encountered_party
+WARNING: Global variable never used: $coop_encountered_party
+WARNING: Global variable never used: $coop_encountered_party
+WARNING: Global variable never used: $fplayer_agent_no
+WARNING: Global variable never used: $fplayer_agent_no
+WARNING: Global variable never used: $g_presentation_marshall_selection_max_renown_3
+WARNING: Global variable never used: $g_presentation_marshall_selection_max_renown_3_troop
+WARNING: Global variable never used: $g_presentation_marshall_selection_max_renown_3
+WARNING: Global variable never used: $g_presentation_marshall_selection_max_renown_3_troop
+WARNING: Global variable never used: $g_coop_pending_win_loss
+WARNING: Global variable never used: $g_coop_pending_xp
+WARNING: Global variable never used: $g_coop_pending_cas_count
+WARNING: Global variable never used: $g_coop_pending_cas_tid_0
+WARNING: Global variable never used: $g_coop_pending_cas_killed_0
+WARNING: Global variable never used: $g_coop_pending_cas_tid_1
+WARNING: Global variable never used: $g_coop_pending_cas_killed_1
+WARNING: Global variable never used: $g_coop_pending_cas_tid_2
+WARNING: Global variable never used: $g_coop_pending_cas_killed_2
+WARNING: Global variable never used: $g_coop_pending_cas_tid_3
+WARNING: Global variable never used: $g_coop_pending_cas_killed_3
+WARNING: Global variable never used: $g_coop_pending_cas_tid_4
+WARNING: Global variable never used: $g_coop_pending_cas_killed_4
+WARNING: Global variable never used: $g_coop_pending_cas_tid_5
+WARNING: Global variable never used: $g_coop_pending_cas_killed_5
+WARNING: Global variable never used: $g_coop_pending_cas_tid_6
+WARNING: Global variable never used: $g_coop_pending_cas_killed_6
+WARNING: Global variable never used: $g_coop_pending_cas_tid_7
+WARNING: Global variable never used: $g_coop_pending_cas_killed_7
+WARNING: Global variable never used: $g_coop_pending_cas_tid_8
+WARNING: Global variable never used: $g_coop_pending_cas_killed_8
+WARNING: Global variable never used: $g_coop_pending_cas_tid_9
+WARNING: Global variable never used: $g_coop_pending_cas_killed_9
+Exporting postfx_params...
+Full module build succeeded (29 steps).

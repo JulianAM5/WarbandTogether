@@ -70,11 +70,11 @@ sequenceDiagram
     note over CS,BS: C1) dedicated battle XP
     CS->>BS: @hero_{i}_xp snapshot in dict (pre-battle)
     BS->>BS: hydrate: player-troop XP baseline in the wipe-proof<br/>slot_troop_coop_battle_xp_base (engine pays per-kill XP in-mission)
-    BS->>BS: post-battle: hero XP saved back + @battle_xp_rand roll(50-100),<br/>per-player strength + acctid + kill-XP delta snapshot;<br/>battle-side char saves cap @char_xp at the baseline
+    BS->>BS: post-battle: hero XP saved back + @battle_xp_rand roll(50-100),<br/>strength and account recorded at entry, kill XP at exit or battle end;<br/>battle-side char saves cap @char_xp at the baseline
     BS->>CS: dict + IPC END (see battle-pipeline.md)
     CS->>CS: Phase 1 (victory only): pool=(lvl+10)^2/10 per casualty, cap 40k,<br/>x rand, stash share per player in char dict
     CS->>CS: Phase 1 (win or lose): @battle_player_{i}_kill_xp added onto<br/>@char_pending_hero_xp
-    CS->>CS: Phase 2 (each hydration): coop_apply_xp_shares --<br/>host: party_add_xp, joiner: hero only; kill-XP always hero
+    CS->>CS: Phase 2 after casualties: party_add_xp for each participant<br/>and personal kill XP for their hero
 
     note over C,CS: C2) local fight XP
     C->>C: debrief: pool formula over actual enemy casualties,<br/>cap 40000, × rand(50,100)/100 after the cap, globals → ASI → coop_local_result.ini

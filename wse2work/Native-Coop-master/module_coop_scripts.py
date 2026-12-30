@@ -3957,10 +3957,16 @@ coop_scripts = [
             (dict_has_key, ":sp_dict", "@battle_host_player_name"),
             (dict_get_str, s2, ":sp_dict", "@battle_host_player_name"),
           (try_end),
+          (store_add, ":mirror", multiplayer_campaign_player_troops_begin, ":player_no"),
+          (troop_get_slot, ":acct", ":mirror", slot_troop_coop_battle_ident),
+          (val_sub, ":acct", 1),
+          (val_max, ":acct", 0),
           (dict_get_int, ":sp_num_ally", ":sp_dict", "@num_parties_ally"),
           (try_for_range, ":sp_i", 0, ":sp_num_ally"),
             (call_script, "script_coop_battle_dict_get_ally_owner", ":sp_dict", ":sp_i"),
             (eq, reg0, 1),
+            (eq, reg1, ":acct"),
+            (this_or_next|neq, ":acct", 0),
             (str_equals, s0, s1),
             (store_add, ":owned_party", coop_temp_party_ally_begin, ":sp_i"),
           (try_end),
@@ -5027,65 +5033,18 @@ coop_scripts = [
       (assign, reg1, ":rand_pct"),
       (display_message, "@[BATTLE SAVE] xp_rand={reg1}"),
 
-      # Snapshot active players in the battle: name + strength weight.
-      # reg20 is the slot index; used in key interpolation.
-      (assign, reg20, 0),
+      # The participant ledger also includes people who left mid-fight.
       (try_for_players, ":player_no", 1),
           (player_is_active, ":player_no"),
-          (str_store_player_username, s1, ":player_no"),
-          (dict_set_str, "$coop_dict", "@battle_player_{reg20}_name", s1),
-
-          # Key rewards by the identify MIRROR, not player slot 67: the
-          # campaign server's Phase-1 stash uses this acctid to pick the
-          # char dict, and the player slot is zeroed by every startMission
-          # wipe -- a 0 here strands the rewards in a username-keyed dict
-          # the sid-keyed campaign hydrate never reads.
-          (store_add, ":ident_troop", multiplayer_campaign_player_troops_begin, ":player_no"),
-          (troop_get_slot, ":pt_acctid", ":ident_troop", slot_troop_coop_battle_ident),
-          (val_max, ":pt_acctid", 1),
-          (val_sub, ":pt_acctid", 1),
-          (dict_set_int, "$coop_dict", "@battle_player_{reg20}_acctid", ":pt_acctid"),
-
-          (player_get_agent_id, ":agent_no", ":player_no"),
           (try_begin),
-              (ge, ":agent_no", 0),
-              (agent_get_troop_id, ":ptroop", ":agent_no"),
-              (store_character_level, ":plevel", ":ptroop"),
-          (else_try),
-              (assign, ":plevel", 1),
+              (player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+              (assign, reg24, ":player_no"),
+              (dict_get_int, ":session", "$coop_dict", "@battle_session_{reg24}", 0),
+              (eq, ":session", 0),
+              (call_script, "script_coop_battle_register_participant", "$coop_dict", ":player_no"),
           (try_end),
-          (store_mul, ":pstrength", ":plevel", 10),
-          (dict_set_int, "$coop_dict", "@battle_player_{reg20}_strength", ":pstrength"),
-
-          # Personal kill XP earned this mission: the engine credits
-          # per-kill XP into the killer's troop (writer 0x487A90, no
-          # game-type gate) -- the delta over the hydrate-time baseline.
-          # Phase 1 credits it as a hero share, outcome-independent
-          # (native SP pays kill XP on top of the end-of-battle pool,
-          # win or lose).
-          (assign, ":kill_xp", 0),
-          (store_add, ":kx_troop", multiplayer_campaign_player_troops_begin, ":player_no"),
-          (troop_get_slot, ":kx_base", ":kx_troop", slot_troop_coop_battle_xp_base),
-          (try_begin),
-              (gt, ":kx_base", 0),
-              (val_sub, ":kx_base", 1),
-              (troop_get_xp, ":kx_now", ":kx_troop"),
-              (store_sub, ":kill_xp", ":kx_now", ":kx_base"),
-              (val_max, ":kill_xp", 0),
-              (val_min, ":kill_xp", 40000),
-          (try_end),
-          (dict_set_int, "$coop_dict", "@battle_player_{reg20}_kill_xp", ":kill_xp"),
-
-          (assign, reg1, reg20),
-          (assign, reg2, ":pstrength"),
-          (assign, reg3, ":kill_xp"),
-          (display_message, "@[BATTLE SAVE] player{reg1} name={s1} strength={reg2} kill_xp={reg3}"),
-
-          (val_add, reg20, 1),
+          (call_script, "script_coop_battle_close_session", "$coop_dict", ":player_no"),
       (try_end),
-      (dict_set_int, "$coop_dict", "@battle_num_players", reg20),
-      (assign, reg1, reg20),
-      (display_message, "@[BATTLE SAVE] num_battle_players={reg1}"),
 
       (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
       (dict_save, "$coop_dict", s41),
@@ -7575,6 +7534,14 @@ coop_scripts = [
     [
       (store_script_param, ":event_type", 1),
       (try_begin),
+        # Leave both the live loadout and its pre-loot baseline untouched.
+        # loot_done always supplies a fresh complete inventory.
+        (gt, "$g_coop_trade_is_loot", 0),
+        (this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_inv_bag_slot),
+        (this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_inv_slot_amount),
+        (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_inv_sync_done),
+        (assign, reg0, 0),
+      (else_try),
         (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_inv_bag_slot),  # 25
         (store_script_param, ":slot", 2),
         (store_script_param, ":item", 3),
@@ -7623,6 +7590,12 @@ coop_scripts = [
             (eq, "$g_coop_inv_relayout_pending", 1),
             (assign, "$g_coop_inv_relayout_pending", 0),
             (call_script, "script_coop_inv_client_relayout"),
+        (else_try),
+            # Loot: never send another inventory batch from the network
+            # callback. Wait until the map is idle and Return has unwound.
+            (eq, "$g_coop_inv_relayout_pending", 2),
+            (assign, "$g_coop_inv_relayout_pending", 3),
+            (call_script, "script_coop_loot_checkpoint", 6),
         (try_end),
       (else_try),
         (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_inv_slot_amount),  # 66
@@ -8118,9 +8091,14 @@ coop_scripts = [
        (call_script, "script_coop_world_save"),
    ]),
 
-   ("coop_save_character",
+   ("coop_save_character", [
+       (store_script_param, ":player_no", 1),
+       (call_script, "script_coop_save_character_state", ":player_no", 0),
+   ]),
+
+   ("coop_save_character_state",
    [
-       # param 1: player_no
+       (store_script_param, ":consume_battle", 2),
        (store_script_param, ":player_no", 1),
 
        # Hydration gate (issue #15): only a character whose load-or-creation
@@ -8421,7 +8399,23 @@ coop_scripts = [
            (dict_set_int, "$coop_char_dict", "@char_party_pris_stacks", ":psave_idx"),
        (try_end),
 
-       # Write back preserved pending fields (zero if no prior stash)
+       # Commit the roster and consume its battle grants in the SAME save.
+       (try_begin),
+           (eq, ":consume_battle", 1),
+           (assign, ":preserved_pending", 0),
+           (assign, ":preserved_party_xp", 0),
+           (assign, ":preserved_hero_xp", 0),
+           (assign, ":preserved_gold", 0),
+           (assign, ":preserved_renown", 0),
+           (assign, ":preserved_pris", 0),
+           (assign, ":preserved_cas", 0),
+       (else_try),
+           (eq, ":preserved_pending", 1),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_captor", 0),
+           (dict_set_int, "$coop_char_dict", "@char_pending_captor", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_kind", 0),
+           (dict_set_int, "$coop_char_dict", "@char_pending_kind", ":pv"),
+       (try_end),
        (dict_set_int, "$coop_char_dict", "@char_battle_pending", ":preserved_pending"),
        (dict_set_int, "$coop_char_dict", "@char_pending_party_xp", ":preserved_party_xp"),
        (dict_set_int, "$coop_char_dict", "@char_pending_hero_xp", ":preserved_hero_xp"),
@@ -9775,6 +9769,101 @@ coop_scripts = [
 		(try_end),
     ]),
 
+  # s1 holds the current name. Match by character key, including after
+  # a Steam rename. A username-only record never matches a Steam record.
+  ("coop_battle_find_participant", [
+      (store_script_param, ":bd", 1),
+      (store_script_param, ":acct", 2),
+      (dict_get_int, ":n", ":bd", "@battle_num_players", 0),
+      (assign, ":found", -1),
+      (try_for_range, reg23, 0, ":n"),
+          (dict_get_int, ":id", ":bd", "@battle_player_{reg23}_acctid", 0),
+          (eq, ":id", ":acct"),
+          (dict_get_str, s12, ":bd", "@battle_player_{reg23}_name"),
+          (this_or_next|neq, ":acct", 0),
+          (str_equals, s1, s12),
+          (assign, ":found", reg23),
+      (try_end),
+      (assign, reg0, ":found"),
+  ]),
+
+  # Record the participant before any disconnect. The session index is
+  # one-based so a half-joined player can never credit player zero.
+  ("coop_battle_register_participant", [
+      (store_script_param, ":bd", 1),
+      (store_script_param, ":player", 2),
+      (player_get_slot, ":acct", ":player", slot_player_coop_steam_acctid),
+      (str_store_player_username, s1, ":player"),
+      (call_script, "script_coop_battle_find_participant", ":bd", ":acct"),
+      (assign, reg23, reg0),
+      (try_begin),
+          (lt, reg23, 0),
+          (dict_get_int, reg23, ":bd", "@battle_num_players", 0),
+          (store_add, ":n", reg23, 1),
+          (dict_set_int, ":bd", "@battle_num_players", ":n"),
+          (dict_set_str, ":bd", "@battle_player_{reg23}_name", s1),
+          (dict_set_int, ":bd", "@battle_player_{reg23}_acctid", ":acct"),
+          (store_add, ":hero", multiplayer_campaign_player_troops_begin, ":player"),
+          (store_character_level, ":weight", ":hero"),
+          (val_max, ":weight", 1),
+          (val_mul, ":weight", 10),
+          (dict_set_int, ":bd", "@battle_player_{reg23}_strength", ":weight"),
+      (try_end),
+      (assign, reg24, ":player"),
+      (store_add, ":index", reg23, 1),
+      (dict_set_int, ":bd", "@battle_session_{reg24}", ":index"),
+  ]),
+
+  # Called on exit (before the troop mirror is cleared) or at battle
+  # end. Consuming the connection index prevents counting a session twice.
+  ("coop_battle_close_session", [
+      (store_script_param, ":bd", 1),
+      (store_script_param, reg24, 2),
+      (dict_get_int, ":index", ":bd", "@battle_session_{reg24}", 0),
+      (try_begin),
+          (gt, ":index", 0),
+          (dict_set_int, ":bd", "@battle_session_{reg24}", 0),
+          (store_sub, reg23, ":index", 1),
+          (store_add, ":hero", multiplayer_campaign_player_troops_begin, reg24),
+          (troop_get_slot, ":base", ":hero", slot_troop_coop_battle_xp_base),
+          (gt, ":base", 0),
+          (val_sub, ":base", 1),
+          (troop_get_xp, ":xp", ":hero"),
+          (try_begin),
+              (eq, "$g_coop_set_xp_go", 1),
+              (eq, "$g_coop_set_xp_troop", ":hero"),
+              (assign, ":xp", "$g_coop_set_xp_value"),
+          (try_end),
+          (val_sub, ":xp", ":base"),
+          (val_max, ":xp", 0),
+          (dict_get_int, ":prior", ":bd", "@battle_player_{reg23}_kill_xp", 0),
+          (val_add, ":xp", ":prior"),
+          (val_min, ":xp", 40000),
+          (dict_set_int, ":bd", "@battle_player_{reg23}_kill_xp", ":xp"),
+      (try_end),
+  ]),
+
+  ("coop_battle_player_left", [
+      (store_script_param, ":player", 1),
+      (try_begin),
+          (multiplayer_is_server),
+          (is_between, "$coop_battle_state", coop_battle_state_setup_mp, coop_battle_state_end_mp),
+          (dict_create, ":bd"),
+          (try_begin),
+              (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
+              (dict_load_file, ":bd", s41, 2),
+              (dict_get_int, ":state", ":bd", "@battle_state"),
+              (is_between, ":state", coop_battle_state_setup_mp, coop_battle_state_end_mp),
+              (assign, reg24, ":player"),
+              (dict_get_int, ":session", ":bd", "@battle_session_{reg24}", 0),
+              (gt, ":session", 0),
+              (call_script, "script_coop_battle_close_session", ":bd", ":player"),
+              (dict_save, ":bd", s41),
+          (try_end),
+          (dict_free, ":bd"),
+      (try_end),
+  ]),
+
   # coop_battle_player_hydrate
   # param 1: player_no, param 2: acctid (0 = username keying).
   # Battle-server twin of coop_player_hydrate: records the acctid, loads
@@ -9838,108 +9927,99 @@ coop_scripts = [
        (try_begin),
            (neg|is_vanilla_warband),
            (multiplayer_is_server),
-           (eq, "$coop_battle_state", coop_battle_state_setup_mp),
+           (is_between, "$coop_battle_state", coop_battle_state_setup_mp, coop_battle_state_end_mp),
            (eq, "$g_round_ended", 0),
            (player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
            (dict_create, ":bd"),
            (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
-           (dict_load_file, ":bd", s41, 2),
-           (str_store_player_username, s1, ":player_no"),
-           (str_clear, s2),
            (try_begin),
-               (dict_has_key, ":bd", "@battle_host_player_name"),
-               (dict_get_str, s2, ":bd", "@battle_host_player_name"),
-           (try_end),
-           (dict_get_int, ":num_ally", ":bd", "@num_parties_ally"),
-           (assign, ":listed", 0),
-           (try_begin),
-               (str_equals, s1, s2),
-               (assign, ":listed", 1),
-           (try_end),
-           (try_for_range, ":ai", 0, ":num_ally"),
-               (call_script, "script_coop_battle_dict_get_ally_owner", ":bd", ":ai"),
-               (eq, reg0, 1),
-               (str_equals, s0, s1),
-               (assign, ":listed", 1),
-           (try_end),
-           (try_begin),
-               (eq, ":listed", 0),
-               (lt, ":num_ally", 40),
-               (store_add, ":temp_party", coop_temp_party_ally_begin, ":num_ally"),
-               (party_clear, ":temp_party"),
-               (assign, ":morale", 100),
-               # Clobbers s10-s12/reg0/reg3; the username stays in s1.
-               (call_script, "script_coop_char_store_dict_name", ":player_no"),
-               (try_begin),
-                   (eq, reg0, 1),
-                   (dict_create, ":cd"),
-                   (dict_load_file, ":cd", s11),
-                   (dict_get_int, ":num_stacks", ":cd", "@char_party_stacks"),
-                   (dict_get_int, ":morale", ":cd", "@char_party_morale", 100),
-                   (try_for_range, reg22, 0, ":num_stacks"),
-                       (dict_get_int, ":trp", ":cd", "@char_party_troop_{reg22}"),
-                       (dict_get_int, ":cnt", ":cd", "@char_party_count_{reg22}"),
-                       (dict_get_int, ":wnd", ":cd", "@char_party_wound_{reg22}"),
-                       # Alive only -- wounded stay home, as for ally0.
-                       (store_sub, ":alive", ":cnt", ":wnd"),
-                       (gt, ":trp", 0),
-                       (gt, ":alive", 0),
-                       (party_add_members, ":temp_party", ":trp", ":alive"),
-                   (try_end),
-                   (dict_free, ":cd"),
-               (try_end),
-               (party_get_num_companions, ":added", ":temp_party"),
-               (gt, ":added", 0),
-               (party_set_morale, ":temp_party", ":morale"),
-
-               (call_script, "script_coop_battle_dict_write_roster_party", ":bd", 1, ":num_ally", ":temp_party", 0, 0),
-               (call_script, "script_coop_battle_dict_put_ally_partyid", ":bd", ":num_ally", 0),
+               (dict_load_file, ":bd", s41, 2),
+               (dict_get_int, ":state", ":bd", "@battle_state"),
+               (is_between, ":state", coop_battle_state_setup_mp, coop_battle_state_end_mp),
+               (call_script, "script_coop_battle_register_participant", ":bd", ":player_no"),
                (player_get_slot, ":acctid", ":player_no", slot_player_coop_steam_acctid),
-               (str_store_string, s0, s1),
-               (call_script, "script_coop_battle_dict_put_ally_owner", ":bd", ":num_ally", ":acctid"),
-               (store_add, ":new_num", ":num_ally", 1),
-               (dict_set_int, ":bd", "@num_parties_ally", ":new_num"),
+               (dict_get_int, ":num_ally", ":bd", "@num_parties_ally"),
+               (assign, ":listed", 0),
+               (try_for_range, ":ai", 0, ":num_ally"),
+                   (call_script, "script_coop_battle_dict_get_ally_owner", ":bd", ":ai"),
+                   (eq, reg0, 1),
+                   (eq, reg1, ":acctid"),
+                   (this_or_next|neq, ":acctid", 0),
+                   (str_equals, s0, s1),
+                   (assign, ":listed", 1),
+               (try_end),
+               (try_begin),
+                   (eq, ":listed", 0),
+                   (eq, "$coop_battle_state", coop_battle_state_setup_mp),
+                   (lt, ":num_ally", 40),
+                   (store_add, ":temp_party", coop_temp_party_ally_begin, ":num_ally"),
+                   (party_clear, ":temp_party"),
+                   (assign, ":morale", 100),
+                   # Clobbers s10-s12/reg0/reg3; the username stays in s1.
+                   (call_script, "script_coop_char_store_dict_name", ":player_no"),
+                   (try_begin),
+                       (eq, reg0, 1),
+                       (dict_create, ":cd"),
+                       (dict_load_file, ":cd", s11),
+                       (dict_get_int, ":num_stacks", ":cd", "@char_party_stacks"),
+                       (dict_get_int, ":morale", ":cd", "@char_party_morale", 100),
+                       (try_for_range, reg22, 0, ":num_stacks"),
+                           (dict_get_int, ":trp", ":cd", "@char_party_troop_{reg22}"),
+                           (dict_get_int, ":cnt", ":cd", "@char_party_count_{reg22}"),
+                           (dict_get_int, ":wnd", ":cd", "@char_party_wound_{reg22}"),
+                           # Alive only -- wounded stay home, as for ally0.
+                           (store_sub, ":alive", ":cnt", ":wnd"),
+                           (gt, ":trp", 0),
+                           (gt, ":alive", 0),
+                           (party_add_members, ":temp_party", ":trp", ":alive"),
+                       (try_end),
+                       (dict_free, ":cd"),
+                   (try_end),
+                   (party_get_num_companions, ":added", ":temp_party"),
+                   (gt, ":added", 0),
+                   (party_set_morale, ":temp_party", ":morale"),
+
+                   (call_script, "script_coop_battle_dict_write_roster_party", ":bd", 1, ":num_ally", ":temp_party", 0, 0),
+                   (call_script, "script_coop_battle_dict_put_ally_partyid", ":bd", ":num_ally", 0),
+                   (str_store_string, s0, s1),
+                   (call_script, "script_coop_battle_dict_put_ally_owner", ":bd", ":num_ally", ":acctid"),
+                   (store_add, ":new_num", ":num_ally", 1),
+                   (dict_set_int, ":bd", "@num_parties_ally", ":new_num"),
+
+                   # Live mission state, as coop_copy_file_to_parties_mp sets it.
+                   (store_add, ":cas_party", coop_temp_casualties_ally_begin, ":num_ally"),
+                   (party_clear, ":cas_party"),
+                   (troop_set_slot, "trp_temp_array_b", ":num_ally", 0),
+                   (party_get_num_companion_stacks, ":ns", ":temp_party"),
+                   (try_for_range, ":si", 0, ":ns"),
+                       (party_stack_get_troop_id, ":st", ":temp_party", ":si"),
+                       (troop_is_hero, ":st"),
+                       (party_add_members, coop_temp_party_ally_heroes, ":st", 1),
+                   (try_end),
+                   (assign, "$coop_no_ally_parties", ":new_num"),
+                   (val_add, "$coop_num_bots_team_2", ":added"),
+                   # The reinforcement ratio is linear in the ally total
+                   # (coop_on_admin_panel_load); scale it to the new total.
+                   (try_begin),
+                       (gt, "$coop_team_2_troop_num", 0),
+                       (store_add, ":t2_new", "$coop_team_2_troop_num", ":added"),
+                       (val_mul, "$coop_team_ratio", ":t2_new"),
+                       (val_div, "$coop_team_ratio", "$coop_team_2_troop_num"),
+                       (val_clamp, "$coop_team_ratio", 500, 2000),
+                   (try_end),
+                   (val_add, "$coop_team_2_troop_num", ":added"),
+
+                   (assign, reg1, ":added"),
+                   (assign, reg2, ":num_ally"),
+                   (display_message, "@[BATTLE] {s1}'s party joins the battle: {reg1} troops (ally{reg2})"),
+               (try_end),
                (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
                (dict_save, ":bd", s41),
-
-               # Live mission state, as coop_copy_file_to_parties_mp sets it.
-               (store_add, ":cas_party", coop_temp_casualties_ally_begin, ":num_ally"),
-               (party_clear, ":cas_party"),
-               (troop_set_slot, "trp_temp_array_b", ":num_ally", 0),
-               (party_get_num_companion_stacks, ":ns", ":temp_party"),
-               (try_for_range, ":si", 0, ":ns"),
-                   (party_stack_get_troop_id, ":st", ":temp_party", ":si"),
-                   (troop_is_hero, ":st"),
-                   (party_add_members, coop_temp_party_ally_heroes, ":st", 1),
-               (try_end),
-               (assign, "$coop_no_ally_parties", ":new_num"),
-               (val_add, "$coop_num_bots_team_2", ":added"),
-               # The reinforcement ratio is linear in the ally total
-               # (coop_on_admin_panel_load); scale it to the new total.
-               (try_begin),
-                   (gt, "$coop_team_2_troop_num", 0),
-                   (store_add, ":t2_new", "$coop_team_2_troop_num", ":added"),
-                   (val_mul, "$coop_team_ratio", ":t2_new"),
-                   (val_div, "$coop_team_ratio", "$coop_team_2_troop_num"),
-                   (val_clamp, "$coop_team_ratio", 500, 2000),
-               (try_end),
-               (val_add, "$coop_team_2_troop_num", ":added"),
-
-               (assign, reg1, ":added"),
-               (assign, reg2, ":num_ally"),
-               (display_message, "@[BATTLE] {s1}'s party joins the battle: {reg1} troops (ally{reg2})"),
            (try_end),
            (dict_free, ":bd"),
        (try_end),
    ]),
 
-  # coop_player_hydrate
-  # param 1: player_no, param 2: acctid (0 = username keying).
-  # Records the acctid, loads-or-creates the character, sets the issue-#15
-  # hydration state, applies pending battle results and stashed SP-XP
-  # grants, and pushes the resulting char/inventory state to the client.
-  # Sole hydration entry point: called from the ch49 identify handler or
-  # the 5 s timeout fallback, never from join.
   # Own-party position push. Positions never travel as network events: a
   # server-side party_set_position reaches clients only through the
   # replication rows that ride behind the event FIFO, so the client
@@ -10014,6 +10094,145 @@ coop_scripts = [
        (assign, "$g_coop_camera_cache_y", ":y"),
    ]),
 
+  ("coop_apply_pending_battle", [
+		(store_script_param, ":player_no", 1),
+		(try_begin),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
+			(player_get_party_id, ":party_no", ":player_no"),
+			(gt, ":party_no", 0),
+			(party_is_active, ":party_no"),
+			(assign, ":phase2_applied", 0),
+			(try_begin),
+			(call_script, "script_coop_char_store_dict_name", ":player_no"),
+			(eq, reg0, 1),
+			(dict_create, "$coop_char_apply_dict"),
+			(dict_load_file, "$coop_char_apply_dict", s11),
+			(try_begin),
+				(dict_has_key, "$coop_char_apply_dict", "@char_battle_pending"),
+				(dict_get_int, ":pending_flag", "$coop_char_apply_dict", "@char_battle_pending"),
+				(eq, ":pending_flag", 1),
+
+				(dict_get_int, ":party_share", "$coop_char_apply_dict", "@char_pending_party_xp"),
+				(dict_get_int, ":hero_share",  "$coop_char_apply_dict", "@char_pending_hero_xp"),
+
+				# Own losses from coop_stash_owned_ally_casualties.
+				# Before the XP shares, so the dead earn none.
+				(dict_get_int, ":pend_cas_n", "$coop_char_apply_dict", "@char_pending_cas_n"),
+				(try_begin),
+					(gt, ":pend_cas_n", 0),
+					(party_get_skill_level, ":pc_surgery", ":party_no", "skl_surgery"),
+					(val_mul, ":pc_surgery", 4),
+					(try_for_range, reg22, 0, ":pend_cas_n"),
+						(dict_get_int, ":pc_trp", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_trp"),
+						(dict_get_int, ":pc_ded", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_ded"),
+						(dict_get_int, ":pc_wnd", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_wnd"),
+						(call_script, "script_coop_apply_player_stack_casualty", ":party_no", ":pc_trp", ":pc_ded", ":pc_wnd", ":pc_surgery"),
+					(try_end),
+					(assign, reg1, ":pend_cas_n"),
+					(display_message, "@[BATTLE RESULTS] {s10}: {reg1} stashed casualty stacks applied"),
+				(try_end),
+
+				(call_script, "script_coop_apply_xp_shares", ":player_no", ":party_share", ":hero_share"),
+
+				# A7 pending grants
+				(player_get_troop_id, ":ptrp", ":player_no"),
+				(assign, ":pend_gold", 0),
+				(try_begin),
+					(dict_has_key, "$coop_char_apply_dict", "@char_pending_gold"),
+					(dict_get_int, ":pend_gold", "$coop_char_apply_dict", "@char_pending_gold"),
+				(try_end),
+				(try_begin),
+					(gt, ":pend_gold", 0),
+					(troop_add_gold, ":ptrp", ":pend_gold"),
+					(assign, reg1, ":pend_gold"),
+					(display_message, "@[A7] {s10} +{reg1} gold (battle spoils)"),
+				(try_end),
+				(assign, ":pend_renown", 0),
+				(try_begin),
+					(dict_has_key, "$coop_char_apply_dict", "@char_pending_renown"),
+					(dict_get_int, ":pend_renown", "$coop_char_apply_dict", "@char_pending_renown"),
+				(try_end),
+				(try_begin),
+					(gt, ":pend_renown", 0),
+					(call_script, "script_change_troop_renown", ":ptrp", ":pend_renown"),
+					(assign, reg1, ":pend_renown"),
+					(display_message, "@[A7] {s10} +{reg1} renown"),
+				(try_end),
+				# Prisoners: capacity-capped against the LIVE rebuilt party
+				# (prisoner_management x 5, native rule).
+				(assign, ":npend", 0),
+				(try_begin),
+					(dict_has_key, "$coop_char_apply_dict", "@char_pending_pris_stacks"),
+					(dict_get_int, ":npend", "$coop_char_apply_dict", "@char_pending_pris_stacks"),
+				(try_end),
+				(try_begin),
+					(gt, ":npend", 0),
+					(party_get_skill_level, ":pm_skill", ":party_no", "skl_prisoner_management"),
+					(store_mul, ":pris_cap", ":pm_skill", 5),
+					(party_get_num_prisoners, ":cur_pris", ":party_no"),
+					(val_sub, ":pris_cap", ":cur_pris"),
+					(try_for_range, reg22, 0, ":npend"),
+						(dict_get_int, ":pt", "$coop_char_apply_dict", "@char_pending_pris_troop_{reg22}"),
+						(dict_get_int, ":pc", "$coop_char_apply_dict", "@char_pending_pris_count_{reg22}"),
+						(gt, ":pc", 0),
+						# A captured lord sits in limbo (no party) until this delivery;
+						# native's 48h respawn trigger can give him a fresh party first.
+						(assign, ":lord_led", -1),
+						(try_begin),
+							(troop_is_hero, ":pt"),
+							(troop_get_slot, ":lord_led", ":pt", slot_troop_leaded_party),
+						(try_end),
+						(try_begin),
+							(ge, ":lord_led", 1),
+							(party_is_active, ":lord_led"),
+							(str_store_troop_name, s4, ":pt"),
+							(display_message, "@[A7] {s4} slipped away before he could be secured."),
+						(else_try),
+							(val_min, ":pc", ":pris_cap"),
+							(try_begin),
+								(gt, ":pc", 0),
+								(party_add_prisoners, ":party_no", ":pt", ":pc"),
+								(val_sub, ":pris_cap", ":pc"),
+								(try_begin),
+									(troop_is_hero, ":pt"),
+									(troop_set_slot, ":pt", slot_troop_prisoner_of_party, ":party_no"),
+									(str_store_troop_name, s4, ":pt"),
+									(display_message, "@[A7] {s4} is now your prisoner."),
+								(try_end),
+							(else_try),
+								(str_store_troop_name, s4, ":pt"),
+								(display_message, "@[A7] prisoners escaped (no capacity): {s4}"),
+							(try_end),
+						(try_end),
+					(try_end),
+				(try_end),
+
+				(dict_get_int, ":kind", "$coop_char_apply_dict", "@char_pending_kind", 0),
+				(dict_get_int, ":captor", "$coop_char_apply_dict", "@char_pending_captor", 0),
+				(assign, ":phase2_applied", 1),
+			(try_end),
+			(dict_free, "$coop_char_apply_dict"),
+			(try_end),
+			(try_begin),
+				(eq, ":phase2_applied", 1),
+				(call_script, "script_coop_save_character_state", ":player_no", 1),
+				# Native excludes the player hero. Surgery and wounds have
+				# already been applied to this participant's actual party.
+				(gt, ":kind", 0),
+				(call_script, "script_party_count_members_with_full_health", ":party_no"),
+				(le, reg0, 0),
+				(call_script, "script_coop_player_defeat", ":player_no", ":captor", ":kind"),
+			(try_end),
+		(try_end),
+  ]),
+
+  # coop_player_hydrate
+  # param 1: player_no, param 2: acctid (0 = username keying).
+  # Records the acctid, loads-or-creates the character, sets the issue-#15
+  # hydration state, applies pending battle results and stashed SP-XP
+  # grants, and pushes the resulting char/inventory state to the client.
+  # Sole hydration entry point: called from the ch49 identify handler or
+  # the 5 s timeout fallback, never from join.
   ("coop_player_hydrate",
    [
        (store_script_param, ":player_no", 1),
@@ -10054,6 +10273,12 @@ coop_scripts = [
            (call_script, "script_coop_captivity_hydrate", ":player_no"),
        (try_end),
 
+       # The kingdom served: the party's faction and the client's globals,
+       # before anything that reads coop_player_faction (lord offers, wages'
+       # mercenary pay). Runs for a character in creation too, to put a
+       # reused party slot back in fac_player_faction.
+       (call_script, "script_coop_kingdom_hydrate", ":player_no"),
+
        # Apply results for every slot with a pending or ended battle --
        # runs here, post-load, so casualties and spoils land on the
        # hydrated party/troop and survive the subsequent saves. (A failed
@@ -10068,151 +10293,7 @@ coop_scripts = [
            (call_script, "script_coop_apply_battle_results", ":player_no", ":bslot"),
        (try_end),
 
-       # ========================================================
-       # Phase 2: apply this player's pending SP XP delta (if any)
-       # ========================================================
-       # Every hydration runs this; if @char_battle_pending was stashed
-       # during Phase 1 of a prior session (or the apply loop just above),
-       # apply now. Decoupled from battle_state so late rejoiners still
-       # get their delta even after battle_state has been cleared.
-		(assign, ":phase2_applied", 0),
-		(try_begin),
-		(call_script, "script_coop_char_store_dict_name", ":player_no"),
-		(eq, reg0, 1),
-		(dict_create, "$coop_char_apply_dict"),
-		(dict_load_file, "$coop_char_apply_dict", s11),
-		(try_begin),
-			(dict_has_key, "$coop_char_apply_dict", "@char_battle_pending"),
-			(dict_get_int, ":pending_flag", "$coop_char_apply_dict", "@char_battle_pending"),
-			(eq, ":pending_flag", 1),
-
-			(player_get_party_id, ":party_no", ":player_no"),
-			(dict_get_int, ":party_share", "$coop_char_apply_dict", "@char_pending_party_xp"),
-			(dict_get_int, ":hero_share",  "$coop_char_apply_dict", "@char_pending_hero_xp"),
-
-			# Own troops lost in a battle whose results were applied while
-			# this player was away (coop_apply_owned_ally_casualties).
-			# Before the XP shares, so the dead earn none.
-			(dict_get_int, ":pend_cas_n", "$coop_char_apply_dict", "@char_pending_cas_n"),
-			(try_begin),
-				(gt, ":pend_cas_n", 0),
-				(party_get_skill_level, ":pc_surgery", ":party_no", "skl_surgery"),
-				(val_mul, ":pc_surgery", 4),
-				(try_for_range, reg22, 0, ":pend_cas_n"),
-					(dict_get_int, ":pc_trp", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_trp"),
-					(dict_get_int, ":pc_ded", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_ded"),
-					(dict_get_int, ":pc_wnd", "$coop_char_apply_dict", "@char_pending_cas_{reg22}_wnd"),
-					(call_script, "script_coop_apply_player_stack_casualty", ":party_no", ":pc_trp", ":pc_ded", ":pc_wnd", ":pc_surgery"),
-				(try_end),
-				(assign, reg1, ":pend_cas_n"),
-				(display_message, "@[BATTLE RESULTS] {s10}: {reg1} stashed casualty stacks applied"),
-			(try_end),
-
-			(call_script, "script_coop_apply_xp_shares", ":player_no", ":party_share", ":hero_share"),
-
-			# A7 pending grants
-			(player_get_troop_id, ":ptrp", ":player_no"),
-			(assign, ":pend_gold", 0),
-			(try_begin),
-				(dict_has_key, "$coop_char_apply_dict", "@char_pending_gold"),
-				(dict_get_int, ":pend_gold", "$coop_char_apply_dict", "@char_pending_gold"),
-			(try_end),
-			(try_begin),
-				(gt, ":pend_gold", 0),
-				(troop_add_gold, ":ptrp", ":pend_gold"),
-				(assign, reg1, ":pend_gold"),
-				(display_message, "@[A7] {s10} +{reg1} gold (battle spoils)"),
-			(try_end),
-			(assign, ":pend_renown", 0),
-			(try_begin),
-				(dict_has_key, "$coop_char_apply_dict", "@char_pending_renown"),
-				(dict_get_int, ":pend_renown", "$coop_char_apply_dict", "@char_pending_renown"),
-			(try_end),
-			(try_begin),
-				(gt, ":pend_renown", 0),
-				(call_script, "script_change_troop_renown", ":ptrp", ":pend_renown"),
-				(assign, reg1, ":pend_renown"),
-				(display_message, "@[A7] {s10} +{reg1} renown"),
-			(try_end),
-			# Prisoners: capacity-capped against the LIVE rebuilt party
-			# (prisoner_management x 5, native rule).
-			(assign, ":npend", 0),
-			(try_begin),
-				(dict_has_key, "$coop_char_apply_dict", "@char_pending_pris_stacks"),
-				(dict_get_int, ":npend", "$coop_char_apply_dict", "@char_pending_pris_stacks"),
-			(try_end),
-			(try_begin),
-				(gt, ":npend", 0),
-				(party_get_skill_level, ":pm_skill", ":party_no", "skl_prisoner_management"),
-				(store_mul, ":pris_cap", ":pm_skill", 5),
-				(party_get_num_prisoners, ":cur_pris", ":party_no"),
-				(val_sub, ":pris_cap", ":cur_pris"),
-				(try_for_range, reg22, 0, ":npend"),
-					(dict_get_int, ":pt", "$coop_char_apply_dict", "@char_pending_pris_troop_{reg22}"),
-					(dict_get_int, ":pc", "$coop_char_apply_dict", "@char_pending_pris_count_{reg22}"),
-					(gt, ":pc", 0),
-					# A captured lord sits in limbo (no party) until this delivery;
-					# native's 48h respawn trigger can give him a fresh party first.
-					(assign, ":lord_led", -1),
-					(try_begin),
-						(troop_is_hero, ":pt"),
-						(troop_get_slot, ":lord_led", ":pt", slot_troop_leaded_party),
-					(try_end),
-					(try_begin),
-						(ge, ":lord_led", 1),
-						(party_is_active, ":lord_led"),
-						(str_store_troop_name, s4, ":pt"),
-						(display_message, "@[A7] {s4} slipped away before he could be secured."),
-					(else_try),
-						(val_min, ":pc", ":pris_cap"),
-						(try_begin),
-							(gt, ":pc", 0),
-							(party_add_prisoners, ":party_no", ":pt", ":pc"),
-							(val_sub, ":pris_cap", ":pc"),
-							(try_begin),
-								(troop_is_hero, ":pt"),
-								(troop_set_slot, ":pt", slot_troop_prisoner_of_party, ":party_no"),
-								(str_store_troop_name, s4, ":pt"),
-								(display_message, "@[A7] {s4} is now your prisoner."),
-							(try_end),
-						(else_try),
-							(str_store_troop_name, s4, ":pt"),
-							(display_message, "@[A7] prisoners escaped (no capacity): {s4}"),
-						(try_end),
-					(try_end),
-				(try_end),
-			(try_end),
-
-			# Clear pending so subsequent rejoins don't double-apply
-			(dict_set_int, "$coop_char_apply_dict", "@char_battle_pending", 0),
-			(dict_set_int, "$coop_char_apply_dict", "@char_pending_party_xp", 0),
-			(dict_set_int, "$coop_char_apply_dict", "@char_pending_hero_xp", 0),
-			(dict_set_int, "$coop_char_apply_dict", "@char_pending_gold", 0),
-			(dict_set_int, "$coop_char_apply_dict", "@char_pending_renown", 0),
-			(dict_set_int, "$coop_char_apply_dict", "@char_pending_pris_stacks", 0),
-			(dict_set_int, "$coop_char_apply_dict", "@char_pending_cas_n", 0),
-			(dict_save, "$coop_char_apply_dict", s11),
-			(assign, ":phase2_applied", 1),
-		(try_end),
-		(dict_free, "$coop_char_apply_dict"),
-		(try_end),
-
-		# Persist Phase 2 XP. Phase 1 (coop_apply_battle_results) already
-		# saves internally at :52191, so we only save here when Phase 2
-		# actually applied. Plain rejoins skip this -- the post-load troop
-		# state matches the dict, so there's nothing new to persist.
-		# The dict_save above must land before coop_save_character runs --
-		# its preserve block reads @char_pending_* from disk, not memory.
-		(try_begin),
-			(eq, ":phase2_applied", 1),
-			(call_script, "script_coop_save_character", ":player_no"),
-		(try_end),
-
-       # The kingdom served: the party's faction and the client's globals,
-       # before anything that reads coop_player_faction (lord offers, wages'
-       # mercenary pay). Runs for a character in creation too, to put a
-       # reused party slot back in fac_player_faction.
-       (call_script, "script_coop_kingdom_hydrate", ":player_no"),
+       (call_script, "script_coop_apply_pending_battle", ":player_no"),
 
        # Wages: the client's debt mirror, before the char push carries the
        # gold. Time away is never charged (played = 0).
@@ -11034,7 +11115,7 @@ coop_scripts = [
           (assign, "$g_coop_inv_relayout_pending", 1),
 	]),
 
-	# Runs from the ev 26 arm while a relayout is armed, after the push
+	# Runs after ev 26 (on the next idle map tick for loot), after the push
 	# mirrored the server's inventory into the snapshot slots. The
 	# server's items (snapshot) are matched to the stashed layout: same
 	# slot and modifier first, then any slot with the same modifier, then
@@ -11050,6 +11131,33 @@ coop_scripts = [
           (call_script, "script_coop_inv_bag_cap", ":my_troop"),
           (assign, ":cap", reg0),
 
+          # Common case: every picked item landed in the requested slot.
+          # Skip the matching passes and all inventory writes in that case.
+          (assign, ":different", 0),
+          (try_for_range, ":slot", 0, ":cap"),
+              (eq, ":different", 0),
+              (store_add, ":s", slot_coop_inv_relayout_item_begin, ":slot"),
+              (troop_get_slot, ":want_item", "trp_temp_troop", ":s"),
+              (call_script, "script_coop_inv_snap_slots", ":slot"),
+              (troop_get_slot, ":have_item", "trp_temp_troop", reg0),
+              (this_or_next|gt, ":want_item", 0),
+              (gt, ":have_item", 0),
+              (troop_get_slot, ":have_mod", "trp_temp_troop", reg1),
+              (store_add, ":s", slot_coop_inv_relayout_mod_begin, ":slot"),
+              (troop_get_slot, ":want_mod", "trp_temp_troop", ":s"),
+              (this_or_next|neq, ":have_item", ":want_item"),
+              (neq, ":have_mod", ":want_mod"),
+              (assign, ":different", 1),
+          (try_end),
+          (try_begin),
+              (eq, ":different", 1),
+              (call_script, "script_coop_inv_restore_layout", ":my_troop", ":cap"),
+          (try_end),
+	]),
+
+	("coop_inv_restore_layout", [
+          (store_script_param, ":my_troop", 1),
+          (store_script_param, ":cap", 2),
           (try_for_range, ":slot", 0, ":cap"),
               (store_add, ":s", slot_coop_inv_relayout_used_begin, ":slot"),
               (troop_set_slot, "trp_temp_troop", ":s", 0),
@@ -11267,13 +11375,34 @@ coop_scripts = [
           (try_end),
 	]),
 
+	# Last client checkpoint survives a forced close. One small file,
+	# overwritten on each transition, no character or inventory data.
+	("coop_loot_checkpoint", [
+		(store_script_param, ":stage", 1),
+		(dict_create, ":trace"),
+		(dict_set_int, ":trace", "@stage", ":stage"),
+		(dict_save, ":trace", "@coop_loot_trace", 1),
+		(dict_free, ":trace"),
+	]),
+
+	# Claim the session before sending. Re-entering the menu or the
+	# map poller after this point must not resubmit these items.
+	("coop_loot_finish", [
+		(try_begin),
+			(eq, "$g_coop_trade_is_loot", 1),
+			(eq, "$g_coop_trade_screen_open", 1),
+			(assign, "$g_coop_trade_screen_open", 2),
+			(call_script, "script_coop_loot_checkpoint", 3),
+			(call_script, "script_coop_trade_client_diff_and_send"),
+		(try_end),
+	]),
+
 	# ch125 ev 67-69, client side of the post-battle loot. The loot is
 	# shown on trp_temp_troop (native's loot troop; not a merchant, so the
 	# screen charges nothing) from mnu_coop_loot, and closes through the
-	# trade session: the
-	# poller's trade-close block sends the merchant-style diff as
-	# loot_change + loot_done, and the trade guards (window hook, menu
-	# jump, inventory-diff suppression) cover it unchanged.
+	# trade session. The window hook keeps the initial inventory baseline.
+	# The menu consumes the session on Return. The trade poller remains
+	# a fallback when the engine closes the window straight to the map.
 	#
 	# trp_temp_troop's inventory is what the loot screen shows: it must not
 	# change from the moment the screen is armed (ev 69) until it closes.
@@ -11290,7 +11419,7 @@ coop_scripts = [
 		(assign, ":screen_busy", 0),
 		(try_begin),
 			(this_or_next|eq, "$g_coop_loot_screen_pending", 1),
-			(eq, "$g_coop_trade_is_loot", 1),
+			(gt, "$g_coop_trade_is_loot", 0),
 			(assign, ":screen_busy", 1),
 		(try_end),
 		(try_begin),
@@ -11328,6 +11457,9 @@ coop_scripts = [
 			# map does nothing.
 			(assign, "$g_coop_trade_is_loot", 0),
 			(assign, "$g_coop_loot_screen_pending", 1),
+			(assign, "$g_coop_loot_displaced", 0),
+			(assign, "$g_coop_trade_window_up", 0),
+			(call_script, "script_coop_loot_checkpoint", 1),
 			(call_script, "script_coop_client_request_menu", "mnu_coop_loot"),
 		(try_end),
 	]),
@@ -11454,14 +11586,17 @@ coop_scripts = [
           # the merchant/loot diff: re-applied after the server's push.
           (call_script, "script_coop_inv_relayout_stash"),
           (try_begin),
-              (eq, "$g_coop_trade_is_loot", 1),
+              (gt, "$g_coop_trade_is_loot", 0),
               (assign, "$g_coop_trade_is_loot", 0),
+              (assign, "$g_coop_inv_relayout_pending", 2),
+              (call_script, "script_coop_loot_checkpoint", 4),
               # Loot session over: the poller may ask for new loot again.
               (assign, "$g_coop_loot_requested", 0),
               (call_script, "script_coop_trade_client_diff", "trp_temp_troop", ":my_troop", coop_emit_send_loot),
               (multiplayer_send_int_to_server,
                   multiplayer_event_multiplayer_campaign_client_events,
                   multiplayer_event_multiplayer_campaign_loot_done),
+              (call_script, "script_coop_loot_checkpoint", 5),
           (else_try),
               (call_script, "script_coop_trade_client_diff", "trp_find_item_cheat", ":my_troop", coop_emit_send),
               (store_troop_gold, ":cur_gold", ":my_troop"),
@@ -17649,6 +17784,7 @@ coop_scripts = [
             (start_presentation, "prsnt_multiplayer_campaign_map_spawn_picker"),
         (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_equip_slot),
+            (eq, "$g_coop_trade_is_loot", 0),
             (store_script_param, ":slot", 2),
             (store_script_param, ":item", 3),
             (store_script_param, ":imod", 4),
@@ -18448,6 +18584,7 @@ coop_scripts = [
 	# failed hop), so it is released instead of freezing its parties. A slot
 	# already flagged ended is left to the rejoin path.
 	("coop_battle_unjoined_check", [
+		(call_script, "script_coop_retry_finished_battles"),
 		(store_current_hours, ":now"),
 		(try_for_range, ":slot", 0, coop_battle_num_slots),
 			(call_script, "script_coop_battle_slot_get_in_progress", ":slot"),
@@ -19338,6 +19475,8 @@ coop_scripts = [
 		(try_begin),
 			(player_slot_eq, ":player_no", slot_player_coop_loot_open, 1),
 			(player_set_slot, ":player_no", slot_player_coop_loot_open, 0),
+			(assign, reg1, ":player_no"),
+			(display_message, "@[LOOT] Return received from player {reg1}"),
 			(try_for_range, ":slot", coop_loot_first_slot, coop_loot_end_slot),
 				(store_add, ":item_slot", slot_player_coop_loot_item_begin, ":slot"),
 				(player_set_slot, ":player_no", ":item_slot", -1),
@@ -19514,9 +19653,13 @@ coop_scripts = [
 			(val_mul, ":gold_i", ":gold_roll"),
 			(val_div, ":gold_i", 100),
 			(val_min, ":gold_i", 60000),
+			(dict_get_int, ":prior_gold", "$coop_a7_stash_dict", "@char_pending_gold", 0),
+			(val_add, ":gold_i", ":prior_gold"),
 			(dict_set_int, "$coop_a7_stash_dict", "@char_pending_gold", ":gold_i"),
 			# renown: full value per participant (user decision)
-			(dict_set_int, "$coop_a7_stash_dict", "@char_pending_renown", ":renown_val"),
+			(dict_get_int, ":prior_renown", "$coop_a7_stash_dict", "@char_pending_renown", 0),
+			(val_add, ":prior_renown", ":renown_val"),
+			(dict_set_int, "$coop_a7_stash_dict", "@char_pending_renown", ":prior_renown"),
 
 			# regular prisoners: per wounded stack, share = wounded*my_str/total
 			(assign, ":pidx", 0),
@@ -19554,66 +19697,17 @@ coop_scripts = [
 		(try_end),
 	]),
 
-	# Apply battle results to the rejoining player's current party.
-	# Called from multiplayer_campaign_player_joined when battle_in_progress or
-	# battle_ended (DLL IPC signal). Reads battle dict, applies enemy casualties
-	# to campaign enemy parties, ally casualties + XP to the player's party by troop type.
-	# Casualties of a player-owned ally roster entry (@p_ally{i}_owner:
-	# the initiator's ally0 or a B-key joiner's party) belong to the
-	# owner's party, not to whoever rejoined first. The rejoiner's own
-	# entry and that of any other hydrated, connected owner are applied
-	# to the live party; an absent owner's are stashed in their char dict
-	# (@char_pending_cas_*) for coop_player_hydrate to apply on rejoin.
-	# Expects $coop_dict loaded (coop_apply_battle_results).
-	# INPUT: p1 ally index, p2 rejoining player_no, p3 their party,
-	#        p4 their surgery (skill x4)
-	("coop_apply_owned_ally_casualties", [
+	# Queue every owner's losses before any participant consumes the
+	# result. The shared delivery path uses the owner's surgery skill.
+	("coop_stash_owned_ally_casualties", [
 		(store_script_param, ":idx", 1),
-		(store_script_param, ":rejoiner", 2),
-		(store_script_param, ":rejoiner_party", 3),
-		(store_script_param, ":rejoiner_surgery", 4),
 		(call_script, "script_coop_battle_dict_get_ally_owner", "$coop_dict", ":idx"),
 		(assign, ":owner_acctid", reg1),
 		(str_store_string, s7, s0),
 		(call_script, "script_coop_battle_dict_get_stack_cas_count", 1, ":idx"),
 		(assign, ":num_cas", reg0),
 
-		(assign, ":target_party", -1),
-		(assign, ":surgery", 0),
-		(str_store_player_username, s1, ":rejoiner"),
 		(try_begin),
-			(str_equals, s1, s7),
-			(assign, ":target_party", ":rejoiner_party"),
-			(assign, ":surgery", ":rejoiner_surgery"),
-		(else_try),
-			(str_store_string, s1, s7),
-			(call_script, "script_coop_find_player_no_by_name"),
-			(assign, ":owner_pno", reg0),
-			(ge, ":owner_pno", 0),
-			(player_slot_eq, ":owner_pno", slot_player_coop_char_state, coop_char_state_ready),
-			(player_get_party_id, ":owner_party", ":owner_pno"),
-			(gt, ":owner_party", 0),
-			(party_is_active, ":owner_party"),
-			(assign, ":target_party", ":owner_party"),
-			(party_get_skill_level, ":surgery", ":owner_party", "skl_surgery"),
-			(val_mul, ":surgery", 4),
-		(try_end),
-
-		(assign, reg1, ":idx"),
-		(assign, reg2, ":num_cas"),
-		(try_begin),
-			(gt, ":target_party", 0),
-			(try_for_range, ":si", 0, ":num_cas"),
-				(call_script, "script_coop_battle_dict_get_stack_cas", 1, ":idx", ":si"),
-				(assign, ":troop_id", reg0),
-				(assign, ":dead", reg1),
-				(assign, ":wounded", reg2),
-				(call_script, "script_coop_apply_player_stack_casualty", ":target_party", ":troop_id", ":dead", ":wounded", ":surgery"),
-			(try_end),
-			(assign, reg1, ":idx"),
-			(assign, reg2, ":num_cas"),
-			(display_message, "@[BATTLE RESULTS] ally{reg1}: {reg2} casualty stacks applied to {s7}'s party"),
-		(else_try),
 			(gt, ":num_cas", 0),
 			(str_store_string, s10, s7),
 			(call_script, "script_coop_char_store_dict_name_raw", ":owner_acctid"),
@@ -19649,6 +19743,39 @@ coop_scripts = [
 		(try_end),
 	]),
 
+	# A disconnect can put every participant back on the map before
+	# end_mp. Retry only signalled slots, using a real participant.
+	("coop_retry_finished_battles", [
+		(try_for_range, ":slot", 0, coop_battle_num_slots),
+			(call_script, "script_coop_battle_slot_get_ended", ":slot"),
+			(eq, reg0, 1),
+			(dict_create, ":bd"),
+			(assign, ":returner", -1),
+			(try_begin),
+				(call_script, "script_coop_battle_slot_dict_name", ":slot"),
+				(dict_load_file, ":bd", s41),
+				(dict_get_int, ":state", ":bd", "@battle_state"),
+				(eq, ":state", coop_battle_state_end_mp),
+				(try_for_players, ":p", 1),
+					(lt, ":returner", 0),
+					(player_is_active, ":p"),
+					(player_slot_eq, ":p", slot_player_coop_char_state, coop_char_state_ready),
+					(player_get_slot, ":acct", ":p", slot_player_coop_steam_acctid),
+					(str_store_player_username, s1, ":p"),
+					(call_script, "script_coop_battle_find_participant", ":bd", ":acct"),
+					(ge, reg0, 0),
+					(assign, ":returner", ":p"),
+				(try_end),
+			(try_end),
+			(dict_free, ":bd"),
+			(ge, ":returner", 0),
+			(call_script, "script_coop_apply_battle_results", ":returner", ":slot"),
+			(call_script, "script_coop_send_char_sync_to_client", ":returner"),
+			(call_script, "script_coop_send_party_upgradeable_to_client", ":returner"),
+			(call_script, "script_coop_loot_notify", ":returner"),
+		(try_end),
+	]),
+
 	("coop_apply_battle_results", [
 		(store_script_param, ":player_no", 1),
 		(store_script_param, ":slot", 2),
@@ -19667,20 +19794,12 @@ coop_scripts = [
 			(dict_load_file, "$coop_dict", s41, 2),
 			(dict_get_int, ":state", "$coop_dict", "@battle_state"),
 
-			# Compute participant membership before gating on end_mp state,
-			# so a rejoin into a slot for a battle this player didn't fight
-			# never consumes that battle's results.
-			(assign, ":arp_participant", 0),
-			(str_store_player_username, s10, ":player_no"),
-			(dict_get_int, ":arp_np", "$coop_dict", "@battle_num_players"),
-			(try_for_range, reg23, 0, ":arp_np"),
-				(dict_get_str, s12, "$coop_dict", "@battle_player_{reg23}_name"),
-				(str_equals, s10, s12),
-				(assign, ":arp_participant", 1),
-			(try_end),
-
+			(player_get_slot, ":acct", ":player_no", slot_player_coop_steam_acctid),
+			(str_store_player_username, s1, ":player_no"),
+			(call_script, "script_coop_battle_find_participant", "$coop_dict", ":acct"),
 			(eq, ":state", coop_battle_state_end_mp),
-			(eq, ":arp_participant", 1),
+			(ge, reg0, 0),
+			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
 
 			# Clear state immediately to prevent double-apply
 			(call_script, "script_coop_battle_slot_set_in_progress", ":slot", 0),
@@ -19765,7 +19884,6 @@ coop_scripts = [
 			(assign, ":base_pool", reg0),
 
 			(dict_get_int, ":num_bp", "$coop_dict", "@battle_num_players"),
-			(dict_get_int, ":host_party_id", "$coop_dict", "@battle_host_party"),
 
 			# Sum total strength
 			(assign, ":total_strength", 0),
@@ -19790,20 +19908,6 @@ coop_scripts = [
 					# Load this player's name into s1
 					(dict_get_str, s1, "$coop_dict", "@battle_player_{reg20}_name"),
 
-					# Match to connected player_no (for party_id lookup)
-					(call_script, "script_coop_find_player_no_by_name"),
-					(assign, ":matched_pno", reg0),
-
-					# Decide host vs joiner by comparing username to @battle_host_player_name
-					# (party_id changes across disconnect/rejoin, so name is the stable key)
-					(assign, ":is_host", 0),
-					(try_begin),
-						(dict_has_key, "$coop_dict", "@battle_host_player_name"),
-						(dict_get_str, s3, "$coop_dict", "@battle_host_player_name"),
-						(str_equals, s1, s3),
-						(assign, ":is_host", 1),
-					(try_end),
-
 					# Key by the acctid captured at battle-write time (spec 3a);
 					# missing key (pre-branch battle dict) falls back to 0 =
 					# username keying.
@@ -19818,18 +19922,11 @@ coop_scripts = [
 					(dict_create, "$coop_char_stash_dict"),
 					(dict_load_file, "$coop_char_stash_dict", s11),
 
-					(try_begin),
-						(eq, ":is_host", 1),
-						(dict_set_int, "$coop_char_stash_dict", "@char_pending_party_xp", ":share"),
-						(dict_set_int, "$coop_char_stash_dict", "@char_pending_hero_xp", 0),
-						(assign, reg1, ":share"),
-						(display_message, "@[BATTLE RESULTS] Phase1: stashed HOST {s1} party_xp={reg1}"),
-					(else_try),
-						(dict_set_int, "$coop_char_stash_dict", "@char_pending_party_xp", 0),
-						(dict_set_int, "$coop_char_stash_dict", "@char_pending_hero_xp", ":share"),
-						(assign, reg1, ":share"),
-						(display_message, "@[BATTLE RESULTS] Phase1: stashed JOINER {s1} hero_xp={reg1}"),
-					(try_end),
+					# All participants receive the party share. Kill XP still
+					# goes to the individual hero, even on retreat or defeat.
+					(dict_get_int, ":prior", "$coop_char_stash_dict", "@char_pending_party_xp", 0),
+					(val_add, ":share", ":prior"),
+					(dict_set_int, "$coop_char_stash_dict", "@char_pending_party_xp", ":share"),
 					(dict_set_int, "$coop_char_stash_dict", "@char_battle_pending", 1),
 					(dict_save, "$coop_char_stash_dict", s11),
 					(dict_free, "$coop_char_stash_dict"),
@@ -19884,7 +19981,7 @@ coop_scripts = [
 			(try_end),
 		(try_end),
 
-		# --- Ally casualties (applied to CURRENT party by troop type) ---
+		# Ally casualties by roster owner, with a legacy party-ID fallback.
 		(assign, "$any_allies_at_the_last_battle", 0),
 		(party_clear, "p_player_casualties"),
 		(party_clear, "p_ally_casualties"),
@@ -19893,7 +19990,7 @@ coop_scripts = [
 
 		# Ally casualty routing: player-owned entries (@p_ally{i}_owner --
 		# the initiator's ally0 and every B-key joiner's party) go to their
-		# owner's party (coop_apply_owned_ally_casualties). Unowned entries:
+		# owner's party (coop_stash_owned_ally_casualties). Unowned entries:
 		# the host party's stacks go through the player-casualty path
 		# against the rejoiner's rebuilt party; foreign partyids are AI
 		# attacker parties -- apply directly to the campaign party like the
@@ -19920,7 +20017,7 @@ coop_scripts = [
 			(assign, ":aa_owned", reg0),
 			(try_begin),
 				(eq, ":aa_owned", 1),
-				(call_script, "script_coop_apply_owned_ally_casualties", reg20, ":player_no", ":party_no", ":surgery"),
+				(call_script, "script_coop_stash_owned_ally_casualties", reg20),
 			(else_try),
 				(this_or_next|eq, ":aa_partyid", -1),
 				(eq, ":aa_partyid", ":aa_host_party"),
@@ -19957,10 +20054,6 @@ coop_scripts = [
 		# Battle result for encounter resolution
 		(dict_get_int, "$g_battle_result", "$coop_dict", "@battle_result"),
 		(try_begin),
-			(eq, "$g_battle_result", -1),
-			(call_script, "script_party_count_members_with_full_health", ":party_no"),
-			(assign, "$num_routed_us", reg0),
-		(else_try),
 			(eq, "$g_battle_result", 1),
 			(call_script, "script_party_count_members_with_full_health", "p_collective_enemy"),
 			(assign, "$num_routed_enemies", reg0),
@@ -20019,8 +20112,10 @@ coop_scripts = [
 			(assign, ":beaten_party", reg0),
 			(gt, ":beaten_party", 0),
 			(party_is_active, ":beaten_party"),
-			(party_leave_cur_battle, ":beaten_party"),
+			# Leaving can delete a wiped party. Resolve quest and captive
+			# references before that call and only remove surviving entries.
 			(party_set_slot, ":beaten_party", slot_party_coop_battle_slot, 0),
+			(assign, ":remove_beaten", 0),
 			(try_begin),
 				(eq, "$g_battle_result", 1),
 				(party_get_slot, ":beaten_type", ":beaten_party", slot_party_type),
@@ -20043,7 +20138,15 @@ coop_scripts = [
 					(call_script, "script_coop_lair_destroyed", ":beaten_party"),
 				(try_end),
 				(call_script, "script_coop_captivity_release_party_captives", ":beaten_party"),
+				(assign, ":remove_beaten", 1),
+			(try_end),
+			(party_is_active, ":beaten_party"),
+			(party_leave_cur_battle, ":beaten_party"),
+			(try_begin),
+				(eq, ":remove_beaten", 1),
+				(party_is_active, ":beaten_party"),
 				(party_clear, ":beaten_party"),
+				(party_is_active, ":beaten_party"),
 				(remove_party, ":beaten_party"),
 				(assign, reg1, ":beaten_party"),
 				(display_message, "@[BATTLE RESULTS] removed beaten party {reg1}"),
@@ -20082,8 +20185,9 @@ coop_scripts = [
 			(assign, ":ar_party", reg0),
 			(gt, ":ar_party", 0),
 			(party_is_active, ":ar_party"),
-			(party_leave_cur_battle, ":ar_party"),
 			(party_set_slot, ":ar_party", slot_party_coop_battle_slot, 0),
+			(party_leave_cur_battle, ":ar_party"),
+			(party_is_active, ":ar_party"),
 			# A wiped non-hero ally (e.g. an allied caravan lost in a
 			# siege) leaves an empty party the campaign engine never
 			# garbage-collects. Remove it, same as beaten enemy parties
@@ -20112,18 +20216,10 @@ coop_scripts = [
 		# Native "all lost" (module_game_menus.py:3900, 6110): a loss with no
 		# fit troop left is a defeat. The captor is the assaulted center for a
 		# failed siege, else the first enemy party still on the map.
-		(assign, ":defeat", 0),
 		(assign, ":defeat_captor", 0),
 		(assign, ":defeat_kind", coop_captive_kind_wilderness),
 		(try_begin),
 			(eq, "$g_battle_result", -1),
-			(le, "$num_routed_us", 0),
-			# Only the initiator's party fought; a B-key joiner's was not in the battle.
-			(dict_has_key, "$coop_dict", "@battle_host_player_name"),
-			(str_store_player_username, s1, ":player_no"),
-			(dict_get_str, s3, "$coop_dict", "@battle_host_player_name"),
-			(str_equals, s1, s3),
-			(assign, ":defeat", 1),
 			(try_begin),
 				(dict_get_int, ":dk_map_type", "$coop_dict", "@map_type"),
 				(eq, ":dk_map_type", coop_battle_type_siege_player_attack),
@@ -20140,21 +20236,44 @@ coop_scripts = [
 					(assign, ":defeat_captor", reg0),
 				(try_end),
 			(try_end),
+
+			# Store a defeat candidate even with zero casualty stacks
+			# (a solo player can lose). A missing captor means escape.
+			(dict_get_int, ":participants", "$coop_dict", "@battle_num_players"),
+			(try_for_range, reg23, 0, ":participants"),
+				(dict_get_str, s10, "$coop_dict", "@battle_player_{reg23}_name"),
+				(dict_get_int, ":id", "$coop_dict", "@battle_player_{reg23}_acctid", 0),
+				(call_script, "script_coop_char_store_dict_name_raw", ":id"),
+				(dict_create, ":cd"),
+				(try_begin),
+					(dict_load_file, ":cd", s11),
+					(dict_has_key, ":cd", "@char_level"),
+					(dict_set_int, ":cd", "@char_pending_kind", ":defeat_kind"),
+					(dict_set_int, ":cd", "@char_pending_captor", ":defeat_captor"),
+					(dict_set_int, ":cd", "@char_battle_pending", 1),
+					(dict_save, ":cd", s11),
+				(try_end),
+				(dict_free, ":cd"),
+			(try_end),
 		(try_end),
 
+		# A participant may already be back on the map. Deliver now to
+		# every ready character in this battle, leaving offline grants
+		# untouched until their next hydration.
+		(try_for_players, ":recipient", 1),
+			(player_is_active, ":recipient"),
+			(player_slot_eq, ":recipient", slot_player_coop_char_state, coop_char_state_ready),
+			(player_get_slot, ":rid", ":recipient", slot_player_coop_steam_acctid),
+			(str_store_player_username, s1, ":recipient"),
+			(call_script, "script_coop_battle_find_participant", "$coop_dict", ":rid"),
+			(ge, reg0, 0),
+			(multiplayer_send_2_int_to_player, ":recipient", multiplayer_event_multiplayer_campaign_server_events, multiplayer_event_multiplayer_campaign_server_event_encounter_resolved, 0),
+			(call_script, "script_coop_apply_pending_battle", ":recipient"),
+			(neq, ":recipient", ":player_no"),
+			(call_script, "script_coop_send_char_sync_to_client", ":recipient"),
+			(call_script, "script_coop_send_party_upgradeable_to_client", ":recipient"),
+		(try_end),
 		(dict_free, "$coop_dict"),
-
-		# Save character with post-battle party state
-		(call_script, "script_coop_save_character", ":player_no"),
-
-		# Tell client to clear encounter -- the caller is a participant of
-		# this battle by construction (gated above by :arp_participant).
-		(multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events, multiplayer_event_multiplayer_campaign_server_event_encounter_resolved, 0),
-
-		(try_begin),
-			(eq, ":defeat", 1),
-			(call_script, "script_coop_player_defeat", ":player_no", ":defeat_captor", ":defeat_kind"),
-		(try_end),
 
 		(display_message, "@[BATTLE RESULTS] applied. Encounter resolved."),
 

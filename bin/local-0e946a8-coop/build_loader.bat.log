@@ -1,0 +1,10 @@
+Compiling coop_loader...
+coop_loader.c
+loader_path.c
+exe_personality.c
+module_dir.c
+Generando código...
+Linking winmm.dll (forwarded exports via .def)...
+   Creando biblioteca bin\winmm_proxy.lib y objeto bin\winmm_proxy.exp
+=== Build successful: winmm.dll ===
+WARN: game not found at C:\Users\Julian\Desktop\WarbandTogether\bin\local-0e946a8-coop -- deploy skipped

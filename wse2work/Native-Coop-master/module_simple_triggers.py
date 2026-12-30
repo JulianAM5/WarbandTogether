@@ -4790,6 +4790,19 @@ simple_triggers = [
           (call_script, "script_coop_char_client_diff_and_send"),
       (try_end),
 
+      # Loot layout received on ev 26. Run once outside the receive
+      # callback, before the poller can request another loot session.
+      (try_begin),
+          (neg|multiplayer_is_server),
+          (multiplayer_is_campaign),
+          (eq, "$g_coop_inv_relayout_pending", 3),
+          (neq, "$g_coop_trade_screen_open", 1),
+          (neq, "$g_coop_inv_screen_open", 1),
+          (assign, "$g_coop_inv_relayout_pending", 0),
+          (call_script, "script_coop_inv_client_relayout"),
+          (call_script, "script_coop_loot_checkpoint", 7),
+      (try_end),
+
       # --- Trade screen close ---
       # trade_screen_open: 0=idle, 1=open (set when trade_sync_done received),
       # 2=close processed. Simple triggers pause during native trade, so
@@ -4840,6 +4853,7 @@ simple_triggers = [
           (neg|multiplayer_is_server),
           (multiplayer_is_campaign),
           (eq, "$g_coop_loot_requested", 0),
+          (eq, "$g_coop_inv_relayout_pending", 0),
           (gt, "$g_coop_loot_available", 0),
           (eq, "$g_coop_inv_sync_ready", 1),
           (eq, "$g_coop_outbox_drained", 1),

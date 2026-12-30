@@ -3,7 +3,7 @@
     {
       "group": "Meta",
       "id": "achievements",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Achievements",
       "note": "Steam achievements are not unlocked in the coop campaign.",
       "status": "Not in coop"
@@ -27,7 +27,7 @@
     {
       "group": "Travel & world map",
       "id": "bandit_lairs",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Bandit lairs",
       "note": "Hideouts appear on the map when a player rides within sight of one, and can be attacked with Fight in Multiplayer Battle.",
       "status": "Works"
@@ -43,7 +43,7 @@
     {
       "group": "Politics & kingdoms",
       "id": "banners",
-      "milestone": "lord",
+      "milestone": "mercenary_vassal",
       "name": "Banners",
       "note": "Your multiplayer banner does not show on your party yet.",
       "status": "Planned"
@@ -51,7 +51,7 @@
     {
       "group": "Combat",
       "id": "battle_auto_resolve",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Sending your troops in without you",
       "note": "You cannot order your troops to fight a battle without you.",
       "status": "Planned"
@@ -59,23 +59,31 @@
     {
       "group": "Coop features",
       "id": "battle_auto_return",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Returning to the campaign after a battle",
-      "note": "",
+      "note": "Participants are recorded on entry. Results wait for offline characters and can reach players already back on the map. Verify a disconnect during combat and a second reconnect after payout.",
       "status": "In testing"
     },
     {
       "group": "Coop features",
       "id": "battle_chooser_empty_state",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Battle chooser when no battle is open",
       "note": "Pressing B when no battle is running does nothing instead of saying so.",
       "status": "Planned"
     },
     {
+      "group": "Combat",
+      "id": "battle_command",
+      "milestone": "military",
+      "name": "Commanding your own troops",
+      "note": "The battle server matches players to their allied parties. Check orders for both players when they bring identical troop types.",
+      "status": "In testing"
+    },
+    {
       "group": "Coop features",
       "id": "battle_end_admin_check",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Only an admin can end a battle",
       "note": "Any player in a battle can end it early through a hidden request; only the host should be able to.",
       "status": "Known issue"
@@ -83,15 +91,15 @@
     {
       "group": "Combat",
       "id": "battle_enemy_hold",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Enemy party held during a player's battle",
-      "note": "While you fight a party, it keeps moving on the world map until the battle ends.",
-      "status": "Known issue"
+      "note": "The game now marks parties in local and dedicated battles to keep them in place. Retest the reported movement during combat and check that parties resume moving afterward.",
+      "status": "In testing"
     },
     {
       "group": "Coop features",
       "id": "battle_hop_host_address",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "LAN joiners reach the battle server",
       "note": "On a LAN, joining players must set the host's address as HostIP in coop.ini or battles will not start for them.",
       "status": "Known issue"
@@ -99,31 +107,55 @@
     {
       "group": "Coop features",
       "id": "battle_inventory_before_spawn",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Changing equipment before spawning in a battle",
       "note": "",
       "status": "Not yet assessed"
     },
     {
+      "group": "Combat",
+      "id": "battle_joiner_defeat",
+      "milestone": "military",
+      "name": "Captivity after joining with B",
+      "note": "After a loss, each participant with no fit troops faces capture. Check field and siege captors, solo players and both return orders. Retreat must never trigger captivity.",
+      "status": "In testing"
+    },
+    {
+      "group": "Combat",
+      "id": "battle_joiner_troops",
+      "milestone": "military",
+      "name": "Bringing troops with B",
+      "note": "During battle setup, a joining player can bring healthy troops from their saved party. Check that reconnecting adds no duplicates.",
+      "status": "In testing"
+    },
+    {
       "group": "Coop features",
       "id": "battle_menus",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "In-battle menus (Esc menu, game rules, troop choice, admin panel)",
       "note": "",
       "status": "In testing"
     },
     {
+      "group": "Combat",
+      "id": "battle_owned_losses",
+      "milestone": "military",
+      "name": "Casualties by party owner",
+      "note": "Each party receives its casualties before sharing victory XP. Kill XP stays with the hero. Verify identical troop types, surgery and repeated reconnects.",
+      "status": "In testing"
+    },
+    {
       "group": "Coop features",
       "id": "battle_pool",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Battle servers and the battle chooser",
-      "note": "",
+      "note": "The initiator connects automatically. Other players can press B to choose an available battle. Verify selection with multiple active slots.",
       "status": "In testing"
     },
     {
       "group": "Lords, ladies & companions",
       "id": "battle_relation_gains",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Relation gains from battles",
       "note": "Helping a lord win a battle does not improve your relation with him yet.",
       "status": "Planned"
@@ -131,7 +163,7 @@
     {
       "group": "Coop features",
       "id": "battle_retreat_fallback",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Retreat when the battle's leader disconnects",
       "note": "If the player who started a battle disconnects, the others cannot retreat and must fight it out.",
       "status": "Planned"
@@ -139,7 +171,7 @@
     {
       "group": "Combat",
       "id": "battle_routing",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Troops fleeing a lost battle",
       "note": "Troops on a battle server never flee, however badly the battle goes.",
       "status": "Planned"
@@ -147,7 +179,7 @@
     {
       "group": "Reports & screens",
       "id": "battle_statistics",
-      "milestone": "full_parity",
+      "milestone": "military",
       "name": "Kill statistics",
       "note": "",
       "status": "Not yet assessed"
@@ -155,7 +187,7 @@
     {
       "group": "Combat",
       "id": "battle_xp_roll_range",
-      "milestone": "full_parity",
+      "milestone": "military",
       "name": "Battle XP roll matches native's range",
       "note": "Internal: battle XP can come out up to 1 percent higher than in single player.",
       "status": "Known issue"
@@ -187,7 +219,7 @@
     {
       "group": "Meta",
       "id": "campaign_pause",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Pausing the campaign (host)",
       "note": "The host's pause command does not actually pause the campaign.",
       "status": "Known issue"
@@ -251,7 +283,7 @@
     {
       "group": "Reports & screens",
       "id": "center_reports",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Center reports (cheat)",
       "note": "Cheat-only report pages are not part of coop.",
       "status": "Not in coop"
@@ -259,7 +291,7 @@
     {
       "group": "Stability",
       "id": "ch125_char_data_dead_arm",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Internal cleanup: unused start-location message",
       "note": "Internal cleanup: an unused network message is still defined.",
       "status": "Planned"
@@ -267,7 +299,7 @@
     {
       "group": "Stability",
       "id": "ch128_string_events",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Battle names pushed to players (faction, troop classes, heroes)",
       "note": "",
       "status": "Not yet assessed"
@@ -283,7 +315,7 @@
     {
       "group": "Meta",
       "id": "character_persistence",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Character saving (per player)",
       "note": "",
       "status": "Works"
@@ -299,7 +331,7 @@
     {
       "group": "Meta",
       "id": "cheats",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Cheats and debug menus",
       "note": "Native cheats are not available in coop; hosts have a separate debug mode.",
       "status": "Not in coop"
@@ -349,15 +381,15 @@
       "id": "companion_talk",
       "milestone": "adventurer",
       "name": "Talking to companions in your party",
-      "note": "",
-      "status": "Not yet assessed"
+      "note": "Talk in the party window opens the character sheet in co-op. Companion dialogue still needs a multiplayer path.",
+      "status": "Planned"
     },
     {
       "group": "Lords, ladies & companions",
       "id": "companions",
       "milestone": "adventurer",
       "name": "Companions",
-      "note": "",
+      "note": "Tavern recruitment has a server handler. Verify payment and party membership after reconnecting. Equipment and dialogue are tracked separately.",
       "status": "In testing"
     },
     {
@@ -371,7 +403,7 @@
     {
       "group": "Coop features",
       "id": "coop_ip_menu",
-      "milestone": "adventurer",
+      "milestone": null,
       "name": "In-game server address menu",
       "note": "Join through the server browser or a Steam invite.",
       "status": "Not in coop"
@@ -387,7 +419,7 @@
     {
       "group": "Meta",
       "id": "custom_battles",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Custom and quick battles",
       "note": "Custom battles are a single-player mode and are not part of the coop campaign.",
       "status": "Not in coop"
@@ -395,7 +427,7 @@
     {
       "group": "Stability",
       "id": "dead_code_cleanup",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Internal code cleanup",
       "note": "Internal cleanup, no effect on play.",
       "status": "Planned"
@@ -428,8 +460,8 @@
       "group": "Politics & kingdoms",
       "id": "diplomacy",
       "milestone": "mercenary_vassal",
-      "name": "Wars, peace and lord politics",
-      "note": "Wars and peace run for the whole world, but lords held in castle prisons never escape yet.",
+      "name": "AI wars, peace and lord politics",
+      "note": "AI kingdoms wage war and make peace. Lords held in castle prisons still lack escape behavior. Player diplomacy is tracked separately.",
       "status": "Partly works"
     },
     {
@@ -443,9 +475,9 @@
     {
       "group": "Travel & world map",
       "id": "encounter_retreat_surrender",
-      "milestone": "adventurer",
-      "name": "Retreating, surrendering and sending troops in without you",
-      "note": "When an enemy attacks you on the map you can simply leave; there is no retreat with a rearguard, no surrender, and no sending your troops in without you.",
+      "milestone": "military",
+      "name": "Retreat with a rearguard or surrender on the map",
+      "note": "The encounter menu still allows leaving without a rearguard or surrender. The initiator can order a retreat during a dedicated battle.",
       "status": "Planned"
     },
     {
@@ -459,7 +491,7 @@
     {
       "group": "Combat",
       "id": "enemy_lord_capture",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Capturing or releasing a beaten lord",
       "note": "Beaten lords are captured or escape automatically; you cannot choose to let them go.",
       "status": "Partly works"
@@ -483,7 +515,7 @@
     {
       "group": "Reports & screens",
       "id": "faction_relations_report",
-      "milestone": "full_parity",
+      "milestone": "mercenary_vassal",
       "name": "Faction relations report",
       "note": "The faction relations report shows outdated relations.",
       "status": "Known issue"
@@ -498,18 +530,34 @@
     },
     {
       "group": "Politics & kingdoms",
+      "id": "fief_economy",
+      "milestone": "mercenary_vassal",
+      "name": "Fief income and improvements",
+      "note": "Collect rents and taxes, pay expenses and build improvements.",
+      "status": "Planned"
+    },
+    {
+      "group": "Politics & kingdoms",
+      "id": "fief_garrisons",
+      "milestone": "mercenary_vassal",
+      "name": "Managing garrisons",
+      "note": "Allow owners to station and withdraw troops and retain the garrison across saves.",
+      "status": "Planned"
+    },
+    {
+      "group": "Politics & kingdoms",
       "id": "fiefs",
-      "milestone": "lord",
-      "name": "Fiefs and their management",
-      "note": "Captured castles and towns go to the players as a group; nobody can own or manage a fief yet.",
+      "milestone": "mercenary_vassal",
+      "name": "Awarding and holding personal fiefs",
+      "note": "Individual ownership and management are missing, including grants offered when swearing fealty.",
       "status": "Planned"
     },
     {
       "group": "Combat",
       "id": "field_battles",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Field battles",
-      "note": "",
+      "note": "Fight locally or request a dedicated battle from the map. Bandit lairs require the battle server.",
       "status": "Works"
     },
     {
@@ -523,7 +571,7 @@
     {
       "group": "Reports & screens",
       "id": "game_log",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Game log",
       "note": "",
       "status": "Not yet assessed"
@@ -547,7 +595,7 @@
     {
       "group": "Stability",
       "id": "hang_report_thread",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Server hang reports show the game's own thread",
       "note": "Internal: a server hang report records the wrong thread, so it takes longer to diagnose.",
       "status": "Known issue"
@@ -563,7 +611,7 @@
     {
       "group": "Stability",
       "id": "hook_bookkeeping_refactor",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Internal engine-hook cleanup",
       "note": "Internal code cleanup, no player-visible effect.",
       "status": "Planned"
@@ -595,9 +643,9 @@
     {
       "group": "Combat",
       "id": "join_ongoing_battles",
-      "milestone": "adventurer",
-      "name": "Joining a battle already under way",
-      "note": "You cannot join a battle that two other armies are already fighting.",
+      "milestone": "military",
+      "name": "Joining a battle between AI armies",
+      "note": "Intervening in a fight between two AI armies is still missing. The B key lists battles opened by players.",
       "status": "Planned"
     },
     {
@@ -611,9 +659,33 @@
     {
       "group": "Towns",
       "id": "joint_tournaments",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Tournaments with several players",
       "note": "Players cannot yet compete in the same tournament.",
+      "status": "Planned"
+    },
+    {
+      "group": "Politics & kingdoms",
+      "id": "kingdom_diplomacy",
+      "milestone": "sovereign",
+      "name": "Player diplomacy",
+      "note": "Let rulers negotiate peace and declare war on behalf of their kingdoms.",
+      "status": "Planned"
+    },
+    {
+      "group": "Politics & kingdoms",
+      "id": "kingdom_government",
+      "milestone": "sovereign",
+      "name": "Governing a kingdom",
+      "note": "Run the court, appoint officials and distribute conquered territory among vassals.",
+      "status": "Planned"
+    },
+    {
+      "group": "Politics & kingdoms",
+      "id": "kingdom_vassals",
+      "milestone": "sovereign",
+      "name": "Recruiting vassals",
+      "note": "Persuade lords to join a player kingdom and track allegiance.",
       "status": "Planned"
     },
     {
@@ -625,9 +697,17 @@
       "status": "In testing"
     },
     {
+      "group": "Combat",
+      "id": "local_battle_losses",
+      "milestone": "military",
+      "name": "Local battles with many troop types",
+      "note": "The local result carries up to ten casualty stacks. Check losses across more than ten troop types against the saved roster.",
+      "status": "Not yet assessed"
+    },
+    {
       "group": "Coop features",
       "id": "local_fight_autojoin",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Joining a server battle right after a local fight",
       "note": "",
       "status": "Not yet assessed"
@@ -635,7 +715,7 @@
     {
       "group": "Combat",
       "id": "local_siege_casualty_leak",
-      "milestone": "mercenary_vassal",
+      "milestone": "military",
       "name": "Garrison losses counted as yours after a local siege",
       "note": "After a siege you lead yourself, you can lose troops of the same type as the defenders.",
       "status": "Known issue"
@@ -643,7 +723,7 @@
     {
       "group": "Combat",
       "id": "local_siege_defenders",
-      "milestone": "mercenary_vassal",
+      "milestone": "military",
       "name": "Lords defending a castle in a local siege",
       "note": "In a siege you lead yourself, lords stationed in the castle do not take part in the defense.",
       "status": "Planned"
@@ -651,10 +731,10 @@
     {
       "group": "Combat",
       "id": "loot",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Battle loot",
-      "note": "After a won battle the loot screen opens on the world map; pick what to keep. Built and waiting for a test.",
-      "status": "In testing"
+      "note": "Picking up loot and returning to the map worked in three consecutive battles. Equipment layout after reconnecting and simultaneous looting by multiple players still need verification.",
+      "status": "Works"
     },
     {
       "group": "Lords, ladies & companions",
@@ -667,15 +747,23 @@
     {
       "group": "Lords, ladies & companions",
       "id": "lord_conversations",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Talking to lords",
-      "note": "You can talk to lords in their halls, but not when you meet them on the map, and some conversation outcomes such as selling a prisoner do not stick yet.",
+      "note": "Talk to lords in halls. On the map you can deliver letters and trained troops, but general conversations are missing. Some hall outcomes, including prisoner sales to lords, do not persist.",
       "status": "Partly works"
+    },
+    {
+      "group": "Politics & kingdoms",
+      "id": "lord_intrigue",
+      "milestone": "lord",
+      "name": "Political intrigue",
+      "note": "Support disputes, gifts and political assignments between nobles.",
+      "status": "Planned"
     },
     {
       "group": "Reports & screens",
       "id": "lord_relations_report",
-      "milestone": "full_parity",
+      "milestone": "mercenary_vassal",
       "name": "Lord relations report",
       "note": "The lord relations list can be slightly off: your honor is not taken into account correctly and lords who changed status may be missing.",
       "status": "Partly works"
@@ -691,7 +779,7 @@
     {
       "group": "Reports & screens",
       "id": "map_context_menu",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Map right-click menu",
       "note": "",
       "status": "Not yet assessed"
@@ -700,8 +788,8 @@
       "group": "Travel & world map",
       "id": "map_conversations",
       "milestone": "adventurer",
-      "name": "Talking to parties on the map",
-      "note": "Talk from the map encounter menu: bandits and deserters ask a toll and leave you alone for three days once paid; manhunters, farmers and caravans can be chatted with. Lords on the map, demanding surrender and robbing caravans or farmers are not in yet.",
+      "name": "Map conversations and tolls with common parties",
+      "note": "Pay bandits or deserters for three days of safe passage from that group. Talk to farmers, caravans and manhunters. General lord dialogue, demands for surrender and robbery are still missing.",
       "status": "Works"
     },
     {
@@ -709,13 +797,13 @@
       "id": "map_encounters",
       "milestone": "adventurer",
       "name": "Map encounters",
-      "note": "Every party you meet on the map is treated as hostile for now.",
+      "note": "Both combat options are hidden when the other party belongs to your kingdom. Some groups also offer conversation or a toll. Full encounter choices are still missing.",
       "status": "Partly works"
     },
     {
       "group": "Travel & world map",
       "id": "map_party_icon",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Party icon on the map (rider, camp)",
       "note": "Your party shows a rider on the map when you have a horse equipped. The camp icon is not shown yet. Built and waiting for a test.",
       "status": "In testing"
@@ -731,7 +819,7 @@
     {
       "group": "Reports & screens",
       "id": "map_texts",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Date and money texts",
       "note": "",
       "status": "In testing"
@@ -787,7 +875,7 @@
     {
       "group": "Coop features",
       "id": "multi_battle_concurrency",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Several battles at once",
       "note": "",
       "status": "In testing"
@@ -811,7 +899,7 @@
     {
       "group": "Reports & screens",
       "id": "notes",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Notes and encyclopedia",
       "note": "The Notes screen shows outdated or empty information about lords, towns and kingdoms.",
       "status": "Known issue"
@@ -819,7 +907,7 @@
     {
       "group": "Reports & screens",
       "id": "notes_info_pages",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Game concepts pages",
       "note": "",
       "status": "In testing"
@@ -827,7 +915,7 @@
     {
       "group": "Meta",
       "id": "options",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Options and controls",
       "note": "",
       "status": "Not yet assessed"
@@ -860,14 +948,14 @@
       "group": "Politics & kingdoms",
       "id": "player_kingdom",
       "milestone": "sovereign",
-      "name": "The player's kingdom",
-      "note": "Founding and ruling your own kingdom is not available yet.",
+      "name": "Founding a kingdom",
+      "note": "Players can serve existing kingdoms. Founding an independent kingdom is still missing.",
       "status": "Planned"
     },
     {
       "group": "Towns",
       "id": "prison",
-      "milestone": "lord",
+      "milestone": "adventurer",
       "name": "Town prison",
       "note": "Town and castle prisons cannot be visited yet.",
       "status": "Planned"
@@ -907,7 +995,7 @@
     {
       "group": "Coop features",
       "id": "pvp_battles",
-      "milestone": "mercenary_vassal",
+      "milestone": "sovereign",
       "name": "Battles between players of enemy kingdoms",
       "note": "Players on opposite sides of a war cannot fight each other yet.",
       "status": "Planned"
@@ -1037,23 +1125,31 @@
       "id": "quests_kingdom",
       "milestone": "mercenary_vassal",
       "name": "Army and kingdom quests",
-      "note": "Army and kingdom quests aren't in yet; they need joining a kingdom first.",
+      "note": "Serving a kingdom has been implemented. Army orders and kingdom assignments still need co-op quest handling.",
       "status": "Planned"
     },
     {
       "group": "Quests",
       "id": "quests_lord",
-      "milestone": "mercenary_vassal",
-      "name": "Lord quests",
-      "note": "Lords can ask you to deliver a message, raise troops, or destroy a bandit hideout near their town. Messages and troops can be handed over in the hall or on the map; their other quests aren't in yet.",
+      "milestone": "military",
+      "name": "Lord quests for letters, troops and lairs",
+      "note": "Deliver messages, raise troops and destroy bandit lairs. Hand over letters and troops in a hall or on the map.",
       "status": "Works"
+    },
+    {
+      "group": "Quests",
+      "id": "quests_lord_remaining",
+      "milestone": "military",
+      "name": "Further lord assignments",
+      "note": "Adapt tasks such as tax collection, fugitive hunts, debt collection and espionage.",
+      "status": "Planned"
     },
     {
       "group": "Quests",
       "id": "quests_mayor",
       "milestone": "adventurer",
-      "name": "Guild master quests",
-      "note": "",
+      "name": "Guild master quest offers",
+      "note": "Eight guild jobs have co-op handlers. See the individual entries for limitations and outstanding tests.",
       "status": "Works"
     },
     {
@@ -1075,7 +1171,7 @@
     {
       "group": "Reports & screens",
       "id": "reports",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Reports",
       "note": "The Reports menu shows placeholder values instead of your own renown, honor, party size, morale and companions.",
       "status": "Known issue"
@@ -1083,7 +1179,7 @@
     {
       "group": "Meta",
       "id": "retirement",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Retirement and game end",
       "note": "Retirement is not part of coop; your character stays saved on the server.",
       "status": "Not in coop"
@@ -1099,7 +1195,7 @@
     {
       "group": "Travel & world map",
       "id": "sea_travel",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Sea travel",
       "note": "Sea travel is a cheat-only option in native Warband and is not part of coop.",
       "status": "Not in coop"
@@ -1123,15 +1219,15 @@
     {
       "group": "Towns",
       "id": "shared_visits",
-      "milestone": "full_parity",
+      "milestone": "adventurer",
       "name": "Visiting a town together",
-      "note": "Only one player can visit a town at a time for now; visiting together is planned for the end of the roadmap.",
+      "note": "A settlement accepts one visitor at a time. Test shared access alongside merchant stock and simultaneous purchases.",
       "status": "Planned"
     },
     {
       "group": "Combat",
       "id": "siege_camp",
-      "milestone": "mercenary_vassal",
+      "milestone": "military",
       "name": "Besieging: siege camp, ladders, towers and parley",
       "note": "Sieges start straight away: there is no siege camp, no ladders or towers to build and no talks with the defenders.",
       "status": "Planned"
@@ -1141,13 +1237,21 @@
       "id": "siege_conquest_claim",
       "milestone": "mercenary_vassal",
       "name": "Claiming a conquered castle or town",
-      "note": "Captured castles and towns go to a shared player faction; you cannot claim them for yourself yet.",
+      "note": "A conquest changes faction. Players cannot yet petition for a captured center as a personal fief.",
       "status": "Planned"
     },
     {
       "group": "Combat",
+      "id": "siege_conquest_faction",
+      "milestone": "military",
+      "name": "Faction receiving a conquest",
+      "note": "The captor's kingdom takes the center. Independent players use the shared player faction. If the initiator is offline, the returning participant can determine ownership. Test with two kingdoms.",
+      "status": "In testing"
+    },
+    {
+      "group": "Combat",
       "id": "siege_defense",
-      "milestone": "mercenary_vassal",
+      "milestone": "military",
       "name": "Defending a besieged castle or town",
       "note": "You cannot help defend a castle or town under siege.",
       "status": "Planned"
@@ -1155,15 +1259,15 @@
     {
       "group": "Combat",
       "id": "sieges",
-      "milestone": "mercenary_vassal",
+      "milestone": "military",
       "name": "Assaulting a castle or town",
-      "note": "",
+      "note": "Launch a direct local or dedicated assault against the garrison. Preparation, defense and ownership are tracked separately.",
       "status": "Works"
     },
     {
       "group": "Stability",
       "id": "simulated_battle_player_leak",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "Players inside a besieged center keep their troops",
       "note": "A player waiting inside a town or castle that comes under AI assault can lose troops without being asked.",
       "status": "Known issue"
@@ -1171,7 +1275,7 @@
     {
       "group": "Towns",
       "id": "sneaking",
-      "milestone": "mercenary_vassal",
+      "milestone": "military",
       "name": "Sneaking into enemy towns",
       "note": "Sneaking into enemy towns is not available yet.",
       "status": "Planned"
@@ -1179,7 +1283,7 @@
     {
       "group": "Towns",
       "id": "special_places",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Zendar, the inn, the salt mine and Dhorak Keep",
       "note": "Places that native Warband never shows on the map are not part of coop.",
       "status": "Not in coop"
@@ -1219,7 +1323,7 @@
     {
       "group": "Coop features",
       "id": "steam_identity_check",
-      "milestone": "adventurer",
+      "milestone": null,
       "name": "Checking a player's Steam identity",
       "note": "Steam ids are not verified by the host; protect your server with a password.",
       "status": "Not in coop"
@@ -1341,7 +1445,7 @@
       "id": "trade_server_pricing",
       "milestone": "adventurer",
       "name": "Server-checked trade prices",
-      "note": "The server does not yet check what you paid when trading with a merchant.",
+      "note": "The server checks for an active merchant and caps sales at the merchant's available gold. It still accepts the reported balance without recalculating item prices.",
       "status": "Partly works"
     },
     {
@@ -1355,7 +1459,7 @@
     {
       "group": "Meta",
       "id": "tutorial",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Tutorial",
       "note": "The tutorial is single-player only; learn the basics there before joining a coop campaign.",
       "status": "Not in coop"
@@ -1363,7 +1467,7 @@
     {
       "group": "Coop features",
       "id": "unjoined_battle_release",
-      "milestone": "adventurer",
+      "milestone": "military",
       "name": "A battle nobody reaches is called off",
       "note": "If nobody manages to join a battle, it is called off after about a minute and the enemy party moves on.",
       "status": "Works"
@@ -1371,7 +1475,7 @@
     {
       "group": "Meta",
       "id": "unused_native",
-      "milestone": "full_parity",
+      "milestone": null,
       "name": "Unused native content",
       "note": "Leftover content that native Warband never uses is not part of coop.",
       "status": "Not in coop"
@@ -1379,7 +1483,7 @@
     {
       "group": "Politics & kingdoms",
       "id": "vassal_politics",
-      "milestone": "lord",
+      "milestone": "mercenary_vassal",
       "name": "Politics as a vassal (favours, prisoners for the liege, truces)",
       "note": "",
       "status": "Not yet assessed"
@@ -1403,7 +1507,7 @@
     {
       "group": "Combat",
       "id": "village_raids",
-      "milestone": "mercenary_vassal",
+      "milestone": "military",
       "name": "Raiding villages",
       "note": "You cannot raid villages yet.",
       "status": "Planned"
@@ -1459,39 +1563,39 @@
   ],
   "milestones": [
     {
-      "done": 35,
+      "done": 33,
       "id": "adventurer",
-      "name": "Adventurer",
-      "summary": "Travel, fight bandits, loot, trade, recruit, pay wages, be captured and escape, use taverns, the arena and tournaments, hire companions, do village work and early quests.",
-      "total": 124
+      "name": "Phase 1. Adventurer",
+      "summary": "Build a party, manage supplies, explore settlements and complete early quests. Stabilize saving, trading and companion equipment before expanding town activities.",
+      "total": 115
     },
     {
-      "done": 1,
+      "done": 6,
+      "id": "military",
+      "name": "Phase 2. Military campaign",
+      "summary": "Make battle outcomes consistent for every participant. Complete encounter choices, lord quests, village raids and both sides of a siege.",
+      "total": 41
+    },
+    {
+      "done": 0,
       "id": "mercenary_vassal",
-      "name": "Mercenary & vassal",
-      "summary": "Take contracts, follow marshal campaigns, swear fealty, receive a fief, do kingdom quests.",
-      "total": 18
+      "name": "Phase 3. Mercenary and vassal",
+      "summary": "Verify contracts and oaths across reconnects. Join marshal campaigns, earn land and manage garrisons, taxes and improvements.",
+      "total": 16
     },
     {
       "done": 0,
       "id": "lord",
-      "name": "Lord",
-      "summary": "Run fiefs and enterprises, court and marry, attend feasts, deal with lord politics.",
-      "total": 8
+      "name": "Phase 4. Nobility and economy",
+      "summary": "Invest in enterprises, marry, host feasts, send companions on missions and influence other lords.",
+      "total": 5
     },
     {
       "done": 0,
       "id": "sovereign",
-      "name": "Sovereign",
-      "summary": "Found a kingdom, back a claimant, recruit lords, run the realm.",
-      "total": 2
-    },
-    {
-      "done": 10,
-      "id": "full_parity",
-      "name": "Full parity",
-      "summary": "Everything left, including meta and reports.",
-      "total": 29
+      "name": "Phase 5. Sovereignty",
+      "summary": "Found a kingdom or back a claimant. Recruit vassals, govern territory, conduct diplomacy and resolve conflicts between players.",
+      "total": 6
     }
   ],
   "schema_version": 1

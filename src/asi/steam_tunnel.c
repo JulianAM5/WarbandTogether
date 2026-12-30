@@ -1087,6 +1087,13 @@ void steam_tunnel_start(const steam_cfg_t *cfg) {
     g_start_tick = GetTickCount();
     InitializeCriticalSection(&g_evq_cs);
     InitializeCriticalSection(&g_invite_cs);
+#ifdef WT_LOCAL_TWO_PLAYERS
+    /* Test ASI only. Keep the LAN return driver and empty queues, but
+       never register invites or publish the same Steam ID for both seats.
+       Account zero selects the module's normal profile-name save keys. */
+    coop_log("[test] LAN only, characters keyed by multiplayer profile name\n");
+    return;
+#endif
     if (cfg->role == STEAM_ROLE_CLIENT)
         g_tun.client_state = STEAM_CLI_PENDING;
     h = CreateThread(NULL, 0, steam_tunnel_thread, NULL, 0, NULL); /* always: even role OFF needs the thread to pump invite callbacks */

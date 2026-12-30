@@ -1,0 +1,38 @@
+Compiling plugin_main.cpp...
+plugin_main.cpp
+Compiling campaign module...
+coop_campaign.c
+campaign_ipc.c
+battle_end.c
+coop_config.c
+coop_gvars.c
+set_xp.c
+Generando código...
+Compiling shared modules...
+battle_net.c
+exe_personality.c
+hook.c
+crash_report.c
+crash_ring.c
+crash_watchdog.c
+crash_classify.c
+module_dir.c
+wsedict.c
+modglobals.c
+warband_addrs_wse2.c
+nettune.c
+xp.c
+Generando código...
+Compiling ENet...
+callbacks.c
+compress.c
+host.c
+list.c
+packet.c
+peer.c
+protocol.c
+win32.c
+Generando código...
+Linking CoopWSEPlugin.dll...
+=== Build successful: CoopWSEPlugin.dll ===
+WARN: game not found at C:\Users\Julian\Desktop\WarbandTogether\bin\local-0e946a8-coop -- deploy skipped
