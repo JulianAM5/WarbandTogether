@@ -65,6 +65,24 @@ class CampaignTests(unittest.TestCase):
         self.store.activate(2)
         self.assertEqual(self.image(), self.start)
 
+    def test_server_branch_survives_resume_but_changes_on_switch_and_restore(self):
+        def activate(slot, restore=None):
+            self.store.activate(slot, restore)
+            cfg = storage.decode((self.live / "coop server cfg initial.wsedict").read_bytes())
+            self.assertEqual(cfg["initial"], "0" if self.store.world(slot).exists() else "1")
+            branch = int(cfg["branch"])
+            self.assertGreater(branch, 0)
+            self.assertLess(branch, 2**31)
+            return branch
+
+        original = activate(2)
+        self.assertNotEqual(activate(3), original)
+        self.assertEqual(activate(2), original)
+        restored = activate(2, "latest")
+        self.assertNotEqual(restored, original)
+        self.assertEqual(activate(2), restored)
+        self.assertNotEqual(activate(2, "latest"), restored)
+
     def test_client_queue_cannot_cross_campaigns_or_restore(self):
         client = self.live.parents[1] / "Player1"
         queue = client / "WSE/WTLocalTest/coop client outbox.wsedict"

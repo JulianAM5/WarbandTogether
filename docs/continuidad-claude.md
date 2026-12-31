@@ -6,7 +6,9 @@ El objetivo es trasladar la campaña de Mount & Blade Warband Native a un mundo 
 
 ## Antes de editar
 
-Trabajar sobre la carpeta local de Julián. Al preparar esta guía, el último commit era `5036a05` y parte del trabajo posterior estaba sin confirmar. Revisar `git status --short` además de `git diff`. Una copia de GitHub podría omitir archivos nuevos como `module_coop_defeat.py`, `coop_campaign_store.py`, `coop_prepare_campaign.bat`, el lanzador B y las pruebas. Conservar los cambios locales.
+Partir de la última versión de `main` de [JulianAM5/WarbandTogether](https://github.com/JulianAM5/WarbandTogether). Revisar `git status --short` y `git diff` para preservar cualquier trabajo local.
+
+El gestor escribe `initial` y `branch` en `coop server cfg initial.wsedict`. La rama se deriva de la identidad de campaña y de la última restauración. Se conserva al reanudar, incluso tras visitar otra campaña, y cambia al restaurar una copia. La prueba `test_server_branch_survives_resume_but_changes_on_switch_and_restore` verifica el archivo que lee el servidor. Las 17 pruebas automatizadas pasan. Para actualizar desde una versión que omitía `branch`, terminar primero las batallas locales pendientes y confirmar la entrega de sus resultados, ya que las fichas con rama cero dejan de coincidir.
 
 Consultar el [roadmap](../ROADMAP.md) y su [versión JSON](../roadmap.json) juntos. La [auditoría de derrotas](auditoria-derrotas-cautiverio.md) compara con Native y define las pruebas. Sus hallazgos originales preceden a la etapa 1. En D6, interrumpir el envío del informe WSE antes de la confirmación del servidor. La referencia al antiguo INI quedó obsoleta. Buscar las funciones por nombre porque las líneas cambiaron.
 

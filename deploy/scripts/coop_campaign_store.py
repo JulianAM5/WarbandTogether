@@ -227,8 +227,13 @@ class Campaigns:
             self.attach(slot)
         self.ensure(slot, restore, repair)
         flag = b"0" if self.world(slot).exists() else b"1"
+        # Bind local battle tickets to this campaign and restoration branch.
+        epoch = self.folder(slot) / "branch.json"
+        identity = self.identity(slot)["id"] + (get(epoch) if epoch.exists() else "")
+        branch = str(1 + int(digest(identity.encode())[:7], 16)).encode()
         write(self.active / "coop server cfg initial.wsedict",
-              struct.pack("<4sIIII", b"DESW", 2, 1, 7, 1) + b"initial" + flag)
+              struct.pack("<4sIIII", b"DESW", 2, 2, 7, 1) + b"initial" + flag
+              + struct.pack("<II", 6, len(branch)) + b"branch" + branch)
         print(f"Campana {self.module} / slot {slot} / {self.identity(slot)['id']}", flush=True)
 
     def client(self, root, slot):
