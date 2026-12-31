@@ -291,11 +291,11 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Only an admin can end a battle | In testing | The battle server checks administrator rights and round state. Verify both roles when a round is ending. |
 | Retreat when the battle's leader disconnects | In testing | The host has priority. The earliest registered participant still present takes over on disconnect. Recheck the returning host and a simultaneous order. |
 | Several battles at once | In testing |  |
-| Freeing a captured player | In testing | Engine tests cover AI victories, every change of fortress owner, two captives of one captor and a failed rescue. In play, a rescuer lost to the same bandits and was captured too. Verify winning local and shared battles and a storming. |
+| Freeing a captured player | In testing | The captive's escape deadline waits while a player fights the captor. Engine tests cover local victories and stormings, AI victories, changes of fortress owner and failed rescues. In play, AI victory freed a captive. Verify a shared-battle victory and a storming with two clients. |
 | LAN joiners reach the battle server | Known issue | On a LAN, joining players must set the host's address as HostIP in coop.ini or battles will not start for them. |
 | Rescuing an offline player | In testing | Beating the captor or any change of the fortress owner frees an absent captive, even if the fortress is retaken before they return. Tested in the engine. Play R2 and R3 with a saved world. |
 | Battle chooser when no battle is open | Planned | Pressing B when no battle is running does nothing instead of saying so. |
-| Finding a captured ally | In testing | H on the map lists captured players, absent ones included. The captor shows who it holds beside its name, only while you can see it, and both clear on release. Verify with two clients. |
+| Finding a captured ally | In testing | H on the map lists captured players, absent ones included, and was confirmed in play. The captor shows who it holds beside its name, only while you can see it. Verify that label with two clients. |
 | Changing equipment before spawning in a battle | Not yet assessed |  |
 | Joining a server battle right after a local fight | Not yet assessed |  |
 

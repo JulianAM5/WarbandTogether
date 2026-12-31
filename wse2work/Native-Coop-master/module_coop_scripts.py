@@ -11019,8 +11019,11 @@ coop_scripts = [
 
 	# Per campaign hour (coop_player_hour_tick). A captor that no longer
 	# holds the player (disbanded, beaten, its id reused) counts as an escape.
-	# A pending ransom offer waits for the player's answer. Nothing moves
-	# while a delivery is blocked: it could not be saved.
+	# A pending ransom offer waits for the player's answer. The deadline also
+	# waits while a player fights the captor, or the captive would be gone
+	# before the rescue is won; a fight that never reports back stops
+	# counting. Nothing moves while a delivery is blocked: it could not be
+	# saved.
 	("coop_captivity_tick", [
 		(store_script_param, ":player_no", 1),
 		(try_begin),
@@ -11046,7 +11049,17 @@ coop_scripts = [
 			(else_try),
 				(ge, ":now", ":until"),
 				(player_slot_eq, ":player_no", slot_player_coop_captive_ransom, 0),
+				(player_get_slot, ":captor", ":player_no", slot_player_coop_captor),
+				(store_add, ":latest", ":until", coop_captive_rescue_wait_hours),
 				(try_begin),
+					(lt, ":now", ":latest"),
+					(call_script, "script_cf_coop_captor_fights_player", ":captor"),
+					(try_begin),
+						(eq, ":now", ":until"),
+						(str_store_player_username, s0, ":player_no"),
+						(display_message, "@[CAPTIVITY] {s0}: deadline waits, a player is fighting the captor"),
+					(try_end),
+				(else_try),
 					(eq, ":kind", coop_captive_kind_castle),
 					(call_script, "script_coop_captivity_castle_check", ":player_no"),
 				(else_try),

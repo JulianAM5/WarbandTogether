@@ -95,6 +95,9 @@ defeat_scripts = [
         (call_script, "script_coop_quest_dict_save", ":p"),
         (eq, "$g_delivery_error", 0),
         (player_set_slot, ":p", slot_local_ticket, ":ticket"),
+        (store_current_hours, ":until"),
+        (val_add, ":until", coop_captive_rescue_wait_hours),
+        (party_set_slot, ":target", slot_party_coop_local_fight_until, ":until"),
         (assign, reg0, ":ticket"),
     ]),
 
@@ -271,6 +274,7 @@ defeat_scripts = [
                 (party_is_active, ":target"),
                 (party_get_template_id, ":live", ":target"),
                 (eq, ":live", ":template"),
+                (party_set_slot, ":target", slot_party_coop_local_fight_until, 0),
             (else_try),
                 (assign, ":target", 0),
                 (assign, ":center", 0),
@@ -559,6 +563,17 @@ defeat_scripts.extend([
         (this_or_next|lt, ":faction", 0),
         (this_or_next|eq, ":faction", ":live"),
         (neg|is_between, ":captor", centers_begin, centers_end),
+    ]),
+
+    # A player is fighting this captor, on a battle server or in a local
+    # mission. The captive's deadline waits for the outcome.
+    ("cf_coop_captor_fights_player", [
+        (store_script_param, ":captor", 1),
+        (party_get_slot, ":mark", ":captor", slot_party_coop_battle_slot),
+        (party_get_slot, ":until", ":captor", slot_party_coop_local_fight_until),
+        (store_current_hours, ":now"),
+        (this_or_next|is_between, ":mark", 1, coop_battle_num_slots + 1),
+        (gt, ":until", ":now"),
     ]),
 
     ("cf_coop_player_still_held", [

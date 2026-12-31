@@ -2136,6 +2136,13 @@ slot_player_coop_captor_faction = 95
 slot_party_coop_captor_token = 609   # party slots are one namespace; 608 = slot_party_coop_toll_until
 # Client only: the svs_* state last shown beside a center's name.
 slot_party_coop_shown_state = 610
+# A client is fighting this party or storming this center in a local mission:
+# campaign hour at which that stops counting if no result ever arrives.
+slot_party_coop_local_fight_until = 611
+# How long a captive's deadline waits for such a fight. A campaign hour is
+# about four seconds, so this is some three minutes. Kept short on purpose: a
+# captive who goes free early matters less than one kept waiting.
+coop_captive_rescue_wait_hours = 45
 # Serving a kingdom (coop_kingdom_*): the kingdom the player serves (0 =
 # independent) and 1 once they swore fealty. Cached from the char dict
 # (@char_kingdom, @char_kingdom_homage) at hydrate and on every change.

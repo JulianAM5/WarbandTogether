@@ -45,12 +45,19 @@ El código está en [module_coop_scripts.py](../wse2work/Native-Coop-master/modu
 
 **Visto en partida el 30-12-2026, con la etapa 2.** Según los registros de la campaña B, los bandidos capturaron a Bubu_2 con plazo hasta la hora 162. El servidor se reinició, Bubu luchó contra ellos, perdió y quedó preso del mismo grupo. Bubu_2 volvió en la hora 172 y salió por fuga. Coincide con C1 y con la primera mitad de R4.
 
+**Segunda partida del 30-12-2026, con la etapa 3.** Julián confirma que la tecla H funciona y que vencer al captor libera al cautivo. Los registros aportan dos matices.
+
+- A las 21:03:34 Bubu_2 salió liberado (estado 7) porque su captor cayó sin que combatiera ningún jugador. Es la ruta de R3.
+- A las 21:05:50 salió por fuga (estado 4) mientras Bubu aún peleaba contra su captor en el servidor dedicado. La victoria se aplicó a las 21:06:33. R1 en dedicado sigue sin confirmar.
+
+**Plazo durante el rescate.** Las 18–29 horas de campaña equivalen a unos dos minutos reales, así que el cautivo escapaba antes de la victoria. Ahora `coop_captivity_tick` espera mientras un jugador pelea contra el captor (`cf_coop_captor_fights_player`). En el dedicado usa `slot_party_coop_battle_slot`. En local, también en asaltos, usa `slot_party_coop_local_fight_until`, que se borra con el resultado y caduca si el rescatador no vuelve. La espera máxima es de 45 horas de campaña, unos tres minutos reales, por decisión de Julián. En local cuenta desde que empieza el combate. En el dedicado, desde que vence el plazo. En un combate más largo el cautivo puede escapar antes de la victoria. Si el rescate fracasa, el cautivo escapa en la hora siguiente. En una fortaleza se reanuda la tirada. Pasó 12 comprobaciones en el motor, con victoria, retirada, abandono y asalto locales reales.
+
 **Pendiente en partida.**
 
-- **R1.** Vencer al captor en combate local y en el dedicado.
-- **R2.** Conquistar la fortaleza con el cautivo desconectado, guardar y comprobar su regreso.
-- **R3.** Liberación por la IA con ambos conectados. La reutilización real de un ID no se pudo provocar.
-- **Interfaz.** Tecla H, etiqueta del captor al entrar y salir de la vista, avisos de liberación, y rescate con el menú de oferta abierto.
+- **R1.** Vencer al captor en combate local y en el dedicado. El cautivo debe leer que sus captores han sido derrotados, no que ha escapado.
+- **R2.** Conquistar la fortaleza con el cautivo desconectado, guardar y comprobar su regreso. Julián la da por buena sin haberla probado.
+- **R3.** La reutilización real de un ID no se pudo provocar.
+- **Interfaz.** Etiqueta del captor al entrar y salir de la vista, avisos de liberación, y rescate con el menú de oferta abierto.
 
 La participación del cautivo en su propia liberación es una decisión opcional posterior.
 
