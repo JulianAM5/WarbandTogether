@@ -190,6 +190,9 @@ for %%F in (coop_campaign_server.bat coop_battle_server_0.bat coop_battle_server
     echo   %%F
 )
 
+copy /y "%REPO_ROOT%\deploy\scripts\coop_campaign_store.py" "%STAGE_DIR%\" >nul || (%PKG_FAILED%)
+copy /y "%REPO_ROOT%\tools\audit_saves.py" "%STAGE_DIR%\" >nul || (%PKG_FAILED%)
+copy /y "%REPO_ROOT%\deploy\scripts\coop_prepare_campaign.bat" "%STAGE_DIR%\" >nul || (%PKG_FAILED%)
 REM ---- Module data ------------------------------------------------------
 
 echo [package_mod] Copying module data from %GAME_DIR%\Modules\%MODULE_NAME%...

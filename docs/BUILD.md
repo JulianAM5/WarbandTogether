@@ -99,6 +99,7 @@ After building the module, copy the server configs and launch scripts into the g
 cp deploy/configs/*.txt             "<game>/Configs/"
 cp deploy/configs/server_config.ini "<game>/"
 cp deploy/scripts/*.bat             "<game>/"
+cp deploy/scripts/coop_campaign_store.py tools/audit_saves.py "<game>/"
 cp deploy/coop.ini                  "<game>/"
 ```
 

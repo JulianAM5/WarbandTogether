@@ -1323,25 +1323,11 @@ coop_scripts = [
 
     (multiplayer_send_3_int_to_player, ":player_no", multiplayer_event_coop_send_to_player, coop_event_round, "$coop_round", "$coop_battle_started"), #start welcome message after getting team data
 
-    # Initiator identity is battle-scoped: the engine wipes client module
-    # globals on every server join, so campaign-set state never survives
-    # the hop. Re-derive it from the battle dict (the same source the
-    # retreat verification trusts) and push it like every other per-join
-    # datum. Also restores retreat rights to an initiator who rejoins.
+    # No authority before hydration. The round tick elects a commander.
     (try_begin),
       (multiplayer_is_dedicated_server),
-      (str_store_player_username, s1, ":player_no"),
       (assign, ":is_init", 0),
-      (dict_create, ":ji_dict"),
-      (try_begin),
-        (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
-        (dict_load_file, ":ji_dict", s41, 2),
-        (dict_has_key, ":ji_dict", "@battle_host_player_name"),
-        (dict_get_str, s2, ":ji_dict", "@battle_host_player_name"),
-        (str_equals, s1, s2),
-        (assign, ":is_init", 1),
-      (try_end),
-      (dict_free, ":ji_dict"),
+      (player_set_slot, ":player_no", slot_retreat_hint, -1),
       (multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_coop_send_to_player, coop_event_return_is_initiator, ":is_init"),
     (try_end),
 #	 #(display_message, "str_revision"),
@@ -1777,6 +1763,8 @@ coop_scripts = [
           (try_end),
         (else_try),
           (eq, ":event_subtype", coop_event_end_battle),
+          (player_is_admin, ":player_no"),
+          (eq, "$g_round_ended", 0),
           (try_begin),
             (eq, "$coop_battle_started", 1),
             (call_script, "script_coop_copy_parties_to_file_mp"),
@@ -1787,35 +1775,15 @@ coop_scripts = [
           (try_end),
         (else_try),
           (eq, ":event_subtype", coop_event_battle_retreat),
-          # A9 initiator retreat: server-authoritative. Verify the sender
-          # against @battle_host_player_name (written at battle-write time
-          # on the campaign server = the initiator's username), then end
-          # the round with no winner: $coop_winner_team stays -1, so the
-          # dict writer emits @battle_result 0 and the campaign apply runs
-          # the casualties-only retreat path.
-          (str_store_player_username, s1, ":player_no"),
           (try_begin),
             (multiplayer_is_dedicated_server),
             (eq, "$coop_battle_started", 1),
             (eq, "$g_round_ended", 0),
-            (assign, ":retreat_verified", 0),
-            (dict_create, ":ret_dict"),
-            (str_clear, s2),
-            (try_begin),
-              (call_script, "script_coop_battle_slot_dict_name", "$coop_battle_slot"),
-              (dict_load_file, ":ret_dict", s41, 2),
-              (dict_has_key, ":ret_dict", "@battle_host_player_name"),
-              (dict_get_str, s2, ":ret_dict", "@battle_host_player_name"),
-              (str_equals, s1, s2),
-              (assign, ":retreat_verified", 1),
-            (try_end),
-            (dict_free, ":ret_dict"),
-            (try_begin),
-              (eq, ":retreat_verified", 0),
-              (display_message, "@[RETREAT] rejected: sender={s1} initiator={s2}"),
-            (try_end),
-            (eq, ":retreat_verified", 1),
-            (display_message, "@[RETREAT] {s1} sounds the retreat -- battle abandoned."),
+            (call_script, "script_coop_retreat_commander"),
+            (gt, reg0, 0),
+            (eq, reg0, ":player_no"),
+            (str_store_player_username, s1, ":player_no"),
+            (display_message, "@[RETREAT] {s1} orders withdrawal."),
             (get_max_players, ":rt_num_players"),
             (try_for_range, ":rt_player", 1, ":rt_num_players"),
               (player_is_active, ":rt_player"),
@@ -2471,7 +2439,7 @@ coop_scripts = [
         (assign, "$coop_last_hero_received", ":hero_troop"), #remember troop to receive name
       (else_try),
         (eq, ":event_subtype", coop_event_battle_retreat),
-        (display_message, "@The initiator has sounded the retreat -- returning to the campaign.", 0xFFFFAA44),
+        (display_message, "@The commander has sounded the retreat -- returning to the campaign.", 0xFFFFAA44),
       (else_try),
         (eq, ":event_subtype", coop_event_return_to_campaign),
         # Battle over: the ASI's 500 ms modglobals thread reads this global
@@ -7925,13 +7893,8 @@ coop_scripts = [
       # back through the unchanged debrief + event-17 pipeline.
       (store_script_param, ":wall_scene", 2),
       (store_script_param, ":with_belfry", 3),
-      (party_clear, "p_coop_local_player_cas"),
       (party_clear, "p_coop_local_enemy_cas"),
       (assign, "$g_coop_local_cas_recording", 1),
-      (call_script, "script_coop_my_party"),
-      (call_script, "script_party_count_members_with_full_health", reg0),
-      (assign, "$g_coop_local_fit_start", reg0),
-      (assign, "$g_coop_local_allies_fallen", 0),
       (assign, "$g_battle_result", 0),
       (assign, "$g_engaged_enemy", 1),
       (assign, "$g_encountered_party", "$g_coop_center_party"),
@@ -8003,6 +7966,7 @@ coop_scripts = [
         # 25 + surgery, capped at 100. The 25% base applies even at surgery 0.
         (try_begin),
           (neg|troop_is_hero, ":troop_id"),
+          (ge, ":surgery", 0),
           (store_add, ":wound_pct", ":surgery", 25),
           (val_min, ":wound_pct", 100),
           (assign, ":end", ":dead"),
@@ -8445,6 +8409,10 @@ coop_scripts = [
            (dict_set_int, "$coop_char_dict", "@char_pending_captor", ":pv"),
            (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_kind", 0),
            (dict_set_int, "$coop_char_dict", "@char_pending_kind", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_template", -2),
+           (dict_set_int, "$coop_char_dict", "@char_pending_template", ":pv"),
+           (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_faction", -1),
+           (dict_set_int, "$coop_char_dict", "@char_pending_faction", ":pv"),
        (try_end),
        (dict_set_int, "$coop_char_dict", "@char_battle_pending", ":preserved_pending"),
        (dict_set_int, "$coop_char_dict", "@char_pending_party_xp", ":preserved_party_xp"),
@@ -8649,6 +8617,21 @@ coop_scripts = [
            (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_pending_cas_{reg22}_wnd"),
            (dict_set_int, "$coop_char_dict", "@char_pending_cas_{reg22}_wnd", ":pv"),
        (try_end),
+       (store_current_hours, ":first_hour"),
+       (dict_get_int, ":first_hour", "$coop_char_preserve_dict", "@char_luck_start", ":first_hour"),
+       (dict_set_int, "$coop_char_dict", "@char_luck_start", ":first_hour"),
+       (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_defeats", 0),
+       (dict_set_int, "$coop_char_dict", "@char_defeats", ":pv"),
+       (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_local_ticket", 0),
+       (dict_set_int, "$coop_char_dict", "@char_local_ticket", ":pv"),
+       (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_local_paid", 0),
+       (dict_set_int, "$coop_char_dict", "@char_local_paid", ":pv"),
+       (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_local_target", 0),
+       (dict_set_int, "$coop_char_dict", "@char_local_target", ":pv"),
+       (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_local_template", 0),
+       (dict_set_int, "$coop_char_dict", "@char_local_template", ":pv"),
+       (dict_get_int, ":pv", "$coop_char_preserve_dict", "@char_local_branch", 0),
+       (dict_set_int, "$coop_char_dict", "@char_local_branch", ":pv"),
        # Rebuild the names: the equipment/party loops use s12 for keys.
        (call_script, "script_coop_char_store_dict_name", ":player_no"),
        (try_begin),
@@ -10279,6 +10262,25 @@ coop_scripts = [
 
 				(dict_get_int, ":kind", "$coop_char_apply_dict", "@char_pending_kind", 0),
 				(dict_get_int, ":captor", "$coop_char_apply_dict", "@char_pending_captor", 0),
+                # A delayed return must not assign a recycled party or a conquered center.
+                (try_begin),
+                    (gt, ":kind", 0),
+                    (gt, ":captor", 0),
+                    (party_is_active, ":captor"),
+                    (dict_get_int, ":expected_tpl", "$coop_char_apply_dict", "@char_pending_template", -2),
+                    (dict_get_int, ":expected_fac", "$coop_char_apply_dict", "@char_pending_faction", -1),
+                    (party_get_template_id, ":live_tpl", ":captor"),
+                    (store_faction_of_party, ":live_fac", ":captor"),
+                    (try_begin),
+                        (neq, ":expected_tpl", -2),
+                        (neq, ":expected_tpl", ":live_tpl"),
+                        (assign, ":captor", 0),
+                    (else_try),
+                        (ge, ":expected_fac", 0),
+                        (neq, ":expected_fac", ":live_fac"),
+                        (assign, ":captor", 0),
+                    (try_end),
+                (try_end),
 				(assign, ":phase2_applied", 1),
 			(try_end),
 			(dict_free, "$coop_char_apply_dict"),
@@ -10286,16 +10288,16 @@ coop_scripts = [
 			(try_begin),
 				(eq, ":phase2_applied", 1),
 				(call_script, "script_coop_save_character_state", ":player_no", 1),
+                (call_script, "script_coop_check_defeat", ":player_no", ":captor", ":kind"),
                 (try_begin),
                     (eq, ":standalone", 1),
-                    (call_script, "script_coop_delivery_commit", 0),
+                    (try_begin),
+                        (gt, ":kind", 0),
+                        (call_script, "script_coop_commit_outcome", ":player_no"),
+                    (else_try),
+                        (call_script, "script_coop_delivery_commit", 0),
+                    (try_end),
                 (try_end),
-				# Native excludes the player hero. Surgery and wounds have
-				# already been applied to this participant's actual party.
-				(gt, ":kind", 0),
-				(call_script, "script_party_count_members_with_full_health", ":party_no"),
-				(le, reg0, 0),
-				(call_script, "script_coop_player_defeat", ":player_no", ":captor", ":kind"),
 			(try_end),
 		(try_end),
   ]),
@@ -10400,6 +10402,10 @@ coop_scripts = [
        (call_script, "script_coop_quest_hydrate", ":player_no"),
        (call_script, "script_coop_push_player_inventory", ":player_no"),
        (call_script, "script_coop_send_party_upgradeable_to_client", ":player_no"),
+       (try_begin),
+           (eq, ":char_loaded", 1),
+           (call_script, "script_coop_local_status", ":player_no"),
+       (try_end),
        # After the inventory push: the client asks for its loot only once
        # that push has landed.
        (try_begin),
@@ -10502,6 +10508,8 @@ coop_scripts = [
 	# (wse_savegame_loaded re-arms the block). A latch a later feature adds
 	# for once-per-process work belongs here too.
 	("coop_server_session_reset", [
+        # Only the campaign host owns shared files and the startup sweep.
+        (multiplayer_is_campaign),
         # Publish the previous event before allowing any character to load.
         (call_script, "script_coop_delivery_recover"),
         (eq, "$g_delivery_state", 0),
@@ -10578,6 +10586,17 @@ coop_scripts = [
 		(assign, "$g_coop_server_cfg_applied", 0),
 		(assign, "$g_coop_debug_reveal", 0),
 		(assign, "$g_coop_world_save_pending", 0),
+        # The launcher sets this marker only when no world exists yet.
+        (assign, "$g_campaign_branch", 0),
+        (dict_create, ":initial"),
+        (try_begin),
+            (dict_load_file, ":initial", "@coop_server_cfg_initial"),
+            (dict_get_int, "$g_campaign_branch", ":initial", "@branch", 0),
+            (dict_get_int, ":first", ":initial", "@initial", 0),
+            (eq, ":first", 1),
+            (assign, "$g_coop_world_save_pending", 1),
+        (try_end),
+        (dict_free, ":initial"),
 	]),
 
 	("multiplayer_campaign_player_exit",
@@ -10625,7 +10644,8 @@ coop_scripts = [
 		(try_end),
 		(try_begin),
 			(eq, ":others", 0),
-			(assign, "$g_coop_world_save_pending", 1),
+            (eq, "$g_coop_char_write_ok", 1),
+            (assign, "$g_coop_world_save_pending", 1),
 		(try_end),
 	]),
 
@@ -10733,11 +10753,12 @@ coop_scripts = [
 	]),
 
 	# The single entry for a lost fight (dedicated apply pass, ch49 ev 17).
-	# Native total_defeat (module_game_menus.py:4855) server-side, minus the
-	# luck roll (row C13), then the captivity record, and the party goes
+	# Native total_defeat (module_game_menus.py:4855) server-side, with a per-character
+	# luck check, then the captivity record, and the party goes
 	# onto the captor (row B2).
 	# A captor that is gone means no captivity: the player just escapes.
 	("coop_player_defeat", [
+        (store_script_param, ":surrender", 4),
 		(store_script_param, ":player_no", 1),
 		(store_script_param, ":captor", 2),
 		(store_script_param, ":kind", 3),
@@ -10761,6 +10782,11 @@ coop_scripts = [
 			(try_end),
 			(call_script, "script_battle_political_consequences", ":party", ":captor"),
 			(call_script, "script_loot_player_items", ":captor", ":troop"),
+            (try_begin),
+                (call_script, "script_cf_coop_defeat_injury", ":player_no", ":surrender"),
+            (else_try),
+                (assign, "$g_delivery_error", 1),
+            (try_end),
 			(assign, "$g_move_heroes", 0),
 			(party_clear, "p_temp_party"),
 			(call_script, "script_party_add_party_prisoners", "p_temp_party", ":party"),
@@ -16368,17 +16394,10 @@ coop_scripts = [
 				(display_message, "@{s0}: Writing battle data (slot {reg3}) -- {reg1} allies vs {reg2} enemies."),
 			(try_end),
 
-			# Save all connected players' characters before battle
-			(get_max_players, ":max_p"),
-			(try_for_range, ":p", 1, ":max_p"),
-				(player_is_active, ":p"),
-				(call_script, "script_coop_save_character", ":p"),
-			(try_end),
-
 			# Write encounter data to this slot's dict file
 			(call_script, "script_coop_write_battle_data", ":ally_party", ":target_party", ":battle_type", ":slot"),
-            # A restart needs the same party ids as the recorded roster.
-            (call_script, "script_coop_world_save"),
+            # Capture the roster and world only if all ready players saved.
+            (call_script, "script_coop_save_all"),
 			(call_script, "script_coop_battle_slot_set_in_progress", ":slot", 1),
 
 			# Announce to ALL players (initiator included) with the slot's
@@ -16468,7 +16487,7 @@ coop_scripts = [
 		(store_script_param, ":center_party", 2),
             # Player leads the wall assault locally (SP-style vs AI). Mirrors
             # start_local_fight (busy flag, baseline save, freeze party), plus
-            # stashes the assaulted center in the char dict so the event-17
+            # stashes the assaulted center in the char dict so the local
             # aftermath knows this was a siege. The wall scene must be sent
             # from here -- center party slots are not synced to clients.
             (str_store_player_username, s0, ":player_no"),
@@ -16492,9 +16511,13 @@ coop_scripts = [
                 (try_end),
                 (gt, ":wall_scene", 0),
                 (display_message, "@{s0}: Entering local siege assault."),
-                (player_set_slot, ":player_no", slot_player_coop_in_local_encounter, 1),
                 (call_script, "script_coop_save_character", ":player_no"),
+                (eq, "$g_coop_char_write_ok", 1),
+                (call_script, "script_cf_coop_local_issue", ":player_no", ":center_party"),
+                (assign, ":ticket", reg0),
+                (player_set_slot, ":player_no", slot_player_coop_in_local_encounter, 1),
                 (call_script, "script_coop_char_siege_center_set", ":player_no", ":center_party"),
+                (multiplayer_send_4_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events, coop_srv_local_start, ":ticket", "$g_campaign_branch", 1),
                 (player_get_party_id, ":ls_party", ":player_no"),
                 (try_begin),
                     (party_is_active, ":ls_party"),
@@ -17413,14 +17436,21 @@ coop_scripts = [
 	# ch49 ev 16: client starts a local SP-style fight.
 	("coop_ev_cli_start_local_fight", [
 		(store_script_param, ":player_no", 1),
+        (try_begin),
             # Client is fighting encounter locally. Mark busy, save baseline,
             # and freeze the party so the server stops simulating it for the
             # duration of the local battle (mirrors player_exit). Rejoin
             # re-enables it via enable_party in coop_player_hydrate.
             (str_store_player_username, s0, ":player_no"),
             (display_message, "@{s0}: Entering local SP battle."),
-            (player_set_slot, ":player_no", slot_player_coop_in_local_encounter, 1),
             (call_script, "script_coop_save_character", ":player_no"),
+            (eq, "$g_coop_char_write_ok", 1),
+            (call_script, "script_coop_char_local_enemy_get", ":player_no"),
+            (player_slot_eq, ":player_no", slot_escape_enemy, reg0),
+            (assign, ":enemy", reg0),
+            (call_script, "script_cf_coop_local_issue", ":player_no", ":enemy"),
+            (assign, ":ticket", reg0),
+            (player_set_slot, ":player_no", slot_player_coop_in_local_encounter, 1),
             # A field fight supersedes any abandoned local siege -- clear the
             # stash so its win can't be misread as a siege capture.
             (call_script, "script_coop_char_siege_center_set", ":player_no", 0),
@@ -17434,7 +17464,13 @@ coop_scripts = [
                 (disable_party, ":lf_party"),
                 (display_message, "@{s0}: party frozen for local battle."),
             (try_end),
+            (player_set_slot, ":player_no", slot_escape_locked, 0),
+            (player_set_slot, ":player_no", slot_escape_enemy, 0),
             (call_script, "script_coop_local_fight_hold_enemy", ":player_no"),
+            (multiplayer_send_4_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events, coop_srv_local_start, ":ticket", "$g_campaign_branch", 0),
+        (else_try),
+            (multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events, coop_srv_escape_retry, 0),
+        (try_end),
         	]),
 
 	# The engine freezes both parties of a map battle while its event stays
@@ -17639,25 +17675,15 @@ coop_scripts = [
 		(try_end),
 	]),
 
-	# ch49 ev 17: local fight outcome + XP delta from the client.
-	("coop_ev_cli_local_fight_result", [
-		(store_script_param, ":player_no", 1),
-		(store_script_param, ":sub_type", 2),
-		(store_script_param, ":p4", 3),
-		(store_script_param, ":p5", 4),
-            # Client reports local fight outcome.
-            # Param 3: win_loss (1=win,-1=loss,0=retreat) OR -2 (per-stack casualty data)
-            # When win_loss >= -1: param4 = total_casualties, param5 = xp_gained (delta)
-            # When win_loss == -2: param4 = troop_id, param5 = killed_count
-            (str_store_player_username, s0, ":player_no"),
-            (try_begin),
-                (neq, ":sub_type", -2),
-                # Main result packet: win_loss, total_casualties, xp_gained.
-                # p5 is a gained delta (debrief measured after-before), NOT an
-                # absolute XP value.
-                (assign, ":win_loss", ":sub_type"),
-                (assign, ":total_casualties", ":p4"),
-                (assign, ":xp_gained", ":p5"),
+    # Called only after validation of the entire local batch.
+    ("coop_ev_cli_local_fight_result", [
+        (store_script_param, ":player_no", 1),
+        (store_script_param, ":win_loss", 2),
+        (store_script_param, ":total_casualties", 3),
+        (store_script_param, ":xp_gained", 4),
+        (str_store_player_username, s0, ":player_no"),
+        (try_begin),
+                (is_between, ":win_loss", -1, 2),
                 (assign, reg1, ":win_loss"),
                 (assign, reg2, ":total_casualties"),
                 (assign, reg3, ":xp_gained"),
@@ -17774,11 +17800,7 @@ coop_scripts = [
                 # Notify client encounter is resolved
                 (multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
                     multiplayer_event_multiplayer_campaign_server_event_encounter_resolved, 0),
-                # A local loss is a defeat: the client reports -1 only when
-                # every troop it brought fell (a merely knocked-out player
-                # with fit troops standing reports 0).
-                # The captor is the besieged center, else the stashed
-                # opponent from ev 16.
+                # The same post-casualty check decides local and shared defeat.
                 (try_begin),
                     (eq, ":win_loss", -1),
                     (assign, ":defeat_kind", coop_captive_kind_wilderness),
@@ -17791,21 +17813,10 @@ coop_scripts = [
                         (assign, ":defeat_captor", reg0),
                         (call_script, "script_coop_char_local_enemy_set", ":player_no", 0),
                     (try_end),
-                    (call_script, "script_coop_player_defeat", ":player_no", ":defeat_captor", ":defeat_kind"),
-                (try_end),
-            (else_try),
-                # Per-stack casualty data: troop_id, killed_count
-                (assign, ":troop_id", ":p4"),
-                (assign, ":killed", ":p5"),
-                (try_begin),
-                    (gt, ":killed", 0),
-                    (player_get_party_id, ":party_no", ":player_no"),
-                    (party_get_skill_level, ":surgery", ":party_no", "skl_surgery"),
-                    (val_mul, ":surgery", 4),
-                    (call_script, "script_coop_apply_player_stack_casualty", ":party_no", ":troop_id", ":killed", 0, ":surgery"),
+                    (call_script, "script_coop_check_defeat", ":player_no", ":defeat_captor", ":defeat_kind"),
                 (try_end),
             (try_end),
-        	]),
+    ]),
 
   # ==================================================================
   # CAMPAIGN: NETWORK DISPATCHERS (channels 125/49)
@@ -18006,6 +18017,43 @@ coop_scripts = [
             (assign, "$g_coop_center_party", 0),
             (assign, "$g_coop_encounter_done", 1),
         (else_try),
+            (eq, ":event_type", coop_srv_local_start),
+            (store_script_param, ":ticket", 2),
+            (store_script_param, "$g_local_branch", 3),
+            (store_script_param, ":siege", 4),
+            (call_script, "script_coop_local_arm", ":ticket"),
+            (try_begin),
+                (eq, ":siege", 0),
+                (call_script, "script_coop_local_field"),
+            (try_end),
+        (else_try),
+            (eq, ":event_type", coop_srv_local_status),
+            (store_script_param, ":open", 2),
+            (store_script_param, ":done", 3),
+            (store_script_param, ":branch", 4),
+            (call_script, "script_coop_local_receive_status", ":open", ":done", ":branch"),
+        (else_try),
+            (eq, ":event_type", coop_srv_escape),
+            (store_script_param, "$g_escape_enemy", 2),
+            (store_script_param, "$g_escape_cost", 3),
+            (store_script_param, "$g_escape_fit", 4),
+        (else_try),
+            (eq, ":event_type", coop_srv_escape_retry),
+            (display_message, "@The encounter changed or could not be saved. Review your options."),
+            (call_script, "script_coop_client_request_menu", "mnu_multiplayer_campaign_encounter"),
+        (else_try),
+            (eq, ":event_type", coop_srv_injury),
+            (store_script_param, ":stat", 2),
+            (try_begin),
+                (eq, ":stat", 0),
+                (display_message, "@Permanent injury: you lost one point of Strength."),
+            (else_try),
+                (eq, ":stat", 1),
+                (display_message, "@Permanent injury: you lost one point of Agility."),
+            (else_try),
+                (display_message, "@Permanent injury: you lost one point of Intelligence."),
+            (try_end),
+        (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_start_siege_local),  # 42
             (store_script_param, ":p2", 2),
             (store_script_param, ":p3", 3),
@@ -18157,7 +18205,9 @@ coop_scripts = [
 			(display_message, "@[CAPTIVITY] {s0}: ch49 ev {reg1} REJECTED (captive)"),
 		(else_try),
 			(eq, ":event_type", multiplayer_event_multiplayer_campaign_leave_encounter),
-			(display_message, "@Player leaving encounter"),
+			(player_slot_eq, ":player_no", slot_escape_locked, 0),
+            (player_set_slot, ":player_no", slot_escape_enemy, 0),
+            (display_message, "@Player leaving encounter"),
             (player_get_party_id, ":party_no", ":player_no"),
             (try_begin),
                 (party_is_active, ":party_no"),
@@ -18328,11 +18378,16 @@ coop_scripts = [
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_start_local_fight),
             (call_script, "script_coop_ev_cli_start_local_fight", ":player_no"),
         (else_try),
-            (eq, ":event_type", multiplayer_event_multiplayer_campaign_local_fight_result),
-            (store_script_param, ":sub_type", 3),
-            (store_script_param, ":p4", 4),
-            (store_script_param, ":p5", 5),
-            (call_script, "script_coop_ev_cli_local_fight_result", ":player_no", ":sub_type", ":p4", ":p5"),
+            (eq, ":event_type", coop_cli_local_batch),
+            (store_script_param, ":ticket", 3),
+            (store_script_param, ":row", 4),
+            (store_script_param, ":value", 5),
+            (call_script, "script_coop_local_batch", ":player_no", ":ticket", ":row", ":value"),
+        (else_try),
+            (eq, ":event_type", coop_cli_escape),
+            (store_script_param, ":enemy", 3),
+            (store_script_param, ":cost", 4),
+            (call_script, "script_coop_escape_order", ":player_no", ":enemy", ":cost"),
         (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_start_local_visit),  # 24
             # Client is visiting center locally. Just mark busy.
@@ -18488,8 +18543,17 @@ coop_scripts = [
 	# tree (inflict_casualties_to_party_group), and a player inside a
 	# center is attached to it, so a root-only test misses them.
 	("cf_coop_party_group_has_player", [
-		(store_script_param, ":party", 1),
-		(assign, ":found", 0),
+        (store_script_param, ":party", 1),
+        (assign, ":found", 0),
+        # An occupied center may be locked before the attachment is visible.
+        (try_begin),
+            (is_between, ":party", centers_begin, centers_end),
+            (party_get_slot, ":holder", ":party", slot_center_coop_lock_player),
+            (gt, ":holder", 0),
+            (player_is_active, ":holder"),
+            (player_slot_eq, ":holder", slot_player_coop_locked_center, ":party"),
+            (assign, ":found", 1),
+        (try_end),
 		(try_begin),
 			(neg|party_is_non_player, ":party"),
 			(assign, ":found", 1),
@@ -18902,6 +18966,7 @@ coop_scripts = [
 			(player_get_slot, ":host_acctid", ":hp_player_no", slot_player_coop_steam_acctid),
 		(try_end),
 		(dict_set_str, ":dict", "@battle_host_player_name", s15),
+        (dict_set_int, ":dict", "@battle_host_account", ":host_acctid"),
 		(display_message, "@[BATTLE SETUP] host_player_name={s15}"),
 
 		(store_script_param, ":battle_type", 3),
@@ -20410,6 +20475,14 @@ coop_scripts = [
 					(dict_has_key, ":cd", "@char_level"),
 					(dict_set_int, ":cd", "@char_pending_kind", ":defeat_kind"),
 					(dict_set_int, ":cd", "@char_pending_captor", ":defeat_captor"),
+                    (try_begin),
+                        (gt, ":defeat_captor", 0),
+                        (party_is_active, ":defeat_captor"),
+                        (party_get_template_id, ":def_tpl", ":defeat_captor"),
+                        (store_faction_of_party, ":def_fac", ":defeat_captor"),
+                        (dict_set_int, ":cd", "@char_pending_template", ":def_tpl"),
+                        (dict_set_int, ":cd", "@char_pending_faction", ":def_fac"),
+                    (try_end),
 					(dict_set_int, ":cd", "@char_battle_pending", 1),
 					(call_script, "script_coop_char_update", ":cd"),
 				(try_end),
@@ -20433,6 +20506,19 @@ coop_scripts = [
 			(call_script, "script_coop_send_char_sync_to_client", ":recipient"),
 			(call_script, "script_coop_send_party_upgradeable_to_client", ":recipient"),
 		(try_end),
+        # Other players may be trading or roaming while this battle ends.
+        # Include their current state in the same world checkpoint.
+        (try_for_players, ":observer", 1),
+            (player_is_active, ":observer"),
+            (player_slot_eq, ":observer", slot_player_coop_char_state, coop_char_state_ready),
+            (player_get_slot, ":account", ":observer", slot_player_coop_steam_acctid),
+            (str_store_player_username, s1, ":observer"),
+            (call_script, "script_coop_battle_find_participant", "$coop_dict", ":account"),
+            (lt, reg0, 0),
+            (call_script, "script_coop_save_character", ":observer"),
+            (neq, "$g_coop_char_write_ok", 1),
+            (assign, "$g_delivery_error", 1),
+        (try_end),
         # Publish the closed slot last. Interrupted publication copies the
         # same character snapshots again, without running the reward logic.
         (dict_set_int, "$coop_dict", "@battle_state", coop_battle_state_none),
@@ -21846,7 +21932,9 @@ coop_scripts = [
 			(store_current_hours, ":until"),
 			(val_add, ":until", coop_toll_hours),
 			(party_set_slot, ":band", slot_party_coop_toll_until, ":until"),
-			(assign, ":paid", ":toll"),
+            (player_set_slot, ":player_no", slot_escape_locked, 0),
+            (player_set_slot, ":player_no", slot_escape_enemy, 0),
+            (assign, ":paid", ":toll"),
 		(try_end),
 		(try_begin),
 			(gt, ":paid", 0),
@@ -22460,3 +22548,6 @@ coop_scripts.extend(persistence_scripts)
 
 from module_coop_delivery import delivery_scripts
 coop_scripts.extend(delivery_scripts)
+
+from module_coop_defeat import defeat_scripts
+coop_scripts.extend(defeat_scripts)

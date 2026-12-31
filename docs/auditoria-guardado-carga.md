@@ -1,5 +1,22 @@
 # Auditoría del guardado y la carga de Warband Together
 
+## Etapa 3 en pruebas con WTLocalTest
+
+El [gestor de campañas](../deploy/scripts/coop_campaign_store.py) identifica cada campaña por módulo, slot y UUID. El [lanzador A](../coop_launch_test_2players.bat) mantiene el slot 2 y el [lanzador B](../coop_launch_test_2players_B.bat) utiliza el 3. El primer inicio asigna las fichas anteriores a A aunque se abra B primero. En NativeCoop se asocian al slot 0. No se puede deducir a qué mundo pertenecía cada ficha si antes se compartían entre varios mundos.
+
+Con los procesos cerrados, el lanzador intercambia directorios completos de WSE. En las dos instalaciones de cliente locales separa también la cámara y la cola de cambios de visita. El servidor conserva los datos inactivos en `Server/Campaigns/WTLocalTest/slotNN/live`. El archivo de mundo sigue en Documentos. Al crear un mundo se solicita un primer guardado.
+
+El complemento espera la verificación del mundo y ejecuta el gestor con Python en el servidor. Este prepara una copia temporal con el mundo, las fichas, los respaldos, las batallas y las reservas. Comprueba el formato y compara las huellas SHA-256 antes de publicar la carpeta. Se conservan las ocho copias más recientes y la migración inicial. El motor sigue siendo responsable de validar internamente el mundo. Guardar puede producir una breve pausa.
+
+Al reanudar el mismo mundo se conservan entregas posteriores al último guardado. Si el mundo falta, cambió de versión o faltan datos de una ficha guardada, el gestor recupera el conjunto correspondiente o la última copia íntegra disponible. Una restauración explícita también devuelve el botín y las reservas a ese momento. Se conserva el estado desplazado en `before-...`. Un registro permite repetir una restauración interrumpida antes de abrir el juego. Los cambios posteriores al punto recuperado pueden quedar fuera de la partida.
+
+### Prueba con dos perfiles
+
+1. Abrir A, anotar oro, tropas y objetos de ambos perfiles. Escribir `campaign_save` en WTTestCampaign y esperar `[CAMPAIGN] slot 2: complete snapshot verified` en `Server/warband_coop_host.log`.
+2. Cerrar los clientes, esperar el último guardado y cerrar ambos servidores. Abrir B con los mismos perfiles. Crear personajes y guardar un progreso diferente.
+3. Repetir el cierre y abrir A en orden inverso. Comparar ambos personajes y el mundo. Volver a B y verificar el progreso independiente.
+4. Para probar una restauración en B, ejecutar desde la raíz del proyecto `coop_launch_test_2players_B.bat --list` en CMD. Después ejecutar `coop_launch_test_2players_B.bat --restore save-...` con el identificador elegido. Comparar mundo, inventarios, prisioneros y personajes desconectados.
+
 ## Etapa 2 en pruebas con WTLocalTest
 
 Al arrancar, el servidor de campaña conserva las batallas con resultado final escrito. El primer participante que regresa activa el reparto pendiente. El [registro de entregas](../wse2work/Native-Coop-master/module_coop_delivery.py) prepara copias completas de los archivos, verifica el plan y publica el cierre de la batalla al final. Si se interrumpe la publicación, el siguiente arranque vuelve a escribir los mismos valores. El lanzador bloquea el arranque si detecta un plan incompleto.
@@ -8,11 +25,11 @@ El botín se confirma al recibir Return con todos los cambios de la sesión. Des
 
 Con dos clientes, reconectar en orden inverso y comparar bajas, oro y experiencia. Repetir la conexión antes y después de Return y comprobar que cada objeto se entrega una vez. Con una sola plaza libre, reclamar un prisionero y verificar desde el otro cliente que se descontó una unidad.
 
-La recuperación requiere un resultado final escrito. No reanuda el combate en curso. El archivo del mundo se guarda aparte y todavía puede corresponder a un instante distinto al de las fichas.
+La recuperación requiere un resultado final escrito. No reanuda el combate en curso. La etapa 3 añade puntos de recuperación comunes para el mundo y las fichas.
 
 ## Etapa 1 implementada en WTLocalTest
 
-La auditoría que sigue describe el estado anterior a ambas etapas. La separación de campañas sigue pendiente.
+El informe original describe el estado anterior a las tres etapas.
 
 El [lanzador de dos jugadores](../coop_launch_test_2players.bat) inspecciona los archivos antes del arranque. Si falta la ficha o es ilegible y la copia es válida, restaura mediante un archivo temporal y verifica el resultado. Guarda el original dañado en `%LOCALAPPDATA%\WarbandTogether\TwoPlayers\Recovery`. Si detecta una pareja irrecuperable, cancela el arranque. Una ficha nueva sin archivos se crea normalmente. Si ambos archivos han desaparecido, la instalación carece de información para distinguir esa pérdida de un primer ingreso.
 

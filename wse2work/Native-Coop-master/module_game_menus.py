@@ -14605,75 +14605,7 @@ game_menus = [
           (multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
               multiplayer_event_multiplayer_campaign_start_local_fight),
 
-          # Reset the kill-tally parties and arm casualty recording for this
-          # battle. Our losses (p_coop_local_player_cas) and the XP basis
-          # (p_coop_local_enemy_cas) are filled by mt_lead_charge's
-          # ti_on_agent_killed_or_wounded trigger during the fight. We do NOT
-          # snapshot/read the player party -- it is unreadable on a coop client
-          # after the battle (the connection is torn down by debrief time).
-          # Dedicated parties avoid the vanilla counter that wipes
-          # p_player_casualties at battle end.
-          (party_clear, "p_coop_local_player_cas"),
-          (party_clear, "p_coop_local_enemy_cas"),
-          (assign, "$g_coop_local_cas_recording", 1),
-          (call_script, "script_coop_my_party"),
-          (call_script, "script_party_count_members_with_full_health", reg0),
-          (assign, "$g_coop_local_fit_start", reg0),
-          (assign, "$g_coop_local_allies_fallen", 0),
-
-          # SP path: identical consequence chain to mnu_encounter "Charge the enemy"
-          # (simplified - skips enctype_fighting_against_village_raid branches that
-          # don't apply to coop encounters).
-          (assign, "$g_battle_result", 0),
-          (assign, "$g_engaged_enemy", 1),
-          (call_script, "script_calculate_renown_value"),
-          (call_script, "script_calculate_battle_advantage"),
-          (set_battle_advantage, reg0),
-          (set_party_battle_mode),
-          (set_jump_mission, "mt_lead_charge"),
-
-          # Scene selection - server-authoritative terrain from the encounter event.
-          # (Cannot use script_setup_random_scene: it reads p_main_party which is
-          # disabled on a coop client.)
-          (assign, ":scene", "scn_random_scene"),
-          (try_begin),
-              (eq, "$g_coop_local_battle_terrain", rt_steppe),
-              (assign, ":scene", "scn_random_scene_steppe"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_plain),
-              (assign, ":scene", "scn_random_scene_plain"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_snow),
-              (assign, ":scene", "scn_random_scene_snow"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_desert),
-              (assign, ":scene", "scn_random_scene_desert"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_steppe_forest),
-              (assign, ":scene", "scn_random_scene_steppe_forest"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_forest),
-              (assign, ":scene", "scn_random_scene_plain_forest"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_snow_forest),
-              (assign, ":scene", "scn_random_scene_snow_forest"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_desert_forest),
-              (assign, ":scene", "scn_random_scene_desert_forest"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_water),
-              (assign, ":scene", "scn_water"),
-          (else_try),
-              (eq, "$g_coop_local_battle_terrain", rt_bridge),
-              (assign, ":scene", "scn_random_scene_plain"),
-          (try_end),
-          (jump_to_scene, ":scene"),
-
-          # After the mission, jump to our local-fight debrief menu so the
-          # casualty + XP diff runs and local_fight_result is sent to the server.
-          (jump_to_menu, "mnu_coop_local_battle_debrief"),
-          (assign, "$g_coop_asi_local_mission", coop_asi_local_mission_battle),
-          (change_screen_mission),
+          (change_screen_return),
       ]),
 
       # Lord quests on the map: the lord leading the encountered party is
@@ -14736,8 +14668,26 @@ game_menus = [
           (change_screen_return),
       ]),
 
+      ("coop_guard", [
+          (eq, "$g_escape_enemy", "$g_encountered_party"),
+          (gt, "$g_escape_cost", 0),
+          (ge, "$g_escape_fit", "$g_escape_cost"),
+          (assign, reg54, "$g_escape_cost"),
+      ], "Withdraw behind a rearguard of {reg54}.", [
+          (assign, "$g_escape_order", "$g_escape_cost"),
+          (jump_to_menu, "mnu_coop_escape_confirm"),
+      ]),
+      ("coop_surrender", [
+          (eq, "$g_escape_enemy", "$g_encountered_party"),
+          (gt, "$g_escape_cost", 0),
+      ], "Surrender.", [
+          (assign, "$g_escape_order", -1),
+          (jump_to_menu, "mnu_coop_escape_confirm"),
+      ]),
       ("encounter_leave",
       [
+          (this_or_next|neq, "$g_escape_enemy", "$g_encountered_party"),
+          (eq, "$g_escape_cost", 0),
       ],
       "Leave.",
       [
@@ -15643,58 +15593,25 @@ game_menus = [
             (eq, "$g_battle_won", 1),
             (assign, ":win_loss", 1),
         (try_end),
-        (try_begin),
-            (eq, ":win_loss", -1),
-            (lt, "$g_coop_local_allies_fallen", "$g_coop_local_fit_start"),
-            # Fit troops were left standing: native lets them retreat (no total defeat).
-            (assign, ":win_loss", 0),
-        (try_end),
-
-        # Casualties + XP come from the kill-tally parties populated during the
-        # battle by mt_lead_charge. The post-battle player party/troop are
-        # unreadable on a coop client (connection torn down), so we never touch
-        # them here. p_coop_local_player_cas = our killed troops (per type);
-        # p_coop_local_enemy_cas = enemies defeated (XP basis).
+        # Keep the complete per-owner tally, including wounded and companions.
         (assign, ":total_casualties", 0),
         (str_clear, s8),
         (assign, ":cas_idx", 0),
-
-        # Our casualties: one packed $g_coop_result_cas_N per troop type.
-        (party_get_num_companion_stacks, ":num_cas", "p_coop_local_player_cas"),
-        (try_for_range, ":i", 0, ":num_cas"),
-            (lt, ":cas_idx", 10),
-            (party_stack_get_troop_id, ":troop_id", "p_coop_local_player_cas", ":i"),
-            (party_stack_get_size, ":killed", "p_coop_local_player_cas", ":i"),
-            (gt, ":killed", 0),
-            (val_add, ":total_casualties", ":killed"),
-            # Pack troop_id * 1000 + killed into a global for the ASI to read.
-            (store_mul, ":packed", ":troop_id", 1000),
-            (val_add, ":packed", ":killed"),
-            (try_begin),
-                (eq, ":cas_idx", 0), (assign, "$g_coop_result_cas_0", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 1), (assign, "$g_coop_result_cas_1", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 2), (assign, "$g_coop_result_cas_2", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 3), (assign, "$g_coop_result_cas_3", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 4), (assign, "$g_coop_result_cas_4", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 5), (assign, "$g_coop_result_cas_5", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 6), (assign, "$g_coop_result_cas_6", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 7), (assign, "$g_coop_result_cas_7", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 8), (assign, "$g_coop_result_cas_8", ":packed"),
-            (else_try),
-                (eq, ":cas_idx", 9), (assign, "$g_coop_result_cas_9", ":packed"),
-            (try_end),
+        (try_for_range, reg45, 1, "trp_oil_array"),
+            (dict_get_int, ":packed", "$g_local_tally", "@cas_{reg45}", 0),
+            (gt, ":packed", 0),
+            (store_div, reg1, ":packed", 32768),
+            (store_mod, reg2, ":packed", 32768),
+            (val_add, ":total_casualties", reg1),
+            (val_add, ":total_casualties", reg2),
             (val_add, ":cas_idx", 1),
-            (assign, reg1, ":killed"),
-            (str_store_troop_name, s1, ":troop_id"),
-            (str_store_string, s8, "@{s8}^  {reg1} {s1}"),
+            (lt, ":cas_idx", 11),
+            (str_store_troop_name, s1, reg45),
+            (str_store_string, s8, "@{s8}^  {s1}: {reg1} killed, {reg2} wounded"),
+        (try_end),
+        (try_begin),
+            (gt, ":cas_idx", 10),
+            (str_store_string, s8, "@{s8}^  More types recorded in the full report."),
         (try_end),
 
         # XP: vanilla formula from enemies defeated (mirrors
@@ -15722,6 +15639,10 @@ game_menus = [
         (store_random_in_range, ":xp_rand", 50, 101),
         (val_mul, ":xp_gained", ":xp_rand"),
         (val_div, ":xp_gained", 100),
+        (try_begin),
+            (neq, ":win_loss", 1),
+            (assign, ":xp_gained", 0),
+        (try_end),
 
         # This battle's tally is consumed; disarm recording.
         (assign, "$g_coop_local_cas_recording", 0),
@@ -15732,10 +15653,19 @@ game_menus = [
         (assign, reg7, ":cas_idx"),
         (display_message, "@[LOCAL DEBRIEF] xp={reg5} total_cas={reg6} cas_stacks={reg7}"),
 
-        # Write results to globals the ASI reads directly
-        (assign, "$g_coop_result_win_loss", ":win_loss"),
-        (assign, "$g_coop_result_xp", ":xp_gained"),
-        (assign, "$g_coop_result_cas_count", ":cas_idx"),
+        (dict_set_int, "$g_local_tally", "@ticket", "$g_local_ticket"),
+        (dict_set_int, "$g_local_tally", "@rows", ":cas_idx"),
+        (dict_set_int, "$g_local_tally", "@outcome", ":win_loss"),
+        (dict_set_int, "$g_local_tally", "@xp", ":xp_gained"),
+        (assign, reg44, "$g_local_branch"),
+        (assign, reg45, "$g_local_ticket"),
+        (str_store_string, s54, "@coop_client_result_{reg44}_{reg45}"),
+        (assign, "$g_local_saved", 0),
+        (try_begin),
+            (gt, "$g_local_ticket", 0),
+            (call_script, "script_cf_coop_write_verified", "$g_local_tally"),
+            (assign, "$g_local_saved", 1),
+        (try_end),
 
         # Build display string
         (assign, reg10, ":total_casualties"),
@@ -15750,14 +15680,18 @@ game_menus = [
             (str_store_string, s11, "@Battle ended.^^Your casualties: {reg10}{s8}^^Results saved. Rejoin campaign to apply."),
         (try_end),
 
-        # Signal ASI -- must be LAST (ASI polls this from background thread)
-        (assign, "$g_coop_result_ready", 1),
+        (try_begin),
+            (eq, "$g_local_saved", 0),
+            (str_store_string, s11, "@The report could not be saved. Check disk space, then retry."),
+        (try_end),
     ],
     [
+      ("coop_local_retry", [(eq, "$g_local_saved", 0)], "Retry saving.", [(jump_to_menu, "mnu_coop_local_battle_debrief")]),
       ("coop_local_battle_done",
-      [],
+      [(eq, "$g_local_saved", 1)],
       "Continue.",
       [
+          (dict_free, "$g_local_tally"),
           (change_screen_quit),
       ]),
     ]
@@ -15801,3 +15735,34 @@ game_menus = [
         ]),
    ]),
  ]
+
+game_menus.append(("coop_escape_confirm", mnf_disable_all_keys, "{s11}", "none", [
+    (try_begin),
+        (eq, "$g_escape_order", -1),
+        (str_store_string, s11, "@Surrender your party? You will be taken prisoner and may lose money and equipment."),
+    (else_try),
+        (assign, reg54, "$g_escape_order"),
+        (str_store_string, s11, "@Leave {reg54} soldiers behind to cover your retreat? They may be killed or captured."),
+    (try_end),
+], [
+    ("confirm", [], "Confirm.", [
+        (multiplayer_send_3_int_to_server, multiplayer_event_multiplayer_campaign_client_events, coop_cli_escape, "$g_escape_enemy", "$g_escape_order"),
+        (change_screen_return),
+    ]),
+    ("back", [], "Go back.", [(jump_to_menu, "mnu_multiplayer_campaign_encounter")]),
+]))
+
+game_menus.append(("coop_missing_result", mnf_disable_all_keys,
+    "The campaign is waiting for a local battle report. Return with the original client or retry. Abandoning discards the unfinished encounter without rewards.", "none", [], [
+    ("retry", [], "Retry reading the report.", [
+        (assign, "$g_local_retry", 0),
+        (change_screen_return),
+    ]),
+    ("leave_pending", [], "Disconnect and keep the battle pending.", [
+        (change_screen_quit),
+    ]),
+    ("abandon", [(gt, "$g_local_send", 0)], "Abandon the unfinished battle.", [
+        (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events, coop_cli_local_batch, "$g_local_send", -5, 0),
+        (change_screen_return),
+    ]),
+]))

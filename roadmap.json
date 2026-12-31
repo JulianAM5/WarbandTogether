@@ -1,4 +1,45 @@
 {
+  "defeat_stages": [
+    {
+      "features": [
+        "local_result_delivery",
+        "deferred_defeat",
+        "local_battle_losses",
+        "local_siege_casualty_leak",
+        "simulated_battle_player_leak",
+        "battle_joiner_defeat",
+        "battle_end_admin_check",
+        "battle_retreat_fallback",
+        "encounter_retreat_surrender",
+        "defeat_consequences",
+        "permanent_injuries"
+      ],
+      "name": "Defeat and retreat",
+      "stage": 1,
+      "tests": "D1-D7"
+    },
+    {
+      "features": [
+        "captivity",
+        "captive_restrictions",
+        "captive_ransom",
+        "captive_shown_as_prisoner"
+      ],
+      "name": "Captivity and ransom",
+      "stage": 2,
+      "tests": "C1-C4"
+    },
+    {
+      "features": [
+        "rescue_offline",
+        "rescue_players",
+        "rescue_tracking"
+      ],
+      "name": "Cooperative rescue",
+      "stage": 3,
+      "tests": "R1-R4"
+    }
+  ],
   "features": [
     {
       "group": "Meta",
@@ -93,8 +134,8 @@
       "id": "battle_end_admin_check",
       "milestone": "military",
       "name": "Only an admin can end a battle",
-      "note": "Any player in a battle can end it early through a hidden request; only the host should be able to.",
-      "status": "Known issue"
+      "note": "The battle server checks administrator rights and round state. Verify both roles when a round is ending.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
@@ -125,7 +166,7 @@
       "id": "battle_joiner_defeat",
       "milestone": "military",
       "name": "Captivity after joining with B",
-      "note": "After a loss, each participant with no fit troops faces capture. Check field and siege captors, solo players and both return orders. Retreat must never trigger captivity.",
+      "note": "Dedicated losses check each participant after casualties and surgery. Test solo, mixed survivors, both wiped and failed assaults in both return orders.",
       "status": "In testing"
     },
     {
@@ -205,8 +246,8 @@
       "id": "battle_retreat_fallback",
       "milestone": "military",
       "name": "Retreat when the battle's leader disconnects",
-      "note": "If the player who started a battle disconnects, the others cannot retreat and must fight it out.",
-      "status": "Planned"
+      "note": "The host has priority. The earliest registered participant still present takes over on disconnect. Recheck the returning host and a simultaneous order.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
@@ -290,6 +331,22 @@
     },
     {
       "group": "Combat",
+      "id": "captive_ransom",
+      "milestone": "adventurer",
+      "name": "Paying for your own release",
+      "note": "Castle checks match Native timing and price. Bind replies to one offer and persist payment and release together.",
+      "status": "Partly works"
+    },
+    {
+      "group": "Combat",
+      "id": "captive_restrictions",
+      "milestone": "adventurer",
+      "name": "Actions allowed during captivity",
+      "note": "The server blocks many requests. Check pending actions, inventory changes and joining battles before capture and after release.",
+      "status": "Partly works"
+    },
+    {
+      "group": "Combat",
       "id": "captive_shown_as_prisoner",
       "milestone": "adventurer",
       "name": "A captive player shows in the captor's party as a prisoner",
@@ -301,7 +358,7 @@
       "id": "captivity",
       "milestone": "adventurer",
       "name": "Defeat, captivity and escape",
-      "note": "Losing a battle can make you a prisoner: the camera follows your captor until you escape, are ransomed or rescued by another player.",
+      "note": "The hidden party follows its captor. Field escape and castle checks use Native timing. Verify rejoining while captive and recovering controls after release.",
       "status": "Partly works"
     },
     {
@@ -497,6 +554,22 @@
       "status": "Works"
     },
     {
+      "group": "Combat",
+      "id": "defeat_consequences",
+      "milestone": "military",
+      "name": "Losses after total defeat",
+      "note": "Check equipment, money, companions and prisoners after defeat. Full quest and political parity depends on the corresponding campaign systems.",
+      "status": "Partly works"
+    },
+    {
+      "group": "Stability",
+      "id": "deferred_defeat",
+      "milestone": "military",
+      "name": "Defeat on a delayed return",
+      "note": "Delayed returns now stage losses and capture before committing. Test a restart between applying casualties and release of the battle slot.",
+      "status": "In testing"
+    },
+    {
       "group": "Stability",
       "id": "dev_tooling",
       "milestone": "adventurer",
@@ -525,8 +598,8 @@
       "id": "encounter_retreat_surrender",
       "milestone": "military",
       "name": "Retreat with a rearguard or surrender on the map",
-      "note": "The encounter menu still allows leaving without a rearguard or surrender. The initiator can order a retreat during a dedicated battle.",
-      "status": "Planned"
+      "note": "Hostile pursuit offers a Tactics-based rearguard when enough fit regulars remain, plus explicit surrender. Verify both confirmations.",
+      "status": "In testing"
     },
     {
       "group": "Towns",
@@ -749,8 +822,8 @@
       "id": "local_battle_losses",
       "milestone": "military",
       "name": "Local battles with many troop types",
-      "note": "The local result carries up to ten casualty stacks. Check losses across more than ten troop types against the saved roster.",
-      "status": "Not yet assessed"
+      "note": "Local reports include every recorded owner stack with killed and wounded counts. A synthetic WSE check processed twelve types exactly once. Verify with a live client.",
+      "status": "In testing"
     },
     {
       "group": "Coop features",
@@ -761,12 +834,20 @@
       "status": "Not yet assessed"
     },
     {
+      "group": "Stability",
+      "id": "local_result_delivery",
+      "milestone": "military",
+      "name": "Local results after a disconnect",
+      "note": "A verified WSE report follows a campaign branch and a character ticket. Retest interrupted sends, duplicate receipts and switching profiles.",
+      "status": "In testing"
+    },
+    {
       "group": "Combat",
       "id": "local_siege_casualty_leak",
       "milestone": "military",
       "name": "Garrison losses counted as yours after a local siege",
-      "note": "After a siege you lead yourself, you can lose troops of the same type as the defenders.",
-      "status": "Known issue"
+      "note": "Local missions filter allied losses by originating party. Check both siege scenes with identical troop types.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
@@ -989,8 +1070,8 @@
       "id": "permanent_injuries",
       "milestone": "adventurer",
       "name": "Permanent injuries after defeat",
-      "note": "",
-      "status": "Not yet assessed"
+      "note": "Character luck starts at 200 and falls every 180 campaign hours from the first tracked save. Surrender skips the injury roll.",
+      "status": "In testing"
     },
     {
       "group": "Politics & kingdoms",
@@ -1225,6 +1306,30 @@
       "status": "Known issue"
     },
     {
+      "group": "Coop features",
+      "id": "rescue_offline",
+      "milestone": "military",
+      "name": "Rescuing an offline player",
+      "note": "Release scans connected players. A conquered fortress can retain its ID and template. Record liberation for absent players and verify the captor on return.",
+      "status": "Known issue"
+    },
+    {
+      "group": "Coop features",
+      "id": "rescue_players",
+      "milestone": "military",
+      "name": "Freeing a captured player",
+      "note": "Victories and party cleanup release connected players. Verify local battles, shared battles, conquest, AI victories and failed rescues.",
+      "status": "Partly works"
+    },
+    {
+      "group": "Coop features",
+      "id": "rescue_tracking",
+      "milestone": "military",
+      "name": "Finding a captured ally",
+      "note": "The defeat notice names the captor. Add a persistent rescue objective that respects map visibility and clears on release.",
+      "status": "Planned"
+    },
+    {
       "group": "Meta",
       "id": "retirement",
       "milestone": null,
@@ -1269,8 +1374,8 @@
       "id": "save_world_consistency",
       "milestone": "adventurer",
       "name": "Consistent world and character recovery",
-      "note": "World slots share character files within one module. Tie saves to a campaign and recover a matching set after interruption.",
-      "status": "Planned"
+      "note": "Local campaign switching passed the reported test. Restore an older save with a captive player, a pending offer and an offline participant.",
+      "status": "In testing"
     },
     {
       "group": "Travel & world map",
@@ -1349,8 +1454,8 @@
       "id": "simulated_battle_player_leak",
       "milestone": "military",
       "name": "Players inside a besieged center keep their troops",
-      "note": "A player waiting inside a town or castle that comes under AI assault can lose troops without being asked.",
-      "status": "Known issue"
+      "note": "The simulation checks attachments and the active visitor lock. Verify visits during an AI siege.",
+      "status": "In testing"
     },
     {
       "group": "Towns",
@@ -1647,14 +1752,14 @@
       "id": "adventurer",
       "name": "Phase 1. Adventurer",
       "summary": "Build a party, manage supplies, explore settlements and complete early quests. Stabilize saving, trading and companion equipment before expanding town activities.",
-      "total": 119
+      "total": 121
     },
     {
       "done": 13,
       "id": "military",
       "name": "Phase 2. Military campaign",
       "summary": "Make battle outcomes consistent for every participant. Complete encounter choices, lord quests, village raids and both sides of a siege.",
-      "total": 47
+      "total": 53
     },
     {
       "done": 0,

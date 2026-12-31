@@ -264,6 +264,43 @@ static int world_file_updated(int slot) {
     return ok;
 }
 
+/* Run only for a managed host. Keep the campaign thread at the verified
+   save boundary until the helper has captured the matching dictionaries.
+   The interpreter comes from the launcher, never from a player or save. */
+static void campaign_snapshot(int slot) {
+    WCHAR python[MAX_PATH], dir[MAX_PATH], expected[12], cmd[3 * MAX_PATH];
+    WCHAR *end;
+    STARTUPINFOW si = {0};
+    PROCESS_INFORMATION process = {0};
+    DWORD status = 1, n;
+    n = GetEnvironmentVariableW(L"WT_CAMPAIGN_PYTHON", python, MAX_PATH);
+    if (!n) return;
+    if (n >= MAX_PATH || wcschr(python, L'"') ||
+        GetEnvironmentVariableW(L"COOP_SAVE_NO", expected, 12) != 1 ||
+        expected[0] != L'0' + slot ||
+        strspn(g_module_name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != strlen(g_module_name))
+        goto failed;
+    n = GetModuleFileNameW(NULL, dir, MAX_PATH);
+    if (!n || n >= MAX_PATH || !(end = wcsrchr(dir, L'\\'))) goto failed;
+    *end = 0;
+    if (_snwprintf_s(cmd, _countof(cmd), _TRUNCATE,
+                     L"\"%ls\" -I -B \"%ls\\coop_campaign_store.py\" %d --module %hs --snapshot",
+                     python, dir, slot, g_module_name) < 0) goto failed;
+    si.cb = sizeof(si);
+    if (!CreateProcessW(python, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW,
+                        NULL, dir, &si, &process)) goto failed;
+    CloseHandle(process.hThread);
+    if (WaitForSingleObject(process.hProcess, 30000) == WAIT_OBJECT_0)
+        GetExitCodeProcess(process.hProcess, &status);
+    CloseHandle(process.hProcess);
+    if (!status) {
+        coop_log("[CAMPAIGN] slot %d: complete snapshot verified\n", slot);
+        return;
+    }
+failed:
+    coop_log("[CAMPAIGN] slot %d: snapshot FAILED, previous copies retained\n", slot);
+}
+
 static void coop_post_frame(void) {
     /* --- troop_set_xp: authoritative XP write (Fix H) ---
        The module script requests a direct mbTroop.m_experience write by
@@ -287,6 +324,7 @@ static void coop_post_frame(void) {
                 coop_log("[WORLD SAVE] slot %d: %s\n", request - 1,
                          ok ? "new WRDR file verified" : "NOT VERIFIED - check server log");
                 modglobals_set(g_gv.world_verify, 0);
+                if (ok) campaign_snapshot(request - 1);
             }
         }
     } __except(EXCEPTION_EXECUTE_HANDLER) {

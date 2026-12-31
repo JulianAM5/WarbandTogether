@@ -14,6 +14,8 @@ import time
 from audit_saves import check_character, decode
 
 PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT / "deploy/scripts"))
+from coop_campaign_store import Campaigns
 GAME = Path(os.environ.get("GAMEDIR", r"C:\Program Files (x86)\Steam\steamapps\common\MountBlade Warband")).resolve()
 ROOT = Path(os.environ["LOCALAPPDATA"]) / "WarbandTogether" / "TwoPlayers"
 MODULE = "WTLocalTest"
@@ -271,6 +273,8 @@ def prepare():
     for exe in (CAMPAIGN, BATTLE):
         replace(SERVER / exe, (GAME / exe).read_bytes())
     replace(SERVER / "CoopWSEPlugin.dll", server_binary.read_bytes())
+    for source in (PROJECT / "deploy/scripts/coop_campaign_store.py", PROJECT / "tools/audit_saves.py"):
+        replace(SERVER / source.name, source.read_bytes())
     for name, title, port in (("CampaignCoop", "WTTestCampaign", 7240), ("BattleServer_0", "WTTestBattle", 7241)):
         lines = (PROJECT / "deploy/configs" / (name + ".txt")).read_text().splitlines()
         settings = {"set_pass_admin": secrets.token_hex(12), "set_server_name": title,
@@ -295,13 +299,17 @@ def prepare():
     print("Prueba lista en", ROOT, flush=True)
 
 
-def launch():
+def launch(slot=2, restore=None):
     # Handle unreadable or zero-length files before WSE can mistake them
     # for a new character. --prepare never modifies any existing saves.
     idle()
-    recover_characters(SERVER / "WSE" / MODULE, ROOT / "Recovery")
-    env = dict(os.environ, COOP_BATTLE_SLOT="0", COOP_DEBUG_REVEAL="1")
-    for exe, cfg, extra in ((CAMPAIGN, "CampaignCoop", ["--load-game", "--save-no", "2"]),
+    campaigns = Campaigns(SERVER, MODULE)
+    campaigns.activate(slot, restore, recover_characters)
+    for client in CLIENTS:
+        campaigns.client(client, slot)
+    env = dict(os.environ, COOP_BATTLE_SLOT="0", COOP_DEBUG_REVEAL="1",
+               WT_CAMPAIGN_PYTHON=sys.executable, COOP_SAVE_NO=str(slot))
+    for exe, cfg, extra in ((CAMPAIGN, "CampaignCoop", ["--load-game", "--save-no", str(slot)]),
                             (BATTLE, "BattleServer_0", [])):
         proc = subprocess.Popen([str(SERVER / exe), "--config-path", cfg + ".ini",
                                  "-r", "Configs\\" + cfg + ".txt", "--module", MODULE] + extra,
@@ -321,11 +329,18 @@ def launch():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--prepare", action="store_true", help="Preparar y verificar sin abrir el juego")
+    parser.add_argument("--slot", type=int, choices=range(9), default=2)
+    parser.add_argument("--restore", help="Identificador save-... o latest")
+    parser.add_argument("--list", action="store_true", help="Listar copias completas")
     try:
-        prepare_only = parser.parse_args().prepare
+        args = parser.parse_args()
+        if args.list:
+            for name in Campaigns(SERVER, MODULE).history(args.slot):
+                print(name, time.ctime(int(name[5:]) / 1e9))
+            sys.exit(0)
         prepare()
-        if not prepare_only:
-            launch()
-    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        if not args.prepare:
+            launch(args.slot, args.restore)
+    except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         print("ERROR:", error, file=sys.stderr)
         sys.exit(1)

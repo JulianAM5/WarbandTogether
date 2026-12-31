@@ -2546,3 +2546,22 @@ slot_scene_prop_smoke_effect_done                 = 2
 slot_scene_prop_number_of_agents_pushing          = 3
 slot_scene_prop_next_entry_point_id               = 4
 slot_scene_prop_belfry_platform_moved             = 5
+
+# Defeat/withdrawal messages, carried by the existing 49/125 dispatchers.
+coop_cli_local_batch = 53
+coop_cli_escape = 54
+coop_srv_local_status = 77
+coop_srv_local_start = 78
+coop_srv_escape = 79
+coop_srv_escape_retry = 80
+coop_srv_injury = 81
+slot_local_ticket = 85
+slot_local_paid = 86
+slot_local_batch = 87
+slot_local_last = 88
+slot_local_remaining = 89
+slot_retreat_hint = 90
+slot_escape_enemy = 91
+slot_escape_locked = 92
+slot_local_rows = 600
+slot_local_links = 3600

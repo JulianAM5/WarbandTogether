@@ -43,7 +43,6 @@ void coop_log(const char *fmt, ...) {
 #include "steam_tunnel.h"
 #include "asi_rglstring.h"
 #include "asi_publish.h"
-#include "local_result.h"
 #include "local_mission.h"
 #include "browser_row.h"
 #include "autojoin.h"
@@ -88,8 +87,6 @@ static void read_config(HINSTANCE hinstDLL) {
 static int g_host_ip_reaimed = 0;   /* s59 thread */
 static int g_return_latched   = 0;   /* s59 thread */
 
-static void flush_result_string_to_file(void) { local_result_flush(&g_gv.result, g_game_dir); }
-static void check_pending_local_result(void) { local_result_load(&g_gv.pending, g_game_dir); }
 
 static void steam_reaim_host_ip(void) {
     int up = steam_tunnel_client_is_up();
@@ -137,7 +134,6 @@ static DWORD WINAPI s59_writer_thread(LPVOID param) {
     (void)param;
     while (1) {
         Sleep(500);
-        flush_result_string_to_file();
         force_browser_lan_default();
         { /* Wait for the engine to construct the string registers (static
              storage is zero until the rglString ctor runs). Test the buffer
@@ -261,10 +257,6 @@ static browser_inject g_browser_inject = BROWSER_INJECT_INIT;   /* render thread
 static void __cdecl browser_framemove_pre(void *this_ptr) {
     int mode = *(int *)ADDR_MAP_INTERACTION_MODE;
 
-    if (mode == 4) {
-        flush_result_string_to_file();
-        check_pending_local_result();
-    }
 
     if (browser_inject_step(&g_browser_inject, mode, *(BYTE *)ADDR_SEARCHING_SERVERS,
                             steam_tunnel_client_state, *(void **)((char *)this_ptr + 0x88)))
@@ -470,10 +462,6 @@ static BYTE  g_mfm_saved[16]  = {0};
 static DWORD g_mfm_saved_retaddr = 0;
 
 static void __cdecl mfm_pre(void) {
-    if (*(int *)ADDR_MAP_INTERACTION_MODE == 4 && !g_in_coop_local_mission) {
-        flush_result_string_to_file();
-        check_pending_local_result();
-    }
     if (g_in_coop_local_mission) {
         *(int *)ADDR_MAP_INTERACTION_MODE = 0;
     }

@@ -1118,6 +1118,7 @@ coop_mission_templates = [
         (eq, "$g_round_ended", 0),
         ],
        [
+        (call_script, "script_coop_retreat_commander"),
         (call_script, "script_coop_battle_check_round_end"),
        ]),
 
@@ -5391,6 +5392,7 @@ coop_mission_templates = [
         (eq, "$g_round_ended", 0),
         ],
        [
+        (call_script, "script_coop_retreat_commander"),
         (call_script, "script_coop_battle_check_round_end"),
        ]),
 

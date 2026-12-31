@@ -5,6 +5,7 @@
 This guide covers installing from the [release zip](https://github.com/Night1099/WarbandTogether/releases) on a clean Warband install. (To compile from source instead, see `docs/BUILD.md`.)
 
 ### What You Need
+- Hosts need Python 3.10 or newer on PATH as `python.exe` for campaign storage.
 - **Mount & Blade: Warband** (Steam, v1.174) on Windows 10 or later
 - The latest **WarbandTogether release zip** — it already includes the patched WSE2 engine, so **do not install or update WSE2 separately**
 
@@ -80,8 +81,10 @@ This launches the campaign server, 2 battle servers, and your game client. Leave
 - The campaign server automatically saves and reloads the shared world at:
   `Documents\Mount&Blade Warband WSE2\NativeCoop\Savegames\sg00.sav`
 - Autosaves run every 20 minutes while anyone is online, and automatically when the last player disconnects.
-- **Before closing the campaign server window:** Type `campaign_save` in the server console (or wait for `[WORLD SAVE] finished` after everyone leaves), otherwise progress since the last save is lost.
-- **Starting a fresh world / updating to a new release:** Move or delete `sg00.sav` before launching. World saves from older mod releases may not load cleanly in newer builds.
+- Before shutting down, type `campaign_save` in the campaign console. Wait for `[CAMPAIGN] slot 0: complete snapshot verified` in `warband_coop_host.log`. A new world also gets an initial save.
+- For a fresh campaign stop all servers and clients and run `set COOP_SAVE_NO=3` in Command Prompt before launching. Use an unused slot between 0 and 8. Deleting a managed world triggers recovery.
+- On upgrade the launcher associates existing shared characters with slot 0. Make a separate backup first if several worlds previously shared the same characters. The old files cannot identify multiple owners. Keep using the launchers to select the right campaign.
+- With the servers stopped, run `python.exe -B coop_campaign_store.py 0 --list` from the game directory and then `python.exe -B coop_campaign_store.py 0 --restore save-...` using a listed ID. Restoration preserves the previous working files in `Campaigns/NativeCoop/slot00/before-...`.
 - *(The debug launcher `coop_launch_all_debug.bat` uses its own separate save slot, `sg01.sav`.)*
 
 ---
