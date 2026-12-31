@@ -2569,6 +2569,10 @@ slot_scene_prop_belfry_platform_moved             = 5
 # Defeat/withdrawal messages, carried by the existing 49/125 dispatchers.
 coop_cli_local_batch = 53
 coop_cli_escape = 54
+# A finished visit, sent as one batch: begin (visit id, campaign branch, rows),
+# the queued events unchanged, end (visit id). See CLIENT OUTBOX.
+coop_cli_visit_begin = 55
+coop_cli_visit_end = 56
 coop_srv_local_status = 77
 coop_srv_local_start = 78
 coop_srv_escape = 79
@@ -2580,6 +2584,8 @@ coop_srv_captives = 82
 coop_captives_begin = 0
 coop_captives_entry = 1
 coop_captives_freed = 2
+# The character's visit number, the last one saved and its row count.
+coop_srv_visit = 83
 slot_local_ticket = 85
 slot_local_paid = 86
 slot_local_batch = 87
@@ -2590,3 +2596,10 @@ slot_escape_enemy = 91
 slot_escape_locked = 92
 slot_local_rows = 600
 slot_local_links = 3600
+slot_visit_id = 96       # number the server expects next
+slot_visit_open = 97     # 1 while a batch is arriving
+slot_visit_valid = 98
+slot_visit_expected = 99
+slot_visit_count = 599
+slot_visit_rows = 8000   # four per row: event, a, b, c
+coop_visit_max_rows = 1000

@@ -1358,8 +1358,8 @@
       "id": "save_outbox",
       "milestone": "adventurer",
       "name": "Pending visit changes after a disconnect",
-      "note": "The client deletes queued visit changes after sending them without waiting for confirmation. Scope them to a character and campaign and acknowledge delivery.",
-      "status": "Known issue"
+      "note": "Each visit has a number in the character file. The server applies the whole batch in one save, and the client keeps its queue until that is confirmed. Engine tests cover interrupted, repeated and foreign batches. Verify a visit with a disconnect on return.",
+      "status": "In testing"
     },
     {
       "group": "Stability",

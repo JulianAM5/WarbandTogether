@@ -4772,6 +4772,7 @@ simple_triggers = [
       (try_begin),
           (eq, "$g_coop_outbox_drained", 0),
           (eq, "$g_coop_inv_sync_ready", 1),
+          (gt, "$g_visit_id", 0),   # names the queue
           (assign, "$g_coop_outbox_drained", 1),
           (call_script, "script_coop_outbox_drain"),
       (try_end),

@@ -8,12 +8,12 @@ Based on the [campaign code review in Spanish](docs/estado-campana-cooperativa.m
 
 | Phase | Works | In testing | Partly works | Known issue | Planned | Not yet assessed | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 24 | 19 | 14 | 23 | 8 | 121 |
+| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 25 | 19 | 13 | 23 | 8 | 121 |
 | [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 20 | 3 | 2 | 11 | 4 | 53 |
 | [Phase 3. Mercenary and vassal](#phase-3-mercenary-and-vassal) | 0 | 3 | 2 | 1 | 9 | 1 | 16 |
 | [Phase 4. Nobility and economy](#phase-4-nobility-and-economy) | 0 | 0 | 0 | 1 | 4 | 0 | 5 |
 | [Phase 5. Sovereignty](#phase-5-sovereignty) | 0 | 0 | 0 | 0 | 6 | 0 | 6 |
-| **All phases** | **46** | **47** | **24** | **18** | **53** | **13** | **201** |
+| **All phases** | **46** | **48** | **24** | **17** | **53** | **13** | **201** |
 
 Only **Works** counts toward `done` in [roadmap.json](roadmap.json). **In testing** means the implementation needs gameplay verification. **Partly works** identifies missing behavior. **Known issue** records a specific defect or inconsistency. **Planned** and **Not yet assessed** distinguish intended work from open questions.
 
@@ -202,7 +202,7 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Consistent world and character recovery | In testing | Local campaign switching passed the reported test. Restore an older save with a captive player, a pending offer and an offline participant. |
 | Manual campaign save | In testing | campaign_save now verifies connected characters before requesting the world save. Check the host log and reload both profiles after a restart. |
 | Server performance | In testing |  |
-| Pending visit changes after a disconnect | Known issue | The client deletes queued visit changes after sending them without waiting for confirmation. Scope them to a character and campaign and acknowledge delivery. |
+| Pending visit changes after a disconnect | In testing | Each visit has a number in the character file. The server applies the whole batch in one save, and the client keeps its queue until that is confirmed. Engine tests cover interrupted, repeated and foreign batches. Verify a visit with a disconnect on return. |
 | Server hang reports show the game's own thread | Known issue | Internal: a server hang report records the wrong thread, so it takes longer to diagnose. |
 | Internal cleanup: unused start-location message | Planned | Internal cleanup: an unused network message is still defined. |
 | Internal code cleanup | Planned | Internal cleanup, no effect on play. |

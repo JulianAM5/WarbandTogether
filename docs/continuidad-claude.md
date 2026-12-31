@@ -61,13 +61,26 @@ El código está en [module_coop_scripts.py](../wse2work/Native-Coop-master/modu
 
 La participación del cautivo en su propia liberación es una decisión opcional posterior.
 
+### Cambios de visita al desconectar · implementado, falta probarlo en partida
+
+Lo hecho dentro de una ciudad (comercio, tropas, prisioneros, misiones, relaciones) se guarda en una cola del cliente y se envía al volver al mapa. Antes se borraba al enviarla.
+
+1. **Número de visita.** La ficha guarda `char_visit_id`. El cliente nombra la cola con ese número y la rama de campaña (`coop client visit RAMA NÚMERO.wsedict`). Otro personaje, otra campaña o una copia restaurada no la recogen.
+2. **Envío.** `coop_cli_visit_begin`, los eventos sin cambios y `coop_cli_visit_end`. El servidor reúne las filas y no aplica nada hasta tener el lote completo.
+3. **Aplicación única.** `coop_ev_cli_visit_end` ejecuta el lote dentro de una sola entrega recuperable, junto con el cambio de número. Los manejadores de esos eventos no deben abrir ni confirmar entregas propias.
+4. **Confirmación.** El servidor comunica el número vigente y el último guardado (`coop_srv_visit`), también en cada entrada. El cliente borra la cola solo entonces. Las filas añadidas después del envío pasan a la visita siguiente.
+
+Julián lo jugó el 30-12-2026 y le pareció correcto, sin detallar cada caso. Pasaron 21 comprobaciones en el motor. Cubren corte a mitad del lote, repetición, número de filas erróneo, otra rama, otro personaje, almacenamiento bloqueado, corte antes y durante la publicación, y la cola de una versión anterior.
+
+**Pendiente en partida.** Comprar, vender prisioneros y aceptar una misión en una visita. Al volver debe aparecer «N visit changes saved.». Repetir cerrando el cliente dentro de la ciudad y justo al regresar, y comprobar que oro y objetos cambian una sola vez.
+
 ## Cinco fases del proyecto
 
 Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 201 tareas de tamaños distintos. Solo 46 figuran como `Works`. El resto incluye trabajo ya implementado pendiente de validación.
 
 | Fase | Funcionales / total | Prioridades pendientes |
 |---|---:|---|
-| 1. Aventurero | 33 / 121 | Evitar pérdidas de equipo de compañeros y cambios de visita al desconectar. Revisar comercio, misiones, pueblos, informes, pausa e identidad Steam. |
+| 1. Aventurero | 33 / 121 | Evitar pérdidas de equipo de compañeros. Jugar los cambios de visita al desconectar. Revisar comercio, misiones, pueblos, informes, pausa e identidad Steam. |
 | 2. Campaña militar | 13 / 53 | Jugar cautiverio y rescates. Validar asedios, refuerzos, participación, bloqueos de centros y consecuencias de batalla. |
 | 3. Mercenario y vasallo | 0 / 16 | Verificar contratos, paga y lealtad tras recargar. Completar órdenes del mariscal, feudos, guarniciones, rentas y noticias. |
 | 4. Nobleza y economía | 0 / 5 | Empresas, cortejo y matrimonio persistentes, misiones de compañeros, banquetes e intriga política. |
