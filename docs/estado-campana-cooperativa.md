@@ -1,5 +1,7 @@
 # Warband Together · Estado de la campaña cooperativa
 
+> **Actualización posterior a esta revisión.** Las pruebas con dos jugadores confirmaron la composición y el mando de los grupos, las bajas, la experiencia, el equipo, el botín, la selección de prisioneros y el regreso normal al mapa. Consulta el [roadmap actualizado](../ROADMAP.md) y la [auditoría de guardado y carga](auditoria-guardado-carga.md) para conocer los riesgos de una interrupción.
+
 Revisión estática de `main` en `0e946a8`. La campaña permite desarrollar un personaje, mantener tropas, comerciar, cumplir encargos y combatir. Ya hay código para servir a un reino y conquistar centros en su nombre. La progresión se interrumpe al llegar al reparto de tierras y al gobierno.
 
 ## Cómo interpretar el análisis

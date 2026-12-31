@@ -15763,4 +15763,41 @@ game_menus = [
     ]
   ),
 
+
+  ("coop_captures", mnf_disable_all_keys,
+   "Take prisoners^^{s1} available: {reg11}^Free places in your party: {reg12}^Troop types remaining: {reg13}^^All participants share these prisoners. Each choice is final. Leaving lets your allies choose from the rest.",
+   "none",
+   [
+       (assign, "$g_capture_pending", 0),
+       (str_store_troop_name_plural, s1, "$g_capture_troop"),
+       (assign, reg11, "$g_capture_amount"),
+       (assign, reg12, "$g_capture_free"),
+       (assign, reg13, "$g_capture_types"),
+   ],
+   [
+       ("coop_capture_one", [], "Take one.",
+        [
+            (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+                multiplayer_event_multiplayer_campaign_capture_action, "$g_capture_pool", "$g_capture_troop", 1),
+            (change_screen_return),
+        ]),
+       ("coop_capture_stack", [(gt, "$g_capture_amount", 1), (gt, "$g_capture_free", 1)], "Take as many of this type as I can.",
+        [
+            (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+                multiplayer_event_multiplayer_campaign_capture_action, "$g_capture_pool", "$g_capture_troop", 2),
+            (change_screen_return),
+        ]),
+       ("coop_capture_next", [(gt, "$g_capture_types", 1)], "Show the next troop type.",
+        [
+            (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+                multiplayer_event_multiplayer_campaign_capture_action, "$g_capture_pool", "$g_capture_troop", 3),
+            (change_screen_return),
+        ]),
+       ("coop_capture_leave", [], "Finish taking prisoners.",
+        [
+            (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+                multiplayer_event_multiplayer_campaign_capture_action, "$g_capture_pool", "$g_capture_troop", 0),
+            (change_screen_return),
+        ]),
+   ]),
  ]

@@ -227,6 +227,43 @@ static int engine_troops(set_xp_troops *out) {
     return 1;
 }
 
+/* WSE calls wse_game_saved on failure too. Check the final file after the
+   synchronous save. Each slot must advance since startup or its last check.
+   Do not use the last frame's clock: the first save can run at startup
+   and a fast frame can have the same clock tick as the file write.
+   This is a disk check; the engine owns the savegame checksum and reload. */
+static FILETIME host_started;
+static int world_file_updated(int slot) {
+    static FILETIME last_write[100];
+    WCHAR docs[MAX_PATH], path[MAX_PATH];
+    HANDLE file;
+    FILETIME written;
+    LARGE_INTEGER size, offset;
+    DWORD n;
+    char header[4], tail;
+    int ok;
+    if (slot < 0 || slot > 99 ||
+        FAILED(SHGetFolderPathW(NULL, CSIDL_PERSONAL, NULL, 0, docs)) ||
+        _snwprintf_s(path, MAX_PATH, _TRUNCATE,
+                     L"%ls\\Mount&Blade Warband WSE2\\%hs\\Savegames\\sg%02d.sav",
+                     docs, g_module_name, slot) < 0) return 0;
+    file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE |
+                       FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    if (file == INVALID_HANDLE_VALUE) return 0;
+    offset.QuadPart = -1;
+    ok = GetFileTime(file, NULL, NULL, &written) &&
+         CompareFileTime(&written, &host_started) > 0 &&
+         CompareFileTime(&written, &last_write[slot]) > 0 &&
+         GetFileSizeEx(file, &size) && size.QuadPart > 16 &&
+         ReadFile(file, header, sizeof(header), &n, NULL) && n == sizeof(header) &&
+         memcmp(header, "WRDR", 4) == 0 &&
+         SetFilePointerEx(file, offset, NULL, FILE_END) &&
+         ReadFile(file, &tail, 1, &n, NULL) && n == 1;
+    CloseHandle(file);
+    if (ok) last_write[slot] = written;
+    return ok;
+}
+
 static void coop_post_frame(void) {
     /* --- troop_set_xp: authoritative XP write (Fix H) ---
        The module script requests a direct mbTroop.m_experience write by
@@ -243,6 +280,15 @@ static void coop_post_frame(void) {
        campaign hours, or exit) captures the corrected total, which bounds the drift. */
     __try {
         coop_set_xp_consume(&g_gv, engine_troops);
+        if (g_coop_mode == COOP_HOST && g_gv.world_verify >= 0) {
+            int request = modglobals_get_int(g_gv.world_verify, 0);
+            if (request > 0) {
+                int ok = world_file_updated(request - 1);
+                coop_log("[WORLD SAVE] slot %d: %s\n", request - 1,
+                         ok ? "new WRDR file verified" : "NOT VERIFIED - check server log");
+                modglobals_set(g_gv.world_verify, 0);
+            }
+        }
     } __except(EXCEPTION_EXECUTE_HANDLER) {
         /* Access violation during global/troop read — vector may be reallocating */
     }
@@ -507,6 +553,7 @@ void campaign_init_from_ini(const char *dll_dir) {
         d.vec_last_addr  = REBASE(g_addrs->global_vars_end);
         modglobals_init(&d);
     }
+    GetSystemTimeAsFileTime(&host_started);
     resolve_battle_global_indices();
 
     /* Write server config dict (both campaign and battle personalities) */

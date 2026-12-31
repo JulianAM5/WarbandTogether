@@ -61,7 +61,15 @@
       "id": "battle_auto_return",
       "milestone": "military",
       "name": "Returning to the campaign after a battle",
-      "note": "Participants are recorded on entry. Results wait for offline characters and can reach players already back on the map. Verify a disconnect during combat and a second reconnect after payout.",
+      "note": "Both participants returned to the campaign and received their rewards after a normal victory. Interrupted returns are tracked separately.",
+      "status": "Works"
+    },
+    {
+      "group": "Combat",
+      "id": "battle_capture_recovery",
+      "milestone": "military",
+      "name": "Interrupted prisoner claims",
+      "note": "The campaign journals the character and shared pool together. Test two players taking the last prisoner and reconnecting.",
       "status": "In testing"
     },
     {
@@ -77,8 +85,8 @@
       "id": "battle_command",
       "milestone": "military",
       "name": "Commanding your own troops",
-      "note": "The battle server matches players to their allied parties. Check orders for both players when they bring identical troop types.",
-      "status": "In testing"
+      "note": "Both players issued independent orders in a shared field battle. Repeat with identical troop types.",
+      "status": "Works"
     },
     {
       "group": "Coop features",
@@ -125,7 +133,23 @@
       "id": "battle_joiner_troops",
       "milestone": "military",
       "name": "Bringing troops with B",
-      "note": "During battle setup, a joining player can bring healthy troops from their saved party. Check that reconnecting adds no duplicates.",
+      "note": "The second player joined with B and brought the expected party. Check duplicate stacks after a mid-battle reconnect.",
+      "status": "Works"
+    },
+    {
+      "group": "Combat",
+      "id": "battle_loadout",
+      "milestone": "military",
+      "name": "Equipped weapons on battle entry",
+      "note": "All eight weapon slots matched across two players, including one empty slot. Check duplicate quivers, modifiers and sieges.",
+      "status": "Works"
+    },
+    {
+      "group": "Combat",
+      "id": "battle_loot_recovery",
+      "milestone": "military",
+      "name": "Interrupted loot selection",
+      "note": "The saved offer stays available until Return commits the inventory. Reconnect before and after confirmation.",
       "status": "In testing"
     },
     {
@@ -141,16 +165,24 @@
       "id": "battle_owned_losses",
       "milestone": "military",
       "name": "Casualties by party owner",
-      "note": "Each party receives its casualties before sharing victory XP. Kill XP stays with the hero. Verify identical troop types, surgery and repeated reconnects.",
-      "status": "In testing"
+      "note": "Two players reported the expected losses for their own parties. Test identical troops, surgery and repeated reconnects separately.",
+      "status": "Works"
     },
     {
       "group": "Coop features",
       "id": "battle_pool",
       "milestone": "military",
       "name": "Battle servers and the battle chooser",
-      "note": "The initiator connects automatically. Other players can press B to choose an available battle. Verify selection with multiple active slots.",
+      "note": "B worked with one battle server. Choosing between simultaneous battles still needs a test.",
       "status": "In testing"
+    },
+    {
+      "group": "Combat",
+      "id": "battle_prisoner_selection",
+      "milestone": "military",
+      "name": "Choosing prisoners after a shared victory",
+      "note": "Players chose regular prisoners from one pool. The server checks free capacity. Test simultaneous claims on the last prisoner and interrupted claims.",
+      "status": "Works"
     },
     {
       "group": "Lords, ladies & companions",
@@ -159,6 +191,14 @@
       "name": "Relation gains from battles",
       "note": "Helping a lord win a battle does not improve your relation with him yet.",
       "status": "Planned"
+    },
+    {
+      "group": "Combat",
+      "id": "battle_result_recovery",
+      "milestone": "military",
+      "name": "Battle results across server restarts",
+      "note": "Startup retains completed battles and replays staged files. Verify both return orders and check losses and rewards after restart.",
+      "status": "In testing"
     },
     {
       "group": "Coop features",
@@ -175,6 +215,14 @@
       "name": "Troops fleeing a lost battle",
       "note": "Troops on a battle server never flee, however badly the battle goes.",
       "status": "Planned"
+    },
+    {
+      "group": "Combat",
+      "id": "battle_shared_xp",
+      "milestone": "military",
+      "name": "Battle XP for each participant",
+      "note": "Two players received XP after victory. Exact parity with the native XP roll remains a separate issue.",
+      "status": "Works"
     },
     {
       "group": "Reports & screens",
@@ -317,7 +365,7 @@
       "id": "character_persistence",
       "milestone": "adventurer",
       "name": "Character saving (per player)",
-      "note": "",
+      "note": "Separate character files and previous versions were readable for both local players. Verify recovery, Steam identity and simultaneous joins separately.",
       "status": "Works"
     },
     {
@@ -653,7 +701,7 @@
       "id": "joining",
       "milestone": "adventurer",
       "name": "Joining and rejoining the campaign",
-      "note": "",
+      "note": "Local reconnects restored position and XP, including a reused player slot. Concurrent logins and Steam fallback still need testing.",
       "status": "In testing"
     },
     {
@@ -733,7 +781,7 @@
       "id": "loot",
       "milestone": "military",
       "name": "Battle loot",
-      "note": "Picking up loot and returning to the map worked in three consecutive battles. Equipment layout after reconnecting and simultaneous looting by multiple players still need verification.",
+      "note": "Return worked across three consecutive battles. Both players also closed their loot screens in the same field battle. Interrupted claims are tracked separately.",
       "status": "Works"
     },
     {
@@ -981,7 +1029,7 @@
       "id": "prisoner_selling",
       "milestone": "adventurer",
       "name": "Selling prisoners to ransom brokers",
-      "note": "Sell prisoners to a town's ransom broker in the tavern, all at once or group by group, at native's prices. Built and waiting for a test.",
+      "note": "The test log records three Forest Bandits sold for 219 denars. Verify partial sales, selling all and the balance after a restart.",
       "status": "In testing"
     },
     {
@@ -989,7 +1037,7 @@
       "id": "prisoners",
       "milestone": "adventurer",
       "name": "Taking and keeping prisoners",
-      "note": "",
+      "note": "Regular prisoners can be held by each party. Lord capture and ransom use separate rules.",
       "status": "Works"
     },
     {
@@ -1189,8 +1237,40 @@
       "id": "save_load",
       "milestone": "adventurer",
       "name": "Saving and loading",
-      "note": "The campaign server saves the shared world every 20 minutes of play and when the last player leaves, and continues it on the next start.",
+      "note": "The server autosaves characters and the world after 300 campaign hours (75 in debug). The last departure schedules a world save. Three successful world writes were logged in WTLocalTest.",
       "status": "Works"
+    },
+    {
+      "group": "Stability",
+      "id": "save_manual",
+      "milestone": "adventurer",
+      "name": "Manual campaign save",
+      "note": "campaign_save now verifies connected characters before requesting the world save. Check the host log and reload both profiles after a restart.",
+      "status": "In testing"
+    },
+    {
+      "group": "Stability",
+      "id": "save_outbox",
+      "milestone": "adventurer",
+      "name": "Pending visit changes after a disconnect",
+      "note": "The client deletes queued visit changes after sending them without waiting for confirmation. Scope them to a character and campaign and acknowledge delivery.",
+      "status": "Known issue"
+    },
+    {
+      "group": "Stability",
+      "id": "save_recovery",
+      "milestone": "adventurer",
+      "name": "Character backup recovery",
+      "note": "The server validates the primary and restores a verified backup. WTLocalTest also checks binary files before launch. Repeat with both players connected.",
+      "status": "In testing"
+    },
+    {
+      "group": "Stability",
+      "id": "save_world_consistency",
+      "milestone": "adventurer",
+      "name": "Consistent world and character recovery",
+      "note": "World slots share character files within one module. Tie saves to a campaign and recover a matching set after interruption.",
+      "status": "Planned"
     },
     {
       "group": "Travel & world map",
@@ -1567,14 +1647,14 @@
       "id": "adventurer",
       "name": "Phase 1. Adventurer",
       "summary": "Build a party, manage supplies, explore settlements and complete early quests. Stabilize saving, trading and companion equipment before expanding town activities.",
-      "total": 115
+      "total": 119
     },
     {
-      "done": 6,
+      "done": 13,
       "id": "military",
       "name": "Phase 2. Military campaign",
       "summary": "Make battle outcomes consistent for every participant. Complete encounter choices, lord quests, village raids and both sides of a siege.",
-      "total": 41
+      "total": 47
     },
     {
       "done": 0,

@@ -1934,6 +1934,9 @@ slot_player_coop_in_local_encounter = 65
 # Player slot: character hydration state (issue #15). coop_save_character
 # refuses to persist any state other than ready -- a half-joined ghost's
 # troop is the raw template and saving it clobbers the real dict.
+# Battle server only: exact weapon slots, including empty slots and duplicates.
+slot_player_coop_spawn_weapon = 100  # 100..103
+slot_player_coop_spawn_modifier = 104  # 104..107
 slot_player_coop_char_state = 66
 coop_char_state_creation = 1  # no dict found; awaiting char-creation completion
 coop_char_state_ready    = 2  # load-or-creation completed; saves allowed
@@ -2013,12 +2016,12 @@ coop_emit_outbox = 1
 coop_emit_count  = 2   # diff only, emit nothing (reg0 = changed slots)
 coop_emit_send_loot = 3  # straight to the server as ch49 loot_change (loot screen)
 
-# Post-battle loot. Each participant's loot is rolled at result apply and
-# kept in the char dict (@char_loot_n, @char_loot_{i}_item/_imod) until the
-# player opens it. On request the server moves it into the player slots
-# below, keyed by the loot-troop slot the client shows it in (bag slots
-# 10-95: the merchant close diff reads slots 0-95), and checks every
-# loot_change against them. Player slots are wiped per connection.
+# Offers persist until a complete Return. Player slots are connection-local.
+slot_player_coop_loot_token = 82
+slot_player_coop_capture_token = 83
+slot_player_coop_capture_pool = 84
+slot_player_coop_loot_delta_item = 400  # 400..495, -2 = no change
+slot_player_coop_loot_delta_hint = 500  # 500..595, modifier and destination
 slot_player_coop_loot_open       = 74   # 1 while a loot screen session is open
 slot_player_coop_loot_item_begin = 200  # 200-295: item by loot-troop slot (-1 = empty)
 slot_player_coop_loot_imod_begin = 300  # 300-395: modifier by loot-troop slot

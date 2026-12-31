@@ -8,24 +8,26 @@ Based on the [campaign code review in Spanish](docs/estado-campana-cooperativa.m
 
 | Phase | Works | In testing | Partly works | Known issue | Planned | Not yet assessed | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 16 | 20 | 13 | 24 | 9 | 115 |
-| [Phase 2. Military campaign](#phase-2-military-campaign) | 6 | 10 | 2 | 5 | 13 | 5 | 41 |
+| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 18 | 20 | 14 | 25 | 9 | 119 |
+| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 9 | 2 | 5 | 13 | 5 | 47 |
 | [Phase 3. Mercenary and vassal](#phase-3-mercenary-and-vassal) | 0 | 3 | 2 | 1 | 9 | 1 | 16 |
 | [Phase 4. Nobility and economy](#phase-4-nobility-and-economy) | 0 | 0 | 0 | 1 | 4 | 0 | 5 |
 | [Phase 5. Sovereignty](#phase-5-sovereignty) | 0 | 0 | 0 | 0 | 6 | 0 | 6 |
-| **All phases** | 39 | 29 | 24 | 20 | 56 | 15 | 183 |
+| **All phases** | **46** | **30** | **24** | **21** | **57** | **15** | **193** |
 
 Only **Works** counts toward `done` in [roadmap.json](roadmap.json). **In testing** means the implementation needs gameplay verification. **Partly works** identifies missing behavior. **Known issue** records a specific defect or inconsistency. **Planned** and **Not yet assessed** distinguish intended work from open questions.
 
 Counts include gameplay, networking and maintenance tasks of different sizes. The 12 exclusions are listed separately.
 
-## Next multiplayer checks
+## Alpha 0.1 priority: reliable campaign saves
 
-1. Have two players bring the same troop types to a battle using B. Verify command, casualties and captivity after defeat, then reverse the order in which players return.
-2. Assault a center with players serving different kingdoms. Disconnect the initiator and check which kingdom receives the center.
-3. Have another player defeat a quest target. Check cancellation, penalties and rewards after reconnecting.
-4. Check equipment, gold and settlement access after trading, equipping a companion and reconnecting. Use a disposable save because companion items can be lost.
-5. Follow a mercenary and a vassal through payday, renewal and a server restart. Verify allegiance and access to hostile centers.
+Two local clients verified the normal shared field battle through the return to the map. The [save and load audit in Spanish](docs/auditoria-guardado-carga.md) covers the files, logs, failure cases and test plan. Recovery after an interruption is a separate test.
+
+1. Test manual saves and character recovery with two connected players. Keep each campaign with its own characters in the next storage update.
+2. Recover unfinished battle results, loot and prisoner claims once, including a server stop before either player returns.
+3. Restart with both players, reverse their join order and compare inventory, party, XP, quests, companions, factions and world state. Repeat with simultaneous logins.
+4. Test defeat, retreat, captivity and rescue with identical troop types and both return orders. Disconnect the initiator during a siege and check ownership.
+5. Revisit quest credit, settlement locks, companion equipment, mercenary pay and vassal allegiance after a restart. Use disposable saves for loss scenarios.
 
 ## Phase 1. Adventurer
 
@@ -40,12 +42,12 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Levels, attributes and skills | Works |  |
 | Party morale | Works |  |
 | Starting gold, troops and gear | Works |  |
-| Taking and keeping prisoners | Works |  |
+| Taking and keeping prisoners | Works | Regular prisoners can be held by each party. Lord capture and ransom use separate rules. |
 | Weekly wages | Works | Your troops cost weekly wages, paid from your gold; unpaid wages become debt. |
 | Wounded troops and surgery | Works |  |
 | Bookseller | In testing |  |
 | Ransom offers for captured lords | In testing | Kingdoms now offer ransom for lords and ladies you hold, at most once a day; refusing costs relation with the prisoner. Built and waiting for a test. |
-| Selling prisoners to ransom brokers | In testing | Sell prisoners to a town's ransom broker in the tavern, all at once or group by group, at native's prices. Built and waiting for a test. |
+| Selling prisoners to ransom brokers | In testing | The test log records three Forest Bandits sold for 219 denars. Verify partial sales, selling all and the balance after a restart. |
 | Character creation | Partly works | Character creation applies your background's stats and gold, but not its renown or honor, and you cannot pick a starting town yet. |
 | Healing over time | Partly works | Wounds heal over time, but resting does not speed it up yet and lame horses stay lame. |
 | Party and troop upgrades | Partly works | Recruiting and upgrading work, but party size is not limited by leadership yet. |
@@ -162,8 +164,8 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 
 | Feature | Status | Note |
 |---|---|---|
-| Character saving (per player) | Works |  |
-| Saving and loading | Works | The campaign server saves the shared world every 20 minutes of play and when the last player leaves, and continues it on the next start. |
+| Character saving (per player) | Works | Separate character files and previous versions were readable for both local players. Verify recovery, Steam identity and simultaneous joins separately. |
+| Saving and loading | Works | The server autosaves characters and the world after 300 campaign hours (75 in debug). The last departure schedules a world save. Three successful world writes were logged in WTLocalTest. |
 | Pausing the campaign (host) | Known issue | The host's pause command does not actually pause the campaign. |
 | Options and controls | Not yet assessed |  |
 
@@ -174,7 +176,7 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Debug launcher (map reveal, teleport) | Works |  |
 | Direct connect | Works |  |
 | Steam invites and the Steam tunnel | Works |  |
-| Joining and rejoining the campaign | In testing |  |
+| Joining and rejoining the campaign | In testing | Local reconnects restored position and XP, including a reused player slot. Concurrent logins and Steam fallback still need testing. |
 | Warning when Steam is not running | In testing |  |
 | Hosting and the server password | Partly works | On a passworded server, players must also put the password in their own coop.ini or they cannot join battles. |
 | Recovering the Steam tunnel | Partly works | When the host is offline or Steam restarts, the connection gives up or recovers without telling the player what happened. |
@@ -191,9 +193,13 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Developer build and test tools | Works | Internal developer tooling, no effect on play. |
 | Network tuning (bandwidth floor, packet size) | Works |  |
 | Timed server jobs run on schedule (autosave, quest tick) | Works |  |
+| Manual campaign save | In testing | campaign_save now verifies connected characters before requesting the world save. Check the host log and reload both profiles after a restart. |
+| Character backup recovery | In testing | The server validates the primary and restores a verified backup. WTLocalTest also checks binary files before launch. Repeat with both players connected. |
 | Catch-up speed for a lagging player | In testing |  |
 | Server performance | In testing |  |
+| Pending visit changes after a disconnect | Known issue | The client deletes queued visit changes after sending them without waiting for confirmation. Scope them to a character and campaign and acknowledge delivery. |
 | Server hang reports show the game's own thread | Known issue | Internal: a server hang report records the wrong thread, so it takes longer to diagnose. |
+| Consistent world and character recovery | Planned | World slots share character files within one module. Tie saves to a campaign and recover a matching set after interruption. |
 | Internal cleanup: unused start-location message | Planned | Internal cleanup: an unused network message is still defined. |
 | Internal code cleanup | Planned | Internal cleanup, no effect on play. |
 | Internal engine-hook cleanup | Planned | Internal code cleanup, no player-visible effect. |
@@ -217,14 +223,20 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Feature | Status | Note |
 |---|---|---|
 | Assaulting a castle or town | Works | Launch a direct local or dedicated assault against the garrison. Preparation, defense and ownership are tracked separately. |
-| Battle loot | Works | Picking up loot and returning to the map worked in three consecutive battles. Equipment layout after reconnecting and simultaneous looting by multiple players still need verification. |
+| Battle loot | Works | Return worked across three consecutive battles. Both players also closed their loot screens in the same field battle. Interrupted claims are tracked separately. |
+| Battle XP for each participant | Works | Two players received XP after victory. Exact parity with the native XP roll remains a separate issue. |
+| Bringing troops with B | Works | The second player joined with B and brought the expected party. Check duplicate stacks after a mid-battle reconnect. |
+| Casualties by party owner | Works | Two players reported the expected losses for their own parties. Test identical troops, surgery and repeated reconnects separately. |
+| Choosing prisoners after a shared victory | Works | Players chose regular prisoners from one pool. The server checks free capacity. Test simultaneous claims on the last prisoner and interrupted claims. |
+| Commanding your own troops | Works | Both players issued independent orders in a shared field battle. Repeat with identical troop types. |
+| Equipped weapons on battle entry | Works | All eight weapon slots matched across two players, including one empty slot. Check duplicate quivers, modifiers and sieges. |
 | Field battles | Works | Fight locally or request a dedicated battle from the map. Bandit lairs require the battle server. |
-| Bringing troops with B | In testing | During battle setup, a joining player can bring healthy troops from their saved party. Check that reconnecting adds no duplicates. |
 | Captivity after joining with B | In testing | After a loss, each participant with no fit troops faces capture. Check field and siege captors, solo players and both return orders. Retreat must never trigger captivity. |
-| Casualties by party owner | In testing | Each party receives its casualties before sharing victory XP. Kill XP stays with the hero. Verify identical troop types, surgery and repeated reconnects. |
-| Commanding your own troops | In testing | The battle server matches players to their allied parties. Check orders for both players when they bring identical troop types. |
 | Enemy party held during a player's battle | In testing | The game now marks parties in local and dedicated battles to keep them in place. Retest the reported movement during combat and check that parties resume moving afterward. |
 | Faction receiving a conquest | In testing | The captor's kingdom takes the center. Independent players use the shared player faction. If the initiator is offline, the returning participant can determine ownership. Test with two kingdoms. |
+| Interrupted prisoner claims | In testing | The campaign journals the character and shared pool together. Test two players taking the last prisoner and reconnecting. |
+| Interrupted loot selection | In testing | The saved offer stays available until Return commits the inventory. Reconnect before and after confirmation. |
+| Battle results across server restarts | In testing | Startup retains completed battles and replays staged files. Verify both return orders and check losses and rewards after restart. |
 | Capturing or releasing a beaten lord | Partly works | Beaten lords are captured or escape automatically; you cannot choose to let them go. |
 | Battle XP roll matches native's range | Known issue | Internal: battle XP can come out up to 1 percent higher than in single player. |
 | Garrison losses counted as yours after a local siege | Known issue | After a siege you lead yourself, you can lose troops of the same type as the defenders. |
@@ -268,9 +280,9 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Feature | Status | Note |
 |---|---|---|
 | A battle nobody reaches is called off | Works | If nobody manages to join a battle, it is called off after about a minute and the enemy party moves on. |
-| Battle servers and the battle chooser | In testing | The initiator connects automatically. Other players can press B to choose an available battle. Verify selection with multiple active slots. |
+| Returning to the campaign after a battle | Works | Both participants returned to the campaign and received their rewards after a normal victory. Interrupted returns are tracked separately. |
+| Battle servers and the battle chooser | In testing | B worked with one battle server. Choosing between simultaneous battles still needs a test. |
 | In-battle menus (Esc menu, game rules, troop choice, admin panel) | In testing |  |
-| Returning to the campaign after a battle | In testing | Participants are recorded on entry. Results wait for offline characters and can reach players already back on the map. Verify a disconnect during combat and a second reconnect after payout. |
 | Several battles at once | In testing |  |
 | LAN joiners reach the battle server | Known issue | On a LAN, joining players must set the host's address as HostIP in coop.ini or battles will not start for them. |
 | Only an admin can end a battle | Known issue | Any player in a battle can end it early through a hidden request; only the host should be able to. |

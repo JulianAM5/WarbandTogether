@@ -7,7 +7,7 @@
 extern void coop_log(const char *fmt, ...);
 
 void coop_gvars_resolve(const char *variables_path, coop_gvars *out) {
-    enum { N_FIXED = 8, N_ALL = N_FIXED + 2 * IPC_MAX_BATTLE_SLOTS };
+    enum { N_FIXED = 9, N_ALL = N_FIXED + 2 * IPC_MAX_BATTLE_SLOTS };
     char slot_names[2 * IPC_MAX_BATTLE_SLOTS][40];
     const char *names[N_ALL];
     int *dest[N_ALL];
@@ -22,6 +22,7 @@ void coop_gvars_resolve(const char *variables_path, coop_gvars *out) {
     names[n] = "g_coop_set_xp_go";           dest[n] = &out->set_xp_go;        n++;
     names[n] = "g_coop_set_xp_troop";        dest[n] = &out->set_xp_troop;     n++;
     names[n] = "g_coop_set_xp_value";        dest[n] = &out->set_xp_value;     n++;
+    names[n] = "g_coop_world_verify";        dest[n] = &out->world_verify;     n++;
     for (i = 0; i < IPC_MAX_BATTLE_SLOTS; i++) {
         _snprintf(slot_names[2*i], sizeof(slot_names[0]),
                   "g_coop_battle_ended_%d", i);

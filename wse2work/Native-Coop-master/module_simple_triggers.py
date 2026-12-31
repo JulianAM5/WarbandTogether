@@ -4841,6 +4841,28 @@ simple_triggers = [
           (call_script, "script_coop_outbox_drain"),
       (try_end),
 
+      # Open only from the idle map. Never displace a loot request or
+      # jump directly from the network handler. Menu init consumes the flag.
+      (try_begin),
+          (neg|multiplayer_is_server),
+          (multiplayer_is_campaign),
+          (eq, "$g_capture_pending", 1),
+          (eq, "$g_coop_loot_available", 0),
+          (eq, "$g_coop_loot_requested", 0),
+          (eq, "$g_coop_loot_screen_pending", 0),
+          (eq, "$g_coop_inv_relayout_pending", 0),
+          (eq, "$g_coop_inv_sync_ready", 1),
+          (eq, "$g_coop_outbox_drained", 1),
+          (eq, "$g_coop_captive", 0),
+          (eq, "$g_coop_in_local_visit", 0),
+          (eq, "$g_coop_pending_menu_armed", 0),
+          (neq, "$g_coop_trade_screen_open", 1),
+          (neq, "$g_coop_inv_screen_open", 1),
+          (neq, "$g_coop_party_screen_open", 1),
+          (neq, "$g_coop_char_screen_open", 1),
+          (call_script, "script_coop_client_request_menu", "mnu_coop_captures"),
+      (try_end),
+
       # --- Post-battle loot ---
       # The server announced waiting loot (ch125 ev 67). Ask for it once
       # this connection's inventory push has landed and nothing else owns

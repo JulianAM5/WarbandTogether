@@ -18,12 +18,13 @@ typedef struct coop_gvars {
     int set_xp_go;        /* $g_coop_set_xp_go/_troop/_value: queued XP write */
     int set_xp_troop;
     int set_xp_value;
+    int world_verify;     /* wse_game_saved posts slot + 1, including failed attempts */
     ipc_slot_gvars ipc;   /* $g_coop_battle_slots_online, _ended_<s>, _in_progress_<s> */
 } coop_gvars;
 
 /* Every field -1 (unresolved). */
 #define COOP_GVARS_UNRESOLVED \
-    { -1, -1, -1, -1, -1, -1, -1, { -1, { -1, -1, -1, -1 }, { -1, -1, -1, -1 } } }
+    { -1, -1, -1, -1, -1, -1, -1, -1, { -1, { -1, -1, -1, -1 }, { -1, -1, -1, -1 } } }
 
 void coop_gvars_resolve(const char *variables_path, coop_gvars *out);
 

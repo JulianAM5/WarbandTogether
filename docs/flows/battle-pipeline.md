@@ -133,7 +133,7 @@ Line numbers verified 2026-11-18 against `f2a639e` (every row; the `src/` rows 1
 | 34 | Phase 1 kill-XP credit (outcome-independent, `e28eacf`): `@battle_player_{i}_kill_xp` added onto `@char_pending_hero_xp` — baseline snapshot at battle-server hydrate `:9568–9580`, delta at results write `:4953–4963` | `module_coop_scripts.py` | 17356–17392 | `slot_troop_coop_battle_xp_base` |
 | 35 | Phase 2 per-player pending XP at hydration | `module_coop_scripts.py` | 9737 | `coop_apply_xp_shares` (def `:17745`, called inside `coop_player_hydrate`) |
 | 36 | Campaign join trigger | `module_simple_triggers.py` | 4601 | `ti_server_player_joined` → `multiplayer_campaign_player_joined` |
-| 37 | Startup slot + marker sweep (fresh start and every loaded world: all dicts → `none`, flags cleared, stale `slot_party_coop_battle_slot` markers swept — a restart must not leave parties un-encounterable) | `module_simple_triggers.py` | 152–161 | startup block → `coop_server_session_reset` (`module_coop_scripts.py:9977`; slots `:9952–9961`, markers `:9966–9971`) |
+| 37 | Startup slot + marker sweep (fresh start and every loaded world: recover the journal, preserve ended battles, reset other slots, stale `slot_party_coop_battle_slot` markers swept — a restart must not leave parties un-encounterable) | `module_simple_triggers.py` | 152–161 | startup block → `coop_server_session_reset` (`module_coop_scripts.py:9977`; slots `:9952–9961`, markers `:9966–9971`) |
 | 38 | Third-party encounter bounce off marked parties (both encounter params tested; captive parties bounce too) | `module_scripts.py` | 2981–2995 | `game_event_party_encounter` |
 | 39 | Joiner troops: a B-key joiner's char-dict roster becomes the next owned ally entry (next ally spawn party, reserves, dict saved for the restart reload and the results writer); their agent commands it via `coop_player_agent_spawn_party`. Campaign side routes every owned entry's casualties to the owner: queued as `@char_pending_cas_*` and delivered by `coop_apply_pending_battle` | `module_coop_scripts.py` | — | `coop_battle_add_joiner_party`, `coop_stash_owned_ally_casualties` |
 
@@ -228,7 +228,7 @@ Line numbers verified 2026-11-18 against `f2a639e` (every row; the `src/` rows 1
   `p_player_casualties` accounting. Both callers (dedicated ally loop,
   local-fight arm) must go through it.
 - Result application runs **once per battle**: gated on
-  `@battle_state == end_mp` and the state is cleared before applying. The
+  `@battle_state == end_mp` and the battle file is published last, after the staged rewards and losses. The
   apply pass loops **all** slots with in_progress or ended set
   (`:9706–9713`) — never just one battle — and runs at HYDRATION
   (`coop_player_hydrate`: ch49 identify or the 5 s countdown fallback),
@@ -261,7 +261,7 @@ Line numbers verified 2026-11-18 against `f2a639e` (every row; the `src/` rows 1
   rejoin-then-hydrate, so a
   finished battle whose participants never rejoin holds its slot
   (in_progress stays set) until the campaign server restarts — the startup
-  sweep (anchor 37) then resets every slot and clears stale party markers.
+  sweep (anchor 37) then preserves completed results and clears stale party markers.
 - Phase 1 (pool computation + stash) runs once per battle; Phase 2 (apply
   pending XP from char dict) runs on every hydration and clears the pending
   flags before `coop_save_character` re-reads them from disk (`:9813`).

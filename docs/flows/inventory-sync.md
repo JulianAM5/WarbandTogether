@@ -189,7 +189,7 @@ Native rolls loot after a won battle (`mnu_total_victory` ->
   client's 0.5 s poller asks with ch49 ev 42 `request_loot` once
   `$g_coop_inv_sync_ready`, the outbox is drained and no screen or menu
   jump is pending.
-- **Serve.** The server moves the pool out of the dict into player slots
+- **Serve.** The server keeps the saved offer and copies it into player slots
   `slot_player_coop_loot_item/imod_begin` + loot slot (bag slots 10-95),
   sends ch125 ev 68 `loot_slot` per item and ev 69 `loot_sync_done`; the
   client fills `trp_temp_troop` and opens `change_screen_loot` as a trade
@@ -205,7 +205,7 @@ Native rolls loot after a won battle (`mnu_total_victory` ->
   to the map) diffs `trp_temp_troop` with
   `coop_trade_client_diff` (emit `coop_emit_send_loot` -> ch49 ev 43
   `loot_change`, trade_change layout) then sends ev 44 `loot_done`. The
-  server applies each change through `coop_inv_exchange_apply` (shared
+  server buffers changes by session token. After validating the token and change count on Return, it clears the offer in the same save as the updated inventory. It applies each change through `coop_inv_exchange_apply` (shared
   with trade_change) against its own copy of the slot, so only rolled
   items reach the player; an item the player leaves in the loot troop is
   removed only if the player holds it. `loot_done` saves and pushes the

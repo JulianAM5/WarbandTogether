@@ -1202,3 +1202,8 @@ LUA_TTABLE			= 5
 LUA_TFUNCTION		= 6
 LUA_TUSERDATA		= 7
 LUA_TTHREAD			= 8
+
+# Shared post-battle prisoner selection.
+multiplayer_event_multiplayer_campaign_server_event_capture_pool = 75
+multiplayer_event_multiplayer_campaign_server_event_capture_row = 76
+multiplayer_event_multiplayer_campaign_capture_action = 52
