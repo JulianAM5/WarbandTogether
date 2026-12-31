@@ -70,6 +70,18 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(image.read_bytes(), character(4))
         self.assertEqual(self.bak.read_bytes(), character())
 
+    def test_journal_may_carry_the_captive_list(self):
+        from audit_saves import decode
+        self.stage()
+        (self.folder / "coop delivery pending.wsedict").write_bytes(dictionary({
+            "entries": 2, "target 0": self.main.stem, self.main.stem: 0,
+            "size 0": len(decode(character(4))),
+            "target 1": "coop captives", "coop captives": 1, "size 1": 1,
+        }))
+        (self.folder / "coop delivery file 1.wsedict").write_bytes(dictionary({"n": 0}))
+        self.recover()
+        self.assertFalse(self.main.exists())  # left for the engine to publish
+
     def test_partial_journal_blocks_start(self):
         image = self.stage()
         for broken in (b"", character()[:-1], character(0), dictionary({"char level": 3})):

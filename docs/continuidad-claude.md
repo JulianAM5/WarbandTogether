@@ -2,13 +2,13 @@
 
 El objetivo es trasladar la campaña de Mount & Blade Warband Native a un mundo cooperativo persistente. Cada jugador tiene su personaje y grupo. El servidor de campaña debe decidir y guardar las consecuencias individuales aunque un jugador se desconecte.
 
-**Siguiente tarea recomendada — probar C1–C4 con dos clientes y continuar con la etapa 3, rescate por otro jugador.** La etapa 2 está implementada y probada en el motor sin clientes. Falta jugarla. Las tres etapas de guardado ya están implementadas. La etapa 1 de derrotas tuvo una primera prueba favorable de Julián. Falta documentar los casos extremos D1–D7 uno a uno.
+**Siguiente tarea recomendada — jugar C1–C4 y R1–R4 con dos clientes.** Las etapas 2 y 3 están implementadas y probadas en el motor sin clientes. Después, seguir con las pérdidas de objetos y las acciones pendientes. Las tres etapas de guardado ya están implementadas. La etapa 1 de derrotas tuvo una primera prueba favorable de Julián. Falta documentar los casos extremos D1–D7 uno a uno.
 
 ## Antes de editar
 
 Partir de la última versión de `main` de [JulianAM5/WarbandTogether](https://github.com/JulianAM5/WarbandTogether). Revisar `git status --short` y `git diff` para preservar cualquier trabajo local.
 
-El gestor escribe `initial` y `branch` en `coop server cfg initial.wsedict`. La rama se deriva de la identidad de campaña y de la última restauración. Se conserva al reanudar, incluso tras visitar otra campaña, y cambia al restaurar una copia. La prueba `test_server_branch_survives_resume_but_changes_on_switch_and_restore` verifica el archivo que lee el servidor. Las 17 pruebas automatizadas pasan. Para actualizar desde una versión que omitía `branch`, terminar primero las batallas locales pendientes y confirmar la entrega de sus resultados, ya que las fichas con rama cero dejan de coincidir.
+El gestor escribe `initial` y `branch` en `coop server cfg initial.wsedict`. La rama se deriva de la identidad de campaña y de la última restauración. Se conserva al reanudar, incluso tras visitar otra campaña, y cambia al restaurar una copia. La prueba `test_server_branch_survives_resume_but_changes_on_switch_and_restore` verifica el archivo que lee el servidor. Las 18 pruebas automatizadas pasan. Para actualizar desde una versión que omitía `branch`, terminar primero las batallas locales pendientes y confirmar la entrega de sus resultados, ya que las fichas con rama cero dejan de coincidir.
 
 Consultar el [roadmap](../ROADMAP.md) y su [versión JSON](../roadmap.json) juntos. La [auditoría de derrotas](auditoria-derrotas-cautiverio.md) compara con Native y define las pruebas. Sus hallazgos originales preceden a la etapa 1. En D6, interrumpir el envío del informe WSE antes de la confirmación del servidor. La referencia al antiguo INI quedó obsoleta. Buscar las funciones por nombre porque las líneas cambiaron.
 
@@ -34,12 +34,23 @@ El código está en [module_coop_scripts.py](../wse2work/Native-Coop-master/modu
 
 **Pendiente en partida.** Menús, cámara y control al quedar libre. Cambio de equipo rechazado con el inventario abierto. Lista de cautivos en el otro cliente. Entrada con B durante la captura. Liberación de un jugador conectado. La reutilización real de un ID no se pudo provocar en 200 creaciones de grupos. Las misiones de escolta siguen su curso durante el cautiverio y no se adaptó el evento individual de Native `event_player_captured_as_prisoner`.
 
-### Etapa 3 · Rescate por otro jugador
+### Etapa 3 · Rescate por otro jugador · implementada, falta probarla en partida
 
-Ya hay avisos y rutas de liberación para conectados. `coop_captivity_release_party_captives` ya anula la marca del captor, de modo que un ausente vuelve libre. Falta probarlo con conquista, guardado y regreso. Añadir un objetivo que respete la visibilidad del mapa y desaparezca al liberar. La liberación ya cierra la oferta pendiente. Falta comprobarlo con el menú abierto.
+1. **Liberación.** `coop_captivity_release_party_captives` libera a los conectados, avisa de los ausentes y anula la marca del captor. `coop_center_changed_flag` la llama en cada ruta que cambia el dueño de un centro. Un ausente vuelve libre aunque la fortaleza se recupere antes de su regreso.
+2. **Salida.** Quien es liberado en un centro aparece a su lado. Los grupos cercanos lo ignoran un tiempo, como en Native. La oferta de rescate abierta queda anulada.
+3. **Lista de cautivos.** `coop captives.wsedict` guarda nombre, captor y marca de cada cautivo, también de los ausentes. Solo informa. Manda la ficha, y la lista se rehace si se pierde. Se publica en la misma entrega que la ficha. `local_two_players.py` acepta ese archivo como destino de una entrega pendiente. Una versión anterior de esa herramienta la rechazaría.
+4. **Objetivo.** La tecla H abre la lista en el mapa. El captor muestra a quién retiene junto a su nombre, y el motor solo dibuja ese texto si el grupo está a la vista. El menú no indica la posición de un captor móvil.
 
-- **R1 y R2.** Vencer al captor en combate local y dedicado. Conquistar la fortaleza con el cautivo desconectado, guardar y comprobar su regreso libre.
-- **R3 y R4.** Probar intervención de la IA, reutilización de ID, dos cautivos del mismo captor y rescate fallido. Una derrota o retirada del rescatador deja al cautivo en su estado previo. Una victoria libera una sola vez, sin cobros ni premios duplicados.
+**Probado automáticamente en WSE2, sin clientes.** 22 comprobaciones: rescate fallido con la rutina real de derrota, victoria de la IA con dos cautivos del mismo captor, segunda victoria sin efecto, conquista con oferta abierta, castillo perdido y recuperado con el cautivo ausente, cambio de dueño por cesión y por deserción de un señor, corte antes de publicar, lista perdida y captor disuelto. Las 32 de la etapa 2 siguen pasando.
+
+**Visto en partida el 30-12-2026, con la etapa 2.** Según los registros de la campaña B, los bandidos capturaron a Bubu_2 con plazo hasta la hora 162. El servidor se reinició, Bubu luchó contra ellos, perdió y quedó preso del mismo grupo. Bubu_2 volvió en la hora 172 y salió por fuga. Coincide con C1 y con la primera mitad de R4.
+
+**Pendiente en partida.**
+
+- **R1.** Vencer al captor en combate local y en el dedicado.
+- **R2.** Conquistar la fortaleza con el cautivo desconectado, guardar y comprobar su regreso.
+- **R3.** Liberación por la IA con ambos conectados. La reutilización real de un ID no se pudo provocar.
+- **Interfaz.** Tecla H, etiqueta del captor al entrar y salir de la vista, avisos de liberación, y rescate con el menú de oferta abierto.
 
 La participación del cautivo en su propia liberación es una decisión opcional posterior.
 
@@ -50,12 +61,12 @@ Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 201 tareas
 | Fase | Funcionales / total | Prioridades pendientes |
 |---|---:|---|
 | 1. Aventurero | 33 / 121 | Evitar pérdidas de equipo de compañeros y cambios de visita al desconectar. Revisar comercio, misiones, pueblos, informes, pausa e identidad Steam. |
-| 2. Campaña militar | 13 / 53 | Cerrar cautiverio y rescates. Validar asedios, refuerzos, participación, bloqueos de centros y consecuencias de batalla. |
+| 2. Campaña militar | 13 / 53 | Jugar cautiverio y rescates. Validar asedios, refuerzos, participación, bloqueos de centros y consecuencias de batalla. |
 | 3. Mercenario y vasallo | 0 / 16 | Verificar contratos, paga y lealtad tras recargar. Completar órdenes del mariscal, feudos, guarniciones, rentas y noticias. |
 | 4. Nobleza y economía | 0 / 5 | Empresas, cortejo y matrimonio persistentes, misiones de compañeros, banquetes e intriga política. |
 | 5. Soberanía | 0 / 6 | Pretendientes, reino propio, gobierno, diplomacia, reclutamiento de vasallos y combate entre jugadores de reinos enemigos. |
 
-Después de R1–R4, priorizar pérdidas de objetos y acciones pendientes antes de ampliar contenido. Continuar con crédito de misiones, bloqueos de asentamientos y validación de paga y lealtad.
+Después de jugar R1–R4, priorizar pérdidas de objetos y acciones pendientes antes de ampliar contenido. Continuar con crédito de misiones, bloqueos de asentamientos y validación de paga y lealtad.
 
 ## Compilar y probar sin tocar la partida habitual
 

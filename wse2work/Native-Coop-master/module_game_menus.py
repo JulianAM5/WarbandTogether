@@ -15772,3 +15772,9 @@ game_menus.append(("coop_missing_result", mnf_disable_all_keys,
         (change_screen_return),
     ]),
 ]))
+
+game_menus.append(("coop_captives", 0, "{s1}", "none", [
+    (call_script, "script_coop_captives_text"),
+], [
+    ("back", [], "Go back.", [(change_screen_return)]),
+]))

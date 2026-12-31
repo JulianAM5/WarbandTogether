@@ -2134,6 +2134,8 @@ slot_player_coop_captor_faction = 95
 # captor is beaten: every record naming the old token, including those of
 # offline players, is then void. Saved with the world.
 slot_party_coop_captor_token = 609   # party slots are one namespace; 608 = slot_party_coop_toll_until
+# Client only: the svs_* state last shown beside a center's name.
+slot_party_coop_shown_state = 610
 # Serving a kingdom (coop_kingdom_*): the kingdom the player serves (0 =
 # independent) and 1 once they swore fealty. Cached from the char dict
 # (@char_kingdom, @char_kingdom_homage) at hydrate and on every change.
@@ -2565,8 +2567,12 @@ coop_srv_local_start = 78
 coop_srv_escape = 79
 coop_srv_escape_retry = 80
 coop_srv_injury = 81
-# Another player's captivity: int1 = player, int2 = captor party (0 = free).
-coop_srv_captive = 82
+# Captive list: int1 = coop_captives_*, int2 = captor party. Entry and notice
+# are followed by the player's name (multiplayer_event_show_server_message).
+coop_srv_captives = 82
+coop_captives_begin = 0
+coop_captives_entry = 1
+coop_captives_freed = 2
 slot_local_ticket = 85
 slot_local_paid = 86
 slot_local_batch = 87

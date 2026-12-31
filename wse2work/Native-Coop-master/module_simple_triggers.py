@@ -4920,6 +4920,12 @@ simple_triggers = [
       (party_is_active, "$g_coop_captor_party"),
       (call_script, "script_coop_captivity_client_follow_captor"),
     (try_end),
+    # Client: captors' labels and the captive list on H.
+    (try_begin),
+      (neg|multiplayer_is_server),
+      (multiplayer_is_campaign),
+      (call_script, "script_coop_captives_map_tick"),
+    (try_end),
    ]),
 
 ]

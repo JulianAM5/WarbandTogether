@@ -9,11 +9,11 @@ Based on the [campaign code review in Spanish](docs/estado-campana-cooperativa.m
 | Phase | Works | In testing | Partly works | Known issue | Planned | Not yet assessed | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 24 | 19 | 14 | 23 | 8 | 121 |
-| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 18 | 4 | 2 | 12 | 4 | 53 |
+| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 20 | 3 | 2 | 11 | 4 | 53 |
 | [Phase 3. Mercenary and vassal](#phase-3-mercenary-and-vassal) | 0 | 3 | 2 | 1 | 9 | 1 | 16 |
 | [Phase 4. Nobility and economy](#phase-4-nobility-and-economy) | 0 | 0 | 0 | 1 | 4 | 0 | 5 |
 | [Phase 5. Sovereignty](#phase-5-sovereignty) | 0 | 0 | 0 | 0 | 6 | 0 | 6 |
-| **All phases** | **46** | **45** | **25** | **18** | **54** | **13** | **201** |
+| **All phases** | **46** | **47** | **24** | **18** | **53** | **13** | **201** |
 
 Only **Works** counts toward `done` in [roadmap.json](roadmap.json). **In testing** means the implementation needs gameplay verification. **Partly works** identifies missing behavior. **Known issue** records a specific defect or inconsistency. **Planned** and **Not yet assessed** distinguish intended work from open questions.
 
@@ -27,7 +27,7 @@ Two local clients passed the reported field victory and campaign switching tests
 |---|---|---|
 | 1. Defeat and retreat (in testing) | Confirm local results before discarding them. Recover delayed defeats together with capture. Attribute casualties to their owners, handle retreat leadership and surrender, then compare losses and permanent injuries with Native. | D1-D7. Reverse the return order, interrupt delivery and switch campaigns. Each participant receives only their own consequences once. |
 | 2. Captivity and ransom (in testing) | Persist captor identity, enforce restrictions, show held players and commit payment with release. Preserve Native escape timing and castle offers. | C1-C4. Reload with an open offer. Verify one charge, one release and restored controls. |
-| 3. Cooperative rescue | Record liberation for offline allies, including fortress ownership changes. Reuse capture notices and add a rescue objective within map visibility rules. | R1-R4. Check connected and absent players, field and siege victories, AI intervention and failed rescues. |
+| 3. Cooperative rescue (in testing) | Record liberation for offline allies, including fortress ownership changes. Reuse capture notices and add a rescue objective within map visibility rules. | R1-R4. Check connected and absent players, field and siege victories, AI intervention and failed rescues. |
 
 Participation in one's own rescue is an optional design question after stage 3. Subsequent checks cover companions, quest credit, settlement locks, mercenary pay and allegiance after reloading.
 
@@ -291,11 +291,11 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Only an admin can end a battle | In testing | The battle server checks administrator rights and round state. Verify both roles when a round is ending. |
 | Retreat when the battle's leader disconnects | In testing | The host has priority. The earliest registered participant still present takes over on disconnect. Recheck the returning host and a simultaneous order. |
 | Several battles at once | In testing |  |
-| Freeing a captured player | Partly works | Victories and party cleanup release connected players. Verify local battles, shared battles, conquest, AI victories and failed rescues. |
+| Freeing a captured player | In testing | Engine tests cover AI victories, every change of fortress owner, two captives of one captor and a failed rescue. In play, a rescuer lost to the same bandits and was captured too. Verify winning local and shared battles and a storming. |
 | LAN joiners reach the battle server | Known issue | On a LAN, joining players must set the host's address as HostIP in coop.ini or battles will not start for them. |
-| Rescuing an offline player | In testing | Beating the captor or changing the fortress owner voids the record, so an absent captive returns free. Tested in the engine for a beaten captor. Play R2 and R3 with a saved world. |
+| Rescuing an offline player | In testing | Beating the captor or any change of the fortress owner frees an absent captive, even if the fortress is retaken before they return. Tested in the engine. Play R2 and R3 with a saved world. |
 | Battle chooser when no battle is open | Planned | Pressing B when no battle is running does nothing instead of saying so. |
-| Finding a captured ally | Planned | The defeat notice names the captor. Add a persistent rescue objective that respects map visibility and clears on release. |
+| Finding a captured ally | In testing | H on the map lists captured players, absent ones included. The captor shows who it holds beside its name, only while you can see it, and both clear on release. Verify with two clients. |
 | Changing equipment before spawning in a battle | Not yet assessed |  |
 | Joining a server battle right after a local fight | Not yet assessed |  |
 

@@ -1042,9 +1042,23 @@ script_cf_coop_captor_holds = 1040
 script_cf_coop_player_still_held = 1041
 script_cf_coop_saved_captive = 1042
 script_coop_captive_resync = 1043
-script_coop_captive_announce = 1044
-script_coop_captive_send_all = 1045
-script_coop_captive_list = 1046
-script_coop_local_field = 1047
+script_coop_captives_read = 1044
+script_coop_captives_write = 1045
+script_coop_captives_find = 1046
+script_coop_captives_update = 1047
+script_cf_coop_captive_was_freed = 1048
+script_coop_captives_free_absent = 1049
+script_coop_captives_notice = 1050
+script_coop_captives_send = 1051
+script_coop_captives_publish = 1052
+script_coop_center_changed_flag = 1053
+script_coop_captives_recv = 1054
+script_coop_captives_recv_name = 1055
+script_coop_captives_names = 1056
+script_coop_client_party_label = 1057
+script_coop_captives_map_tick = 1058
+script_coop_captives_text = 1059
+script_coop_captive_list = 1060
+script_coop_local_field = 1061
 
 

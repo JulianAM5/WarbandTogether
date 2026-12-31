@@ -85,7 +85,7 @@ def pending_characters(folder):
         ready = set()
         for i in range(count):
             target = plan[f"target {i}"]
-            if int(plan[target]) != i or not target.startswith(("coop char ", "coop battle ", "coop captures")):
+            if int(plan[target]) != i or not target.startswith(("coop char ", "coop battle ", "coop captures", "coop captives")):
                 raise ValueError("destino incorrecto")
             data = decode((folder / f"coop delivery file {i}.wsedict").read_bytes())
             if len(data) != int(plan[f"size {i}"]):

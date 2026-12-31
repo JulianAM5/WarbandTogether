@@ -1310,7 +1310,7 @@
       "id": "rescue_offline",
       "milestone": "military",
       "name": "Rescuing an offline player",
-      "note": "Beating the captor or changing the fortress owner voids the record, so an absent captive returns free. Tested in the engine for a beaten captor. Play R2 and R3 with a saved world.",
+      "note": "Beating the captor or any change of the fortress owner frees an absent captive, even if the fortress is retaken before they return. Tested in the engine. Play R2 and R3 with a saved world.",
       "status": "In testing"
     },
     {
@@ -1318,16 +1318,16 @@
       "id": "rescue_players",
       "milestone": "military",
       "name": "Freeing a captured player",
-      "note": "Victories and party cleanup release connected players. Verify local battles, shared battles, conquest, AI victories and failed rescues.",
-      "status": "Partly works"
+      "note": "Engine tests cover AI victories, every change of fortress owner, two captives of one captor and a failed rescue. In play, a rescuer lost to the same bandits and was captured too. Verify winning local and shared battles and a storming.",
+      "status": "In testing"
     },
     {
       "group": "Coop features",
       "id": "rescue_tracking",
       "milestone": "military",
       "name": "Finding a captured ally",
-      "note": "The defeat notice names the captor. Add a persistent rescue objective that respects map visibility and clears on release.",
-      "status": "Planned"
+      "note": "H on the map lists captured players, absent ones included. The captor shows who it holds beside its name, only while you can see it, and both clear on release. Verify with two clients.",
+      "status": "In testing"
     },
     {
       "group": "Meta",

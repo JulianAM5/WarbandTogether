@@ -10521,7 +10521,7 @@ coop_scripts = [
 		# pushed when a defeat relocates the party.
 
 		(call_script, "script_multiplayer_campaign_send_initial_information", ":player_no"),
-		(call_script, "script_coop_captive_send_all", ":player_no"),
+		(call_script, "script_coop_captives_send", ":player_no"),
 
 		(try_for_players, ":current_player_no", 1),
 			(multiplayer_send_2_int_to_player, ":current_player_no", multiplayer_event_multiplayer_campaign_server_events, multiplayer_event_multiplayer_campaign_server_event_player_joined, ":player_no"),
@@ -10742,6 +10742,7 @@ coop_scripts = [
 			(dict_set_int, "$coop_quest_dict", "@char_captive_until", ":until"),
 			(dict_set_int, "$coop_quest_dict", "@char_captive_ransom", ":ransom"),
 			(call_script, "script_coop_quest_dict_save", ":player_no"),
+			(call_script, "script_coop_captives_update", ":player_no"),
 		(try_end),
 	]),
 
@@ -10879,7 +10880,7 @@ coop_scripts = [
 			(call_script, "script_coop_push_player_inventory", ":player_no"),
 			(call_script, "script_coop_send_party_upgradeable_to_client", ":player_no"),
 			(call_script, "script_coop_captivity_push_state", ":player_no", ":kind"),
-			(call_script, "script_coop_captive_announce", ":player_no"),
+			(call_script, "script_coop_captives_publish"),
 			(call_script, "script_coop_broadcast_player_defeated", ":player_no", ":captor"),
 			(str_store_player_username, s0, ":player_no"),
 			(str_store_party_name, s1, ":captor"),
@@ -10890,7 +10891,9 @@ coop_scripts = [
 	]),
 
 	# The one way out of captivity. state: escaped / exchanged (radius 2),
-	# ransomed (radius 1), set_free (the captor was beaten: stay put).
+	# ransomed (radius 1), set_free (the captor was beaten: stay put, or
+	# step out of the center, radius 1). In every case the parties around
+	# leave the freed player alone for a while (native).
 	# Record, position and purse go out in one delivery. A ransom opened it
 	# before charging, so it closes here: the payment and the freedom are
 	# published together or not at all. Inside a battle outcome the outer
@@ -10917,19 +10920,19 @@ coop_scripts = [
 		(try_begin),
 			(party_is_active, ":party"),
 			(try_begin),
-				(neq, ":state", coop_captive_state_set_free),
+				(gt, ":captor", 0),
+				(party_is_active, ":captor"),
+				(this_or_next|neq, ":state", coop_captive_state_set_free),
+				(is_between, ":captor", centers_begin, centers_end),
+				(assign, ":radius", 2),
 				(try_begin),
-					(gt, ":captor", 0),
-					(party_is_active, ":captor"),
-					(assign, ":radius", 2),
-					(try_begin),
-						(eq, ":state", coop_captive_state_ransomed),
-						(assign, ":radius", 1),
-					(try_end),
-					(party_relocate_near_party, ":party", ":captor", ":radius"),
+					(this_or_next|eq, ":state", coop_captive_state_set_free),
+					(eq, ":state", coop_captive_state_ransomed),
+					(assign, ":radius", 1),
 				(try_end),
-				(call_script, "script_set_parties_around_player_ignore_player", 8, 12, ":party"),
+				(party_relocate_near_party, ":party", ":captor", ":radius"),
 			(try_end),
+			(call_script, "script_set_parties_around_player_ignore_player", 8, 12, ":party"),
 		(try_end),
 		(call_script, "script_coop_captivity_record_set", ":player_no", 0, 0, 0, 0, 0),
 		(player_set_slot, ":player_no", slot_player_coop_in_local_encounter, 0),
@@ -10941,7 +10944,9 @@ coop_scripts = [
 		(try_begin),
 			(ge, "$g_delivery_state", 0),
 			(call_script, "script_coop_captivity_push_state", ":player_no", ":state"),
-			(call_script, "script_coop_captive_announce", ":player_no"),
+			(call_script, "script_coop_captives_publish"),
+			(str_store_player_username, s53, ":player_no"),
+			(call_script, "script_coop_captives_notice", ":player_no"),
 			(str_store_player_username, s0, ":player_no"),
 			(assign, reg1, ":state"),
 			(display_message, "@[CAPTIVITY] {s0}: released (state {reg1})"),
@@ -10950,7 +10955,8 @@ coop_scripts = [
 
 	# Every online captive held by a party that is about to be destroyed or
 	# captured goes free with it (the rescue in ruling `captivity`). Voiding
-	# its token frees the absent ones when they return.
+	# its token frees the absent ones when they return. Without a token it
+	# never held anyone since its last defeat, so a second call does nothing.
 	("coop_captivity_release_party_captives", [
 		(store_script_param, ":captor", 1),
 		(try_begin),
@@ -10960,7 +10966,10 @@ coop_scripts = [
 				(call_script, "script_coop_captivity_release", ":player_no", coop_captive_state_set_free),
 			(try_end),
 			(party_is_active, ":captor"),
+			(party_slot_ge, ":captor", slot_party_coop_captor_token, 1),
+			(call_script, "script_coop_captives_free_absent", ":captor"),
 			(party_set_slot, ":captor", slot_party_coop_captor_token, 0),
+			(call_script, "script_coop_captives_publish"),
 		(try_end),
 	]),
 
@@ -11027,7 +11036,13 @@ coop_scripts = [
 			(try_end),
 			(try_begin),
 				(eq, ":held", 0),
-				(call_script, "script_coop_captivity_release", ":player_no", coop_captive_state_escaped),
+				(player_get_slot, ":captor", ":player_no", slot_player_coop_captor),
+				(assign, ":state", coop_captive_state_escaped),
+				(try_begin),
+					(is_between, ":captor", centers_begin, centers_end),
+					(assign, ":state", coop_captive_state_set_free),
+				(try_end),
+				(call_script, "script_coop_captivity_release", ":player_no", ":state"),
 			(else_try),
 				(ge, ":now", ":until"),
 				(player_slot_eq, ":player_no", slot_player_coop_captive_ransom, 0),
@@ -11118,10 +11133,15 @@ coop_scripts = [
 				(disable_party, ":held_party"),
 				(player_set_slot, ":player_no", slot_player_coop_in_local_encounter, coop_busy_captive),
 				(call_script, "script_coop_captivity_push_state", ":player_no", ":kind"),
-				(call_script, "script_coop_captive_announce", ":player_no"),
+				(call_script, "script_coop_captives_publish"),
 			(else_try),
 				(party_is_active, ":captor"),
 				(is_between, ":captor", centers_begin, centers_end),
+				# The release moves the party out of the center it was in.
+				(player_set_slot, ":player_no", slot_player_coop_captor, ":captor"),
+				(call_script, "script_coop_captivity_release", ":player_no", coop_captive_state_set_free),
+			(else_try),
+				(call_script, "script_cf_coop_captive_was_freed", ":player_no"),
 				(call_script, "script_coop_captivity_release", ":player_no", coop_captive_state_set_free),
 			(else_try),
 				# The slots are still zero (wiped per connection), so the
@@ -16366,19 +16386,8 @@ coop_scripts = [
 	("coop_ev_srv_party_set_extra_text", [
 		(store_script_param, ":party_no", 1),
 		(store_script_param, ":state", 2),
-		(try_begin),
-			(eq, ":state", svs_normal),
-			(party_set_extra_text, ":party_no", "str_empty_string"),
-		(else_try),
-			(eq, ":state", svs_being_raided),
-			(party_set_extra_text, ":party_no", "@(Being Raided)"),
-		(else_try),
-			(eq, ":state", svs_looted),
-			(party_set_extra_text, ":party_no", "@(Looted)"),
-		(else_try),
-			(eq, ":state", svs_under_siege),
-			(party_set_extra_text, ":party_no", "@(Under Siege)"),
-		(try_end),
+		(party_set_slot, ":party_no", slot_party_coop_shown_state, ":state"),
+		(call_script, "script_coop_client_party_label", ":party_no"),
 	]),
 
 	# ch125 ev 3: map-party particle state (1 = burning, 2 = looted).
@@ -17989,14 +17998,11 @@ coop_scripts = [
 			(store_script_param, ":player_no", 2),
 			(str_store_player_username, s0, ":player_no"),
 			(display_message, "@{s0} has left the game."),
-			(player_is_active, ":player_no"),
-			(player_set_slot, ":player_no", slot_player_coop_captor, 0),
 		(else_try),
-			(eq, ":event_type", coop_srv_captive),
-			(store_script_param, ":player_no", 2),
+			(eq, ":event_type", coop_srv_captives),
+			(store_script_param, ":what", 2),
 			(store_script_param, ":captor", 3),
-			(player_is_active, ":player_no"),
-			(player_set_slot, ":player_no", slot_player_coop_captor, ":captor"),
+			(call_script, "script_coop_captives_recv", ":what", ":captor"),
 		(else_try),
 			(eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_player_party_defeated),
 			(store_script_param, ":player_no", 2),
@@ -18005,7 +18011,7 @@ coop_scripts = [
 			(try_begin),
 				(gt, ":captor", 0),
 				(str_store_party_name, s1, ":captor"),
-				(display_message, "@{s0} was taken prisoner by {s1}."),
+				(display_message, "@{s0} was taken prisoner by {s1}. Press H on the map to see who is held."),
 			(else_try),
 				(display_message, "@{s0} was defeated in battle but managed to escape."),
 			(try_end),
