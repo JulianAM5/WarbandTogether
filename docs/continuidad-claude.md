@@ -111,6 +111,19 @@ Pasaron 19 comprobaciones en el motor. Julián lo jugó y le pareció correcto, 
 
 **Pendiente en partida.** Aceptar una caravana o un rebaño, cerrar la ventana del servidor sin salir antes y comprobar que la misión continúa. Ser capturado con la chica. Entregar vino el último día.
 
+### Contrato, paga y lealtad · revisado, falta probarlo en partida
+
+El servicio vive en la ficha (`char_kingdom*`) y `coop_kingdom_hydrate` lo rehace al entrar. La revisión del 30-12-2026 corrigió dos fallos.
+
+1. **Conquista para el reino equivocado.** Al aplicar un asalto dedicado se usaba el reino que tuviera entonces quien lo inició. Si no había vuelto, el centro pasaba al reino de su compañero. Si su ficha aún no había cargado, no pasaba a ningún reino. Ahora el archivo de batalla guarda la facción del iniciador al empezar (`battle_host_faction`). Si ese reino cayó mientras tanto, el centro va a la facción común.
+2. **Día de paga en varias escrituras.** Calendario, deuda y oro salen en una sola entrega recuperable. Con el almacenamiento bloqueado la paga espera y se cobra una vez.
+
+Pasaron 19 comprobaciones en el motor. Cubren anticipo único, recarga del contrato, paga, fin de mes, renovación, juramento, liberación por el rey y caída del reino.
+
+**Decisión abierta.** Un jugador puede unirse con B a la batalla de su aliado contra el reino que él mismo sirve. Solo se impide iniciarla.
+
+**Pendiente en partida.** Firmar un contrato, esperar un día de paga y recargar. Jurar vasallaje. Asaltar un castillo con dos jugadores de reinos distintos y que vuelva primero quien no lo inició.
+
 ## Cinco fases del proyecto
 
 Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 202 tareas de tamaños distintos. Solo 46 figuran como `Works`. El resto incluye trabajo ya implementado pendiente de validación.
@@ -123,7 +136,7 @@ Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 202 tareas
 | 4. Nobleza y economía | 0 / 5 | Empresas, cortejo y matrimonio persistentes, misiones de compañeros, banquetes e intriga política. |
 | 5. Soberanía | 0 / 6 | Pretendientes, reino propio, gobierno, diplomacia, reclutamiento de vasallos y combate entre jugadores de reinos enemigos. |
 
-Después de jugar R1–R4, priorizar pérdidas de objetos y acciones pendientes antes de ampliar contenido. Continuar con bloqueos de asentamientos y validación de paga y lealtad.
+Después de jugar R1–R4, priorizar pérdidas de objetos y acciones pendientes antes de ampliar contenido. Después, la visita simultánea al mismo centro.
 
 ## Compilar y probar sin tocar la partida habitual
 

@@ -16318,7 +16318,10 @@ coop_scripts = [
 		(store_script_param, ":played", 3),
 		# Wrapped, not bare conditions: hydrate calls this for a character
 		# still in creation, and a depth-0 failure would abort the hydrate.
+		# With storage blocked nothing could be saved, and the same payday
+		# would fall again every hour.
 		(try_begin),
+			(ge, "$g_delivery_state", 0),
 			(player_slot_eq, ":player_no", slot_player_coop_char_state, coop_char_state_ready),
 			(call_script, "script_coop_quest_dict_load", ":player_no"),
 			(eq, reg0, 1),
@@ -16400,7 +16403,8 @@ coop_scripts = [
 	# Payday on the loaded wage dict ($coop_quest_dict, saved and freed
 	# here), in native's order (prsnt_budget_report): due = the wages plus
 	# the old debt, the gold pays what it covers, the rest is the new debt,
-	# the half-day count restarts. Input: player_no, wage (every payday
+	# the half-day count restarts. The calendar, the debt and the purse go
+	# out in one delivery. Input: player_no, wage (every payday
 	# due), paydays.
 	("coop_wage_pay", [
 		(store_script_param, ":player_no", 1),
@@ -16431,6 +16435,12 @@ coop_scripts = [
 		(try_end),
 		(dict_set_int, "$coop_quest_dict", "@char_wage_debt", ":new_debt"),
 		(dict_set_int, "$coop_quest_dict", "@char_wage_half_days", 0),
+		(assign, ":own", 0),
+		(try_begin),
+			(eq, "$g_delivery_state", 0),
+			(call_script, "script_coop_delivery_begin"),
+			(assign, ":own", 1),
+		(try_end),
 		(call_script, "script_coop_quest_dict_save", ":player_no"),
 		# Nothing due and no mercenary pay: the advanced payday above is all
 		# there is to persist.
@@ -16438,6 +16448,14 @@ coop_scripts = [
 			(this_or_next|gt, ":merc_pay", 0),
 			(gt, ":due", 0),
 			(call_script, "script_coop_save_character", ":player_no"),
+		(try_end),
+		(try_begin),
+			(eq, ":own", 1),
+			(call_script, "script_coop_delivery_commit", 0),
+		(try_end),
+		(try_begin),
+			(this_or_next|gt, ":merc_pay", 0),
+			(gt, ":due", 0),
 			(call_script, "script_coop_send_char_sync_to_client", ":player_no"),
 			# Before the wage report: the client takes this payday's
 			# mercenary pay out of the gold it shows as before payday.
@@ -18190,6 +18208,7 @@ coop_scripts = [
 	("coop_siege_capture_consequences", [
 		(store_script_param, ":captor_player_no", 1),
 		(store_script_param, ":center_no", 2),
+		(store_script_param, ":for_faction", 3),   # 0 = the captor's own
 
 		(call_script, "script_coop_captivity_release_party_captives", ":center_no"),
 
@@ -18226,6 +18245,14 @@ coop_scripts = [
 			(player_is_active, ":captor_player_no"),
 			(call_script, "script_coop_player_faction", ":captor_player_no"),
 			(assign, ":new_faction", reg0),
+		(try_end),
+		(try_begin),
+			(gt, ":for_faction", 0),
+			(assign, ":new_faction", ":for_faction"),
+			# The kingdom fell while the battle was fought.
+			(is_between, ":new_faction", npc_kingdoms_begin, npc_kingdoms_end),
+			(neg|faction_slot_eq, ":new_faction", slot_faction_state, sfs_active),
+			(assign, ":new_faction", "fac_player_faction"),
 		(try_end),
 		(try_begin),
 			(is_between, ":old_faction", kingdoms_begin, kingdoms_end),
@@ -18290,7 +18317,7 @@ coop_scripts = [
                         (call_script, "script_coop_victory_consequences_local", ":player_no", ":siege_center"),
                         # Before the capture clears the garrison it loots.
                         (call_script, "script_coop_loot_stash_local", ":player_no", ":siege_center"),
-                        (call_script, "script_coop_siege_capture_consequences", ":player_no", ":siege_center"),
+                        (call_script, "script_coop_siege_capture_consequences", ":player_no", ":siege_center", 0),
                         # castle_taken renown +5 (single participant,
                         # applied directly -- no stash needed).
                         (player_get_troop_id, ":a8_ptrp", ":player_no"),
@@ -19581,6 +19608,10 @@ coop_scripts = [
 			(eq, ":hp_party", ":ally_party"),
 			(str_store_player_username, s15, ":hp_player_no"),
 			(player_get_slot, ":host_acctid", ":hp_player_no", slot_player_coop_steam_acctid),
+			(call_script, "script_coop_player_faction", ":hp_player_no"),
+			# Whoever returns first applies the result, maybe before the
+			# leader is back: a captured center goes to this faction.
+			(dict_set_int, ":dict", "@battle_host_faction", reg0),
 		(try_end),
 		(dict_set_str, ":dict", "@battle_host_player_name", s15),
         (dict_set_int, ":dict", "@battle_host_account", ":host_acctid"),
@@ -20935,7 +20966,8 @@ coop_scripts = [
 				(ge, reg0, 0),
 				(assign, ":captor_pno", reg0),
 			(try_end),
-			(call_script, "script_coop_siege_capture_consequences", ":captor_pno", ":siege_center"),
+			(dict_get_int, ":for_faction", "$coop_dict", "@battle_host_faction", 0),
+			(call_script, "script_coop_siege_capture_consequences", ":captor_pno", ":siege_center", ":for_faction"),
 		(try_end),
 
 		# Battle aftermath: the campaign engine never resolves this battle
@@ -22117,6 +22149,8 @@ coop_scripts = [
 		(store_script_param, ":player_no", 1),
 		(player_get_slot, ":kingdom", ":player_no", slot_player_coop_kingdom),
 		(try_begin),
+			(lt, "$g_delivery_state", 0),   # nothing can be saved
+		(else_try),
 			(gt, ":kingdom", 0),
 			(neg|faction_slot_eq, ":kingdom", slot_faction_state, sfs_active),
 			(str_store_player_username, s0, ":player_no"),

@@ -638,7 +638,7 @@
       "id": "faction_membership",
       "milestone": "mercenary_vassal",
       "name": "Serving a kingdom (per-player faction)",
-      "note": "Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you take go to it. Marshal campaigns, fiefs and kingdom quests are not in yet. Built and waiting for a test.",
+      "note": "Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you lead the storming of go to it, whoever returns first. Marshal campaigns, fiefs and kingdom quests are not in yet. Engine tests passed. Verify in play.",
       "status": "In testing"
     },
     {
@@ -990,7 +990,7 @@
       "id": "mercenary_contracts",
       "milestone": "mercenary_vassal",
       "name": "Mercenary contracts",
-      "note": "A lord's mercenary contract is kept by the server: you get his advance, weekly pay on payday, and each month a choice to renew or leave. Built and waiting for a test.",
+      "note": "A lord's mercenary contract is kept by the server: you get his advance, weekly pay on payday, and each month a choice to renew or leave. Engine tests cover reloads, payday and renewal. Verify in play.",
       "status": "In testing"
     },
     {
@@ -1686,7 +1686,7 @@
       "id": "vassalage",
       "milestone": "mercenary_vassal",
       "name": "Swearing fealty",
-      "note": "An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Built and waiting for a test.",
+      "note": "An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Engine tests cover reloads, release and a fallen kingdom. Verify in play.",
       "status": "In testing"
     },
     {
