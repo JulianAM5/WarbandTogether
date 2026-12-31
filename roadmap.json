@@ -1198,7 +1198,7 @@
       "id": "quest_kidnapped_girl",
       "milestone": "adventurer",
       "name": "Guild master: ransom a kidnapped girl",
-      "note": "",
+      "note": "The quest and its party are now saved together, and she returns to you if you are captured on the way. Verify both in play.",
       "status": "Works"
     },
     {

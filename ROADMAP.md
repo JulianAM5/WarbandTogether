@@ -129,7 +129,7 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Guild master: deal with looters | Works |  |
 | Guild master: deal with night bandits | Works |  |
 | Guild master: move a cattle herd | Works |  |
-| Guild master: ransom a kidnapped girl | Works |  |
+| Guild master: ransom a kidnapped girl | Works | The quest and its party are now saved together, and she returns to you if you are captured on the way. Verify both in play. |
 | Quest log and quest timers | Works |  |
 | Failed guild master quests: debts and penalties | In testing | Losing a cattle herd or a wine cargo puts you in debt to the merchants' guild, at 1% interest a week, and guild masters give no work until you pay. Built and waiting for a test. |
 | Guild master: hunt down troublesome bandits | In testing | Only beating your own band counts; if someone else kills it, the quest is called off without a penalty. Built and waiting for a test. |

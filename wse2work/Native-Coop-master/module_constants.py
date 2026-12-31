@@ -2072,6 +2072,7 @@ coop_quest_act_girl_home    = 6   # holder brought her to the giver's town
 coop_quest_act_lord_1       = 7   # persuade-lords: lord 1 captured by the holder
 coop_quest_act_lord_2       = 8   # persuade-lords: lord 2 captured by the holder
 coop_quest_act_peace_cancel = 9   # persuade-lords: the kingdoms made peace on their own
+coop_quest_act_void         = 11  # accepted after this world was saved: its party never existed here
 coop_quest_act_cancel       = 10  # the target is gone through no act of the holder (troublesome bandits beaten by someone else)
 # quest_claim choice: the player gave the quest up at its giver (native
 # abort_quest type 1, the elder's "I won't be able to finish it").
@@ -2143,6 +2144,15 @@ slot_party_coop_local_fight_until = 611
 # about four seconds, so this is some three minutes. Kept short on purpose: a
 # captive who goes free early matters less than one kept waiting.
 coop_captive_rescue_wait_hours = 45
+# Identity of a quest's own party (caravan, herd, band, kidnappers, lair),
+# saved with the world. The quest record names the same number.
+slot_party_coop_quest_token = 612
+# The last numbers this world handed out, on a party that never leaves it: a
+# quest naming any other was accepted after this world was saved.
+coop_quest_token_store = "p_coop_local_enemy_cas"
+slot_coop_quest_token_next = 700
+slot_coop_quest_tokens = 701
+coop_quest_tokens_kept = 512
 # Serving a kingdom (coop_kingdom_*): the kingdom the player serves (0 =
 # independent) and 1 once they swore fealty. Cached from the char dict
 # (@char_kingdom, @char_kingdom_homage) at hydrate and on every change.
@@ -2613,5 +2623,6 @@ slot_visit_open = 97     # 1 while a batch is arriving
 slot_visit_valid = 98
 slot_visit_expected = 99
 slot_visit_count = 599
+slot_visit_settled = 597   # 1 once this connection's visit queue was dealt with
 slot_visit_rows = 8000   # four per row: event, a, b, c
 coop_visit_max_rows = 1000

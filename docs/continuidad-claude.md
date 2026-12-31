@@ -98,6 +98,19 @@ Julián lo vio en partida el 30-12-2026 y le pareció bien. No indicó si sus tr
 
 **Pendiente en partida.** Color de las tropas propias, asedios, abrir la tabla con Tab y el menú con Escape, morir, recibir refuerzos y pulsar Retroceso al escribir en el chat.
 
+### Misiones: recompensas y cortes · implementado, falta probarlo en partida
+
+La revisión del 30-12-2026 encontró cuatro fallos en `QUEST SYNC`. Los tres primeros se reprodujeron en el motor.
+
+1. **Misión sin su grupo.** La ficha se guardaba al aceptar y el mundo hasta 20 minutos después. Tras un cierre brusco, los secuestradores ausentes daban la misión por ganada, el rebaño ausente costaba 1000 denarios y un ID reutilizado permitía apropiarse de otra caravana. Ahora aceptar una misión que crea un grupo guarda también el mundo. El grupo lleva una marca (`slot_party_coop_quest_token`) que la ficha repite (`char_quest_N_token`). El mundo recuerda las últimas 512 marcas. Si la ficha nombra una que ese mundo nunca tuvo, la misión se anula sin premio ni castigo y se devuelve el rescate adelantado.
+2. **Chica rescatada y cautiverio.** Native sorteaba su destino como si fuera un compañero y podía acabar presa en un castillo. Ahora se aparta durante el cautiverio y vuelve al quedar libre. En Native la misión fracasa. Aquí se conserva por decisión cooperativa.
+3. **Entrega el último día.** `coop_quest_tick` espera a que el cliente envíe su cola de visita o avise de que está vacía (`slot_visit_settled`).
+4. **Pago en dos escrituras.** El estado de la misión y su recompensa salen en una sola entrega recuperable, también en el pago del rescate desde el mapa.
+
+Pasaron 19 comprobaciones en el motor. Julián lo jugó y le pareció correcto, sin detallar cada caso. Los plazos siguen corriendo mientras un jugador está desconectado si otro mantiene viva la campaña. No se cambió.
+
+**Pendiente en partida.** Aceptar una caravana o un rebaño, cerrar la ventana del servidor sin salir antes y comprobar que la misión continúa. Ser capturado con la chica. Entregar vino el último día.
+
 ## Cinco fases del proyecto
 
 Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 202 tareas de tamaños distintos. Solo 46 figuran como `Works`. El resto incluye trabajo ya implementado pendiente de validación.
@@ -110,7 +123,7 @@ Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 202 tareas
 | 4. Nobleza y economía | 0 / 5 | Empresas, cortejo y matrimonio persistentes, misiones de compañeros, banquetes e intriga política. |
 | 5. Soberanía | 0 / 6 | Pretendientes, reino propio, gobierno, diplomacia, reclutamiento de vasallos y combate entre jugadores de reinos enemigos. |
 
-Después de jugar R1–R4, priorizar pérdidas de objetos y acciones pendientes antes de ampliar contenido. Continuar con crédito de misiones, bloqueos de asentamientos y validación de paga y lealtad.
+Después de jugar R1–R4, priorizar pérdidas de objetos y acciones pendientes antes de ampliar contenido. Continuar con bloqueos de asentamientos y validación de paga y lealtad.
 
 ## Compilar y probar sin tocar la partida habitual
 
