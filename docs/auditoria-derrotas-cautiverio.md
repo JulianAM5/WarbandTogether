@@ -97,6 +97,8 @@ Primero hacer reproducibles los cortes P0. Corregir el envío local, después la
 
 Mantener la fórmula y los plazos ya contrastados. Hacer persistentes la identidad del captor y cada oferta, consolidar el pago y revisar los bloqueos. Representar al cautivo en la lista del captor sin contarlo dos veces, ocupar una plaza ordinaria o permitir su venta. Revisar misiones, escoltas y compañeros afectados.
 
+**Estado.** Implementada tras esta auditoría. La [guía de continuidad](continuidad-claude.md) separa lo comprobado en el motor de lo pendiente en partida. Los hallazgos de las secciones 3 y 4 describen el código anterior.
+
 **Criterio de cierre.** Superar C1–C4. El mismo personaje conserva captor, plazo y oferta tras recargar. Salir del cautiverio restaura el control una sola vez.
 
 ### Etapa 3. Rescate por otro jugador

@@ -266,7 +266,7 @@ multiplayer_event_multiplayer_campaign_server_event_quest_lords = 62
 # | half days this week (24-27) | payday (28), int2 = paid, int3 = debt
 # after. Sent at hydrate, when a half day is counted and on each payday.
 multiplayer_event_multiplayer_campaign_server_event_wage_report = 63
-# captivity: captor party, state, pending ransom
+# captivity: captor party, state (bits 0-3) | offer number (4-30), pending ransom
 multiplayer_event_multiplayer_campaign_server_event_captivity_state = 64
 # Party morale (coop_set_party_morale): int1 = morale, int2 = change + 128,
 # int3 = reason (coop_morale_reason_*). Sent at hydrate, creation and drift.
@@ -396,7 +396,8 @@ multiplayer_event_multiplayer_campaign_debug_teleport = 39
 # ignores it unless $g_coop_debug_reveal is set.
 multiplayer_event_multiplayer_campaign_debug_declare_war = 40
 
-# Castle captivity: the player's answer to a ransom offer (a = 1 pay, 0 refuse).
+# Castle captivity: the player's answer to a ransom offer (a = 1 pay, 0 refuse,
+# b = the offer number shown to the player).
 multiplayer_event_multiplayer_campaign_captivity_ransom_answer = 41
 
 # Post-battle loot: request_loot asks for the waiting loot (server answers

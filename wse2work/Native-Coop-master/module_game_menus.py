@@ -14558,6 +14558,9 @@ game_menus = [
             (str_store_faction_name, s12, "$players_kingdom"),
             (str_store_string, s11, "@You meet a party of {s12}, the realm you serve. They have {reg11} troops."),
         (try_end),
+        (str_store_string_reg, s21, s11),
+        (call_script, "script_coop_captive_list", "$g_encountered_party"),
+        (str_store_string_reg, s11, s21),
     ],
     [
       # A talk with the party, as a menu (coop_map_talk_start: the engine's
@@ -14818,6 +14821,9 @@ game_menus = [
             (str_store_string, s10, "@You have arrived at the village of {s1}.^^What would you like to do?"),
             (set_background_mesh, "mesh_pic_village_p"),
         (try_end),
+        (str_store_string_reg, s21, s10),
+        (call_script, "script_coop_captive_list", "$g_coop_center_party"),
+        (str_store_string_reg, s10, s21),
     ],
     [
       ("coop_center_marketplace",

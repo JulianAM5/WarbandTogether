@@ -229,3 +229,6 @@ menu_coop_server_ip = 227
 menu_coop_steam_warning = 228
 menu_coop_join_battle = 229
 menu_coop_local_battle_debrief = 230
+menu_coop_captures = 231
+menu_coop_escape_confirm = 232
+menu_coop_missing_result = 233

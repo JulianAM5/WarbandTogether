@@ -2,7 +2,7 @@
 
 El objetivo es trasladar la campaña de Mount & Blade Warband Native a un mundo cooperativo persistente. Cada jugador tiene su personaje y grupo. El servidor de campaña debe decidir y guardar las consecuencias individuales aunque un jugador se desconecte.
 
-**Siguiente tarea recomendada — etapa 2 de derrotas, cautiverio y rescate económico.** Las tres etapas de guardado ya están implementadas. La etapa 1 de derrotas tuvo una primera prueba favorable de Julián. Falta documentar los casos extremos D1–D7 uno a uno.
+**Siguiente tarea recomendada — probar C1–C4 con dos clientes y continuar con la etapa 3, rescate por otro jugador.** La etapa 2 está implementada y probada en el motor sin clientes. Falta jugarla. Las tres etapas de guardado ya están implementadas. La etapa 1 de derrotas tuvo una primera prueba favorable de Julián. Falta documentar los casos extremos D1–D7 uno a uno.
 
 ## Antes de editar
 
@@ -21,20 +21,22 @@ Consultar el [roadmap](../ROADMAP.md) y su [versión JSON](../roadmap.json) junt
 
 ## Prioridad inmediata de la alfa
 
-### Etapa 2 · Cautiverio y rescate económico
+### Etapa 2 · Cautiverio y rescate económico · implementada, falta probarla en partida
 
-Empezar en [module_coop_scripts.py](../wse2work/Native-Coop-master/module_coop_scripts.py). Ya existen registro, seguimiento, ofertas, fuga y liberación. Seguir el recorrido de una ficha desde la captura hasta la reconexión antes de ampliar los datos persistentes.
+El código está en [module_coop_scripts.py](../wse2work/Native-Coop-master/module_coop_scripts.py) (`coop_captivity_*`) y en el [módulo de derrotas](../wse2work/Native-Coop-master/module_coop_defeat.py) (`cf_coop_captor_holds`, `coop_captive_*`).
 
-1. **C1 — identidad y tiempo.** Revisar `coop_captivity_record_set`, `coop_captivity_hydrate` y `coop_captivity_tick`. La ficha conserva captor, plantilla, modalidad, plazo y precio. Distinguir una patrulla nueva que reutiliza un ID y un centro que cambia de dueño. Mantener compatibilidad con fichas anteriores. Probar reconexión antes y después del vencimiento. En campo la fuga se programa a 18–29 horas de campaña.
-2. **C2 — fortaleza.** Conservar las revisiones cada 16–21 horas y el intercambio por relación no negativa con el reino captor. En `coop_captivity_castle_check`, contrastar la tirada 0–9 con Native. De 0 a 3 se ofrece pagar si el oro supera estrictamente `100 + 50 × nivel + piso(oro / 20)`. Si no se ofrece pago, una tirada menor que 7 da intercambio. De 7 a 9 se espera. Probar oro inferior, igual y superior al precio.
-3. **C3 — pago único.** Dar identidad persistente a cada oferta. En `coop_ev_cli_captivity_ransom_answer` validar ficha, oferta vigente y fondos en el servidor. Guardar cobro y liberación de forma recuperable. Probar doble aceptación, respuesta vieja, rechazo, recarga con oferta abierta y corte durante el pago. Una oferta rechazada o vencida nunca cobra. Rechazar reinicia la espera.
-4. **C4 — control.** Revisar `cf_coop_captive_refuses_event`, `coop_captivity_push_state` y `coop_captivity_release`. Bloquear movimiento, comercio, reclutamiento, equipo, entrada con B y acciones incompatibles en cola. Preservar entregas válidas anteriores. Restaurar grupo, cámara y menús una sola vez. Mostrar al cautivo sin ocupar una plaza ordinaria, duplicarlo ni permitir su venta. Revisar escoltas, misiones y compañeros afectados.
+1. **C1 — identidad y tiempo.** El captor recibe una marca persistente en `slot_party_coop_captor_token`, guardada con el mundo. La ficha conserva esa marca y la facción. `cf_coop_captor_holds` rechaza un ID reutilizado, un captor vencido y un centro con otro dueño. Vencer al captor anula la marca, también para cautivos ausentes. Una derrota entregada con retraso comprueba la misma marca. Las fichas anteriores se aceptan y se marcan al conectar.
+2. **C2 — fortaleza.** Se contrastó con Native y no hizo falta cambiar la tirada ni el precio.
+3. **C3 — pago único.** Cada oferta lleva un número que nunca se reinicia. La respuesta debe nombrar la oferta abierta. Oro, ficha libre y posición se publican en una sola entrega recuperable.
+4. **C4 — control.** El servidor rechaza también equipo, tropas, comercio de visita en cola, deuda del gremio y órdenes de retirada, y devuelve al cliente su inventario correcto. El servidor de batalla expulsa a un cautivo que se conecte directamente. Los menús de encuentro y de centro nombran a los jugadores retenidos, que no son prisioneros del captor.
 
-**Cierre de etapa** — ejecutar C1–C4 con dos perfiles, guardar y recargar, comparar captor, hora, saldo y control recuperado. Documentar por separado lo probado automáticamente y lo pendiente en partida.
+**Probado automáticamente en WSE2, sin clientes.** Recarga antes y después del vencimiento, ficha antigua, captor vencido con el cautivo ausente, cambio de dueño, oferta equivocada, rechazada, repetida o tardía, oro insuficiente, corte antes y durante la publicación del pago, filtro de acciones, derrota tardía con marca válida e inválida, y tirada de fortaleza con oro inferior, igual y superior. La sonda usó el jugador 0 del servidor en una copia temporal y no se conserva en el repositorio.
+
+**Pendiente en partida.** Menús, cámara y control al quedar libre. Cambio de equipo rechazado con el inventario abierto. Lista de cautivos en el otro cliente. Entrada con B durante la captura. Liberación de un jugador conectado. La reutilización real de un ID no se pudo provocar en 200 creaciones de grupos. Las misiones de escolta siguen su curso durante el cautiverio y no se adaptó el evento individual de Native `event_player_captured_as_prisoner`.
 
 ### Etapa 3 · Rescate por otro jugador
 
-Ya hay avisos y rutas de liberación para conectados. Revisar `coop_captivity_release_party_captives` y registrar también liberaciones de ausentes. Añadir un objetivo que respete la visibilidad del mapa y desaparezca al liberar. Interrumpir ofertas pendientes al producirse un rescate.
+Ya hay avisos y rutas de liberación para conectados. `coop_captivity_release_party_captives` ya anula la marca del captor, de modo que un ausente vuelve libre. Falta probarlo con conquista, guardado y regreso. Añadir un objetivo que respete la visibilidad del mapa y desaparezca al liberar. La liberación ya cierra la oferta pendiente. Falta comprobarlo con el menú abierto.
 
 - **R1 y R2.** Vencer al captor en combate local y dedicado. Conquistar la fortaleza con el cautivo desconectado, guardar y comprobar su regreso libre.
 - **R3 y R4.** Probar intervención de la IA, reutilización de ID, dos cautivos del mismo captor y rescate fallido. Una derrota o retirada del rescatador deja al cautivo en su estado previo. Una victoria libera una sola vez, sin cobros ni premios duplicados.

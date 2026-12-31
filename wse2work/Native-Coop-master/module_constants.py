@@ -2124,6 +2124,16 @@ slot_player_coop_captor        = 70
 slot_player_coop_captive_kind  = 71
 slot_player_coop_captive_until = 72
 slot_player_coop_captive_ransom = 73
+# The captor's identity token and faction at capture, and the number of the
+# open offer (0 = none). An answer must name the open offer.
+slot_player_coop_captive_offer  = 93
+slot_player_coop_captor_token   = 94
+slot_player_coop_captor_faction = 95
+# A party that holds or held a player. Party ids are reused and a conquered
+# center keeps its id, so a captive names this token too. Zeroed when the
+# captor is beaten: every record naming the old token, including those of
+# offline players, is then void. Saved with the world.
+slot_party_coop_captor_token = 609   # party slots are one namespace; 608 = slot_party_coop_toll_until
 # Serving a kingdom (coop_kingdom_*): the kingdom the player serves (0 =
 # independent) and 1 once they swore fealty. Cached from the char dict
 # (@char_kingdom, @char_kingdom_homage) at hydrate and on every change.
@@ -2555,6 +2565,8 @@ coop_srv_local_start = 78
 coop_srv_escape = 79
 coop_srv_escape_retry = 80
 coop_srv_injury = 81
+# Another player's captivity: int1 = player, int2 = captor party (0 = free).
+coop_srv_captive = 82
 slot_local_ticket = 85
 slot_local_paid = 86
 slot_local_batch = 87

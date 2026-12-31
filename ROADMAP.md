@@ -8,12 +8,12 @@ Based on the [campaign code review in Spanish](docs/estado-campana-cooperativa.m
 
 | Phase | Works | In testing | Partly works | Known issue | Planned | Not yet assessed | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 20 | 22 | 14 | 24 | 8 | 121 |
-| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 17 | 4 | 3 | 12 | 4 | 53 |
+| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 24 | 19 | 14 | 23 | 8 | 121 |
+| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 18 | 4 | 2 | 12 | 4 | 53 |
 | [Phase 3. Mercenary and vassal](#phase-3-mercenary-and-vassal) | 0 | 3 | 2 | 1 | 9 | 1 | 16 |
 | [Phase 4. Nobility and economy](#phase-4-nobility-and-economy) | 0 | 0 | 0 | 1 | 4 | 0 | 5 |
 | [Phase 5. Sovereignty](#phase-5-sovereignty) | 0 | 0 | 0 | 0 | 6 | 0 | 6 |
-| **All phases** | **46** | **40** | **28** | **19** | **55** | **13** | **201** |
+| **All phases** | **46** | **45** | **25** | **18** | **54** | **13** | **201** |
 
 Only **Works** counts toward `done` in [roadmap.json](roadmap.json). **In testing** means the implementation needs gameplay verification. **Partly works** identifies missing behavior. **Known issue** records a specific defect or inconsistency. **Planned** and **Not yet assessed** distinguish intended work from open questions.
 
@@ -26,7 +26,7 @@ Two local clients passed the reported field victory and campaign switching tests
 | Stage | Work in order | Acceptance tests |
 |---|---|---|
 | 1. Defeat and retreat (in testing) | Confirm local results before discarding them. Recover delayed defeats together with capture. Attribute casualties to their owners, handle retreat leadership and surrender, then compare losses and permanent injuries with Native. | D1-D7. Reverse the return order, interrupt delivery and switch campaigns. Each participant receives only their own consequences once. |
-| 2. Captivity and ransom | Persist captor identity, enforce restrictions, show held players and commit payment with release. Preserve Native escape timing and castle offers. | C1-C4. Reload with an open offer. Verify one charge, one release and restored controls. |
+| 2. Captivity and ransom (in testing) | Persist captor identity, enforce restrictions, show held players and commit payment with release. Preserve Native escape timing and castle offers. | C1-C4. Reload with an open offer. Verify one charge, one release and restored controls. |
 | 3. Cooperative rescue | Record liberation for offline allies, including fortress ownership changes. Reuse capture notices and add a rescue objective within map visibility rules. | R1-R4. Check connected and absent players, field and siege victories, AI intervention and failed rescues. |
 
 Participation in one's own rescue is an optional design question after stage 3. Subsequent checks cover companions, quest credit, settlement locks, mercenary pay and allegiance after reloading.
@@ -78,10 +78,10 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Feature | Status | Note |
 |---|---|---|
 | A captive's camera follows the captor smoothly | Works | While you are a prisoner, the map camera follows your captor. |
-| Actions allowed during captivity | Partly works | The server blocks many requests. Check pending actions, inventory changes and joining battles before capture and after release. |
-| Defeat, captivity and escape | Partly works | The hidden party follows its captor. Field escape and castle checks use Native timing. Verify rejoining while captive and recovering controls after release. |
-| Paying for your own release | Partly works | Castle checks match Native timing and price. Bind replies to one offer and persist payment and release together. |
-| A captive player shows in the captor's party as a prisoner | Planned | Captured players will show up as prisoners when you look at the party holding them. |
+| Actions allowed during captivity | In testing | The server also refuses equipment, party and queued visit-trade changes, and battle servers turn captives away. Verify the screens and controls before capture and after release. |
+| Defeat, captivity and escape | In testing | The record names its captor by a persistent token. Engine tests cover reloading on both sides of the deadline. Verify capture, rejoining and recovering controls in play. |
+| Paying for your own release | In testing | Each offer has its own number and payment is published together with release. Engine tests cover repeated, late and refused answers and an interrupted payment. Verify the menu with a real client. |
+| A captive player shows in the captor's party as a prisoner | In testing | The encounter and center menus name the players held there. They are not prisoner stacks, so they take no place and cannot be sold. Verify with two clients. |
 
 ### Towns
 
@@ -293,7 +293,7 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Several battles at once | In testing |  |
 | Freeing a captured player | Partly works | Victories and party cleanup release connected players. Verify local battles, shared battles, conquest, AI victories and failed rescues. |
 | LAN joiners reach the battle server | Known issue | On a LAN, joining players must set the host's address as HostIP in coop.ini or battles will not start for them. |
-| Rescuing an offline player | Known issue | Release scans connected players. A conquered fortress can retain its ID and template. Record liberation for absent players and verify the captor on return. |
+| Rescuing an offline player | In testing | Beating the captor or changing the fortress owner voids the record, so an absent captive returns free. Tested in the engine for a beaten captor. Play R2 and R3 with a saved world. |
 | Battle chooser when no battle is open | Planned | Pressing B when no battle is running does nothing instead of saying so. |
 | Finding a captured ally | Planned | The defeat notice names the captor. Add a persistent rescue objective that respects map visibility and clears on release. |
 | Changing equipment before spawning in a battle | Not yet assessed |  |
