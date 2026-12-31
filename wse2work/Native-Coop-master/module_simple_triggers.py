@@ -4772,6 +4772,7 @@ simple_triggers = [
       (try_begin),
           (eq, "$g_coop_outbox_drained", 0),
           (eq, "$g_coop_inv_sync_ready", 1),
+          (gt, "$g_visit_id", 0),   # names the queue
           (assign, "$g_coop_outbox_drained", 1),
           (call_script, "script_coop_outbox_drain"),
       (try_end),
@@ -4919,6 +4920,13 @@ simple_triggers = [
       (eq, "$g_coop_camera_landed", 1),
       (party_is_active, "$g_coop_captor_party"),
       (call_script, "script_coop_captivity_client_follow_captor"),
+    (try_end),
+    # Client: captors' labels and the captive list on H.
+    (try_begin),
+      (neg|multiplayer_is_server),
+      (multiplayer_is_campaign),
+      (call_script, "script_coop_captives_map_tick"),
+      (call_script, "script_coop_comp_map_tick"),
     (try_end),
    ]),
 

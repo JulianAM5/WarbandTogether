@@ -15,6 +15,7 @@ delivery_scripts = [
             (dict_create, "$g_delivery_plan"),
             (assign, "$g_delivery_state", 1),
             (assign, "$g_delivery_error", 0),
+            (assign, "$g_delivery_world", 0),
         (try_end),
     ]),
 

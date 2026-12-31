@@ -7,6 +7,7 @@ from module_constants import *
 from header_parties import *
 from header_troops import *
 from header_terrain_types import *
+from header_triggers import key_h
 
 srv = multiplayer_event_multiplayer_campaign_server_events
 cli = multiplayer_event_multiplayer_campaign_client_events
@@ -94,6 +95,9 @@ defeat_scripts = [
         (call_script, "script_coop_quest_dict_save", ":p"),
         (eq, "$g_delivery_error", 0),
         (player_set_slot, ":p", slot_local_ticket, ":ticket"),
+        (store_current_hours, ":until"),
+        (val_add, ":until", coop_captive_rescue_wait_hours),
+        (party_set_slot, ":target", slot_party_coop_local_fight_until, ":until"),
         (assign, reg0, ":ticket"),
     ]),
 
@@ -270,6 +274,7 @@ defeat_scripts = [
                 (party_is_active, ":target"),
                 (party_get_template_id, ":live", ":target"),
                 (eq, ":live", ":template"),
+                (party_set_slot, ":target", slot_party_coop_local_fight_until, 0),
             (else_try),
                 (assign, ":target", 0),
                 (assign, ":center", 0),
@@ -525,6 +530,458 @@ defeat_scripts = [
         (try_end),
     ]),
 ]
+
+defeat_scripts.extend([
+    # The captor's identity token, issued on first use. reg0 = token.
+    ("coop_captor_token", [
+        (store_script_param, ":captor", 1),
+        (party_get_slot, ":token", ":captor", slot_party_coop_captor_token),
+        (try_begin),
+            (le, ":token", 0),
+            (store_random_in_range, ":hi", 1, 30000),
+            (store_random_in_range, ":token", 1, 30000),
+            (val_mul, ":hi", 30000),
+            (val_add, ":token", ":hi"),
+            (party_set_slot, ":captor", slot_party_coop_captor_token, ":token"),
+        (try_end),
+        (assign, reg0, ":token"),
+    ]),
+
+    # Fails when the party that took the prisoner no longer holds it: gone,
+    # beaten since, its id reused, or a center under another flag. A field
+    # party may change faction with its lord and keep its captives. Records
+    # from before the token carry token 0 and faction -1, which match.
+    ("cf_coop_captor_holds", [
+        (store_script_param, ":captor", 1),
+        (store_script_param, ":token", 2),
+        (store_script_param, ":faction", 3),
+        (gt, ":captor", 0),
+        (party_is_active, ":captor"),
+        (this_or_next|eq, ":token", 0),
+        (party_slot_eq, ":captor", slot_party_coop_captor_token, ":token"),
+        (store_faction_of_party, ":live", ":captor"),
+        (this_or_next|lt, ":faction", 0),
+        (this_or_next|eq, ":faction", ":live"),
+        (neg|is_between, ":captor", centers_begin, centers_end),
+    ]),
+
+    # A player is fighting this captor, on a battle server or in a local
+    # mission. The captive's deadline waits for the outcome.
+    ("cf_coop_captor_fights_player", [
+        (store_script_param, ":captor", 1),
+        (party_get_slot, ":mark", ":captor", slot_party_coop_battle_slot),
+        (party_get_slot, ":until", ":captor", slot_party_coop_local_fight_until),
+        (store_current_hours, ":now"),
+        (this_or_next|is_between, ":mark", 1, coop_battle_num_slots + 1),
+        (gt, ":until", ":now"),
+    ]),
+
+    ("cf_coop_player_still_held", [
+        (store_script_param, ":player_no", 1),
+        (player_get_slot, ":captor", ":player_no", slot_player_coop_captor),
+        (player_get_slot, ":token", ":player_no", slot_player_coop_captor_token),
+        (player_get_slot, ":faction", ":player_no", slot_player_coop_captor_faction),
+        (call_script, "script_cf_coop_captor_holds", ":captor", ":token", ":faction"),
+    ]),
+
+    # Battle server: a captive cannot take the field by connecting directly.
+    ("cf_coop_saved_captive", [
+        (store_script_param, ":player_no", 1),
+        (store_script_param, ":acctid", 2),
+        (str_store_player_username, s10, ":player_no"),
+        (call_script, "script_coop_char_store_dict_name_raw", ":acctid"),
+        (dict_create, ":d"),
+        (try_begin),
+            (call_script, "script_coop_char_read_current", ":d"),
+        (try_end),
+        (dict_get_int, ":captor", ":d", "@char_captor", 0),
+        (dict_free, ":d"),
+        (gt, ":captor", 0),
+        (str_store_player_username, s0, ":player_no"),
+        (display_message, "@[CAPTIVITY] {s0}: battle entry REJECTED (captive)"),
+    ]),
+
+    # A refused edit already changed the client's own copy. Put it back.
+    ("coop_captive_resync", [
+        (store_script_param, ":player_no", 1),
+        (store_script_param, ":event_type", 2),
+        (try_begin),
+            (this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_inv_sync_back_done),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_trade_done),
+            (call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+            (call_script, "script_coop_push_player_inventory", ":player_no"),
+        (else_try),
+            (this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_party_dismiss),
+            (eq, ":event_type", multiplayer_event_multiplayer_campaign_party_upgrade),
+            (call_script, "script_coop_send_char_sync_to_client", ":player_no"),
+            (call_script, "script_coop_send_party_upgradeable_to_client", ":player_no"),
+        (try_end),
+    ]),
+
+    # The captive list ("coop captives" in the campaign folder): who is held,
+    # by name and character key, including players who are away. It only
+    # informs. The character file decides who is captive and the captor's
+    # token decides whether the captor still holds them, so an entry that
+    # outlives its captor is hidden until that player returns. Entry i has
+    # key, name, captor, token, faction and freed (1 = the captor was beaten).
+    ("coop_captives_read", [
+        (store_script_param, ":db", 1),
+        (try_begin),
+            (str_store_string, s54, "@coop_captives"),
+            (call_script, "script_coop_delivery_read", ":db"),
+        (try_end),
+    ]),
+
+    ("coop_captives_write", [
+        (store_script_param, ":db", 1),
+        (str_store_string, s54, "@coop_captives"),
+        (try_begin),
+            (call_script, "script_cf_coop_persist", ":db"),
+        (else_try),
+            (display_message, "@[CAPTIVITY] Captive list write failed."),
+        (try_end),
+    ]),
+
+    # reg0 = this player's entry, or -1. Leaves the character key in s11.
+    ("coop_captives_find", [
+        (store_script_param, ":db", 1),
+        (store_script_param, ":player_no", 2),
+        (assign, ":at", -1),
+        (call_script, "script_coop_char_store_dict_name", ":player_no"),
+        (try_begin),
+            (eq, reg0, 1),
+            (dict_get_int, ":n", ":db", "@n", 0),
+            (try_for_range, reg59, 0, ":n"),
+                (dict_get_str, s52, ":db", "@key_{reg59}"),
+                (str_equals, s52, s11),
+                (assign, ":at", reg59),
+            (try_end),
+        (try_end),
+        (assign, reg0, ":at"),
+    ]),
+
+    # Match the entry to the player's captivity record. Called by the
+    # record's only writer, so both go out in the same delivery.
+    ("coop_captives_update", [
+        (store_script_param, ":player_no", 1),
+        (player_get_slot, ":captor", ":player_no", slot_player_coop_captor),
+        (dict_create, ":db"),
+        (call_script, "script_coop_captives_read", ":db"),
+        (dict_get_int, ":n", ":db", "@n", 0),
+        (call_script, "script_coop_captives_find", ":db", ":player_no"),
+        (assign, ":at", reg0),
+        (assign, ":write", 0),
+        (try_begin),
+            (gt, ":captor", 0),
+            (try_begin),
+                (lt, ":at", 0),
+                (assign, ":at", ":n"),
+                (val_add, ":n", 1),
+            (try_end),
+            (player_get_slot, ":token", ":player_no", slot_player_coop_captor_token),
+            (player_get_slot, ":faction", ":player_no", slot_player_coop_captor_faction),
+            (str_store_player_username, s53, ":player_no"),
+            (assign, reg59, ":at"),
+            (dict_set_str, ":db", "@key_{reg59}", s11),
+            (dict_set_str, ":db", "@name_{reg59}", s53),
+            (dict_set_int, ":db", "@captor_{reg59}", ":captor"),
+            (dict_set_int, ":db", "@token_{reg59}", ":token"),
+            (dict_set_int, ":db", "@faction_{reg59}", ":faction"),
+            (dict_set_int, ":db", "@freed_{reg59}", 0),
+            (assign, ":write", 1),
+        (else_try),
+            (ge, ":at", 0),
+            (val_sub, ":n", 1),
+            # The last entry takes the free place.
+            (assign, reg59, ":n"),
+            (dict_get_str, s52, ":db", "@key_{reg59}"),
+            (dict_get_str, s53, ":db", "@name_{reg59}"),
+            (dict_get_int, ":captor", ":db", "@captor_{reg59}"),
+            (dict_get_int, ":token", ":db", "@token_{reg59}"),
+            (dict_get_int, ":faction", ":db", "@faction_{reg59}"),
+            (dict_get_int, ":freed", ":db", "@freed_{reg59}"),
+            (dict_erase, ":db", "@key_{reg59}"),
+            (dict_erase, ":db", "@name_{reg59}"),
+            (dict_erase, ":db", "@captor_{reg59}"),
+            (dict_erase, ":db", "@token_{reg59}"),
+            (dict_erase, ":db", "@faction_{reg59}"),
+            (dict_erase, ":db", "@freed_{reg59}"),
+            (try_begin),
+                (neq, ":at", ":n"),
+                (assign, reg59, ":at"),
+                (dict_set_str, ":db", "@key_{reg59}", s52),
+                (dict_set_str, ":db", "@name_{reg59}", s53),
+                (dict_set_int, ":db", "@captor_{reg59}", ":captor"),
+                (dict_set_int, ":db", "@token_{reg59}", ":token"),
+                (dict_set_int, ":db", "@faction_{reg59}", ":faction"),
+                (dict_set_int, ":db", "@freed_{reg59}", ":freed"),
+            (try_end),
+            (assign, ":write", 1),
+        (try_end),
+        (try_begin),
+            (eq, ":write", 1),
+            (dict_set_int, ":db", "@n", ":n"),
+            (call_script, "script_coop_captives_write", ":db"),
+        (try_end),
+        (dict_free, ":db"),
+    ]),
+
+    # A returning player's captor no longer holds them. Was it beaten?
+    ("cf_coop_captive_was_freed", [
+        (store_script_param, ":player_no", 1),
+        (assign, ":freed", 0),
+        (dict_create, ":db"),
+        (call_script, "script_coop_captives_read", ":db"),
+        (call_script, "script_coop_captives_find", ":db", ":player_no"),
+        (try_begin),
+            (ge, reg0, 0),
+            (assign, reg59, reg0),
+            (dict_get_int, ":freed", ":db", "@freed_{reg59}", 0),
+        (try_end),
+        (dict_free, ":db"),
+        (eq, ":freed", 1),
+    ]),
+
+    # Players who are away when their captor is beaten: tell everyone now.
+    # The caller voids the token next, which frees them on their return.
+    ("coop_captives_free_absent", [
+        (store_script_param, ":captor", 1),
+        (party_get_slot, ":token", ":captor", slot_party_coop_captor_token),
+        (dict_create, ":db"),
+        (call_script, "script_coop_captives_read", ":db"),
+        (dict_get_int, ":n", ":db", "@n", 0),
+        (assign, ":write", 0),
+        (try_for_range, ":i", 0, ":n"),
+            (assign, reg59, ":i"),
+            (dict_get_int, ":held_by", ":db", "@captor_{reg59}"),
+            (eq, ":held_by", ":captor"),
+            (dict_get_int, ":held_token", ":db", "@token_{reg59}"),
+            (eq, ":held_token", ":token"),
+            (dict_set_int, ":db", "@freed_{reg59}", 1),
+            (assign, ":write", 1),
+            (dict_get_str, s53, ":db", "@name_{reg59}"),
+            (display_message, "@[CAPTIVITY] {s53}: captor beaten, returns free"),
+            (call_script, "script_coop_captives_notice", -1),
+        (try_end),
+        (try_begin),
+            (eq, ":write", 1),
+            (call_script, "script_coop_captives_write", ":db"),
+        (try_end),
+        (dict_free, ":db"),
+    ]),
+
+    # "{s53} is no longer a prisoner", to everyone except one player.
+    ("coop_captives_notice", [
+        (store_script_param, ":except", 1),
+        (try_for_players, ":other", 1),
+            (neq, ":other", ":except"),
+            (multiplayer_send_3_int_to_player, ":other", srv, coop_srv_captives, coop_captives_freed, 0),
+            (multiplayer_send_string_to_player, ":other", multiplayer_event_show_server_message, s53),
+        (try_end),
+    ]),
+
+    # The whole list to one client. reg0 = entries sent.
+    ("coop_captives_send", [
+        (store_script_param, ":to", 1),
+        (dict_create, ":db"),
+        (call_script, "script_coop_captives_read", ":db"),
+        (dict_get_int, ":n", ":db", "@n", 0),
+        (assign, ":sent", 0),
+        (multiplayer_send_3_int_to_player, ":to", srv, coop_srv_captives, coop_captives_begin, 0),
+        (try_for_range, ":i", 0, ":n"),
+            (assign, reg59, ":i"),
+            (dict_get_int, ":captor", ":db", "@captor_{reg59}"),
+            (dict_get_int, ":token", ":db", "@token_{reg59}"),
+            (dict_get_int, ":faction", ":db", "@faction_{reg59}"),
+            (dict_get_str, s53, ":db", "@name_{reg59}"),
+            (call_script, "script_cf_coop_captor_holds", ":captor", ":token", ":faction"),
+            (multiplayer_send_3_int_to_player, ":to", srv, coop_srv_captives, coop_captives_entry, ":captor"),
+            (multiplayer_send_string_to_player, ":to", multiplayer_event_show_server_message, s53),
+            (val_add, ":sent", 1),
+        (try_end),
+        (dict_free, ":db"),
+        (assign, reg0, ":sent"),
+    ]),
+
+    ("coop_captives_publish", [
+        (try_for_players, ":other", 1),
+            (call_script, "script_coop_captives_send", ":other"),
+        (try_end),
+    ]),
+
+    # Server: a center passed from old_faction to its present one by any
+    # route. Players held there go free, as after a storming.
+    ("coop_center_changed_flag", [
+        (store_script_param, ":center", 1),
+        (store_script_param, ":old_faction", 2),
+        (try_begin),
+            (multiplayer_is_campaign),
+            (multiplayer_is_server),
+            (store_faction_of_party, ":faction", ":center"),
+            (neq, ":faction", ":old_faction"),
+            (call_script, "script_coop_captivity_release_party_captives", ":center"),
+        (try_end),
+    ]),
+
+    # Client: list header. The name follows in the next message.
+    ("coop_captives_recv", [
+        (store_script_param, ":what", 1),
+        (store_script_param, ":captor", 2),
+        (assign, "$g_captive_rx", 0),
+        (try_begin),
+            (eq, ":what", coop_captives_begin),
+            (assign, ":n", "$g_captives_n"),
+            (assign, "$g_captives_n", 0),
+            (try_for_range, reg59, 0, ":n"),
+                (dict_get_int, ":old", "$g_captives", "@captor_{reg59}", 0),
+                (call_script, "script_coop_client_party_label", ":old"),
+            (try_end),
+        (else_try),
+            (eq, ":what", coop_captives_entry),
+            (assign, "$g_captive_rx", ":captor"),
+        (else_try),
+            (eq, ":what", coop_captives_freed),
+            (assign, "$g_captive_rx", -1),
+        (try_end),
+    ]),
+
+    # Client: the name in s0 belongs to the header received just before.
+    ("coop_captives_recv_name", [
+        (assign, ":captor", "$g_captive_rx"),
+        (assign, "$g_captive_rx", 0),
+        (try_begin),
+            (gt, ":captor", 0),
+            (try_begin),
+                (eq, "$g_captives_ready", 0),
+                (dict_create, "$g_captives"),
+                (assign, "$g_captives_ready", 1),
+            (try_end),
+            (assign, reg59, "$g_captives_n"),
+            (dict_set_int, "$g_captives", "@captor_{reg59}", ":captor"),
+            (dict_set_str, "$g_captives", "@name_{reg59}", s0),
+            (val_add, "$g_captives_n", 1),
+            (call_script, "script_coop_client_party_label", ":captor"),
+        (else_try),
+            (display_message, "@{s0} is no longer a prisoner."),
+        (try_end),
+    ]),
+
+    # Client: names of the players a party holds. s52 = names, reg0 = count.
+    ("coop_captives_names", [
+        (store_script_param, ":party", 1),
+        (assign, ":count", 0),
+        (try_for_range, reg59, 0, "$g_captives_n"),
+            (dict_get_int, ":captor", "$g_captives", "@captor_{reg59}", 0),
+            (eq, ":captor", ":party"),
+            (dict_get_str, s53, "$g_captives", "@name_{reg59}"),
+            (try_begin),
+                (eq, ":count", 0),
+                (str_store_string_reg, s52, s53),
+            (else_try),
+                (str_store_string, s52, "@{s52}, {s53}"),
+            (try_end),
+            (val_add, ":count", 1),
+        (try_end),
+        (assign, reg0, ":count"),
+    ]),
+
+    # Client: the text beside a party's name on the map, a center's state
+    # and the players held there. The engine draws it with the name, so a
+    # captor on the move is marked only while this player can see it.
+    ("coop_client_party_label", [
+        (store_script_param, ":party", 1),
+        (assign, ":keep", reg59),   # callers loop on reg59
+        (try_begin),
+            (gt, ":party", 0),
+            (party_is_active, ":party"),
+            (call_script, "script_coop_captives_names", ":party"),
+            (assign, ":count", reg0),
+            (party_get_slot, ":state", ":party", slot_party_coop_shown_state),
+            (str_clear, s51),
+            (try_begin),
+                (eq, ":state", svs_being_raided),
+                (str_store_string, s51, "@(Being Raided)"),
+            (else_try),
+                (eq, ":state", svs_looted),
+                (str_store_string, s51, "@(Looted)"),
+            (else_try),
+                (eq, ":state", svs_under_siege),
+                (str_store_string, s51, "@(Under Siege)"),
+            (try_end),
+            (try_begin),
+                (gt, ":count", 0),
+                (is_between, ":state", svs_normal + 1, svs_under_siege + 1),
+                (str_store_string, s51, "@{s51} (Holds {s52})"),
+            (else_try),
+                (gt, ":count", 0),
+                (str_store_string, s51, "@(Holds {s52})"),
+            (try_end),
+            (party_set_extra_text, ":party", s51),
+        (try_end),
+        (assign, reg59, ":keep"),
+    ]),
+
+    # Client map frame. A captor can reach this client after the list did,
+    # so the labels are refreshed about once a second.
+    ("coop_captives_map_tick", [
+        (try_begin),
+            (gt, "$g_captives_n", 0),
+            (val_add, "$g_captives_frame", 1),
+            (try_begin),
+                (ge, "$g_captives_frame", 60),
+                (assign, "$g_captives_frame", 0),
+                (try_for_range, reg59, 0, "$g_captives_n"),
+                    (dict_get_int, ":captor", "$g_captives", "@captor_{reg59}", 0),
+                    (call_script, "script_coop_client_party_label", ":captor"),
+                (try_end),
+            (try_end),
+            (key_clicked, key_h),
+            (jump_to_menu, "mnu_coop_captives"),
+        (try_end),
+    ]),
+
+    # Client: s1 = the captive list as menu text. It names the captor but
+    # never where a moving one is.
+    ("coop_captives_text", [
+        (str_store_string, s1, "@No player is being held prisoner."),
+        (assign, ":count", 0),
+        (try_for_range, reg59, 0, "$g_captives_n"),
+            (dict_get_int, ":captor", "$g_captives", "@captor_{reg59}", 0),
+            (gt, ":captor", 0),
+            (party_is_active, ":captor"),
+            (dict_get_str, s53, "$g_captives", "@name_{reg59}"),
+            (str_store_party_name, s52, ":captor"),
+            (try_begin),
+                (eq, ":count", 0),
+                (str_store_string, s1, "@Captured players^"),
+            (try_end),
+            (val_add, ":count", 1),
+            (try_begin),
+                (is_between, ":captor", centers_begin, centers_end),
+                (str_store_string, s1, "@{s1}^{s53}: in the dungeon of {s52}. Take it to free them."),
+            (else_try),
+                (str_store_string, s1, "@{s1}^{s53}: led about by {s52}. Beat them to free your ally."),
+            (try_end),
+        (try_end),
+        (try_begin),
+            (gt, ":count", 0),
+            (str_store_string, s1, "@{s1}^^Captors are marked on the map while you can see them."),
+        (try_end),
+    ]),
+
+    # Client: appends the players this party holds to the menu text in s21.
+    # The captive never becomes a prisoner stack of the captor, so it takes
+    # no place, is not counted twice and cannot be sold.
+    ("coop_captive_list", [
+        (store_script_param, ":party", 1),
+        (try_begin),
+            (gt, ":party", 0),
+            (call_script, "script_coop_captives_names", ":party"),
+            (gt, reg0, 0),
+            (str_store_string, s21, "@{s21}^^Held prisoner here: {s52}."),
+        (try_end),
+    ]),
+])
 
 defeat_scripts.append(("coop_local_field", [
           (party_clear, "p_coop_local_enemy_cas"),

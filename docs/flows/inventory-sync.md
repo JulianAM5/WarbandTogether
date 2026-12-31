@@ -291,9 +291,11 @@ outbox) are not covered: the visit's reconnect rebuilds the client troop.
   `module_coop_mission_templates.py:44`, `cfef13a`) and only the scene's
   merchants change the inventory: the trade diff is queued in the
   **client outbox** (`module_coop_scripts.py` CLIENT OUTBOX,
-  `coop_outbox_push` 10617–10640 / `coop_outbox_drain` 10644–10672) as ch49
-  ev 28 `visit_trade_begin` + ev 21/22 and replayed once per connection
-  by the map poller after `$g_coop_inv_sync_ready`
+  `coop_outbox_push` / `coop_outbox_drain`) as ch49
+  ev 28 `visit_trade_begin` + ev 21/22 and sent once per connection, as
+  one numbered batch the server applies in a single delivery
+  (`coop_ev_cli_visit_end`), by the map poller after
+  `$g_coop_inv_sync_ready`
   (`module_simple_triggers.py:4788–4793`; the ev 28 arm at
   `module_coop_scripts.py:16335` names the merchant), so the server applies it on
   top of the loaded character and the inventory push that follows the

@@ -11087,7 +11087,12 @@ scripts = [
           (try_end),
         (else_try),
           (eq, ":event_type", multiplayer_event_show_server_message),
-          (display_message, "str_server_s0", 0xFFFF6666),
+          (try_begin),
+            (neq, "$g_captive_rx", 0),
+            (call_script, "script_coop_captives_recv_name"),
+          (else_try),
+            (display_message, "str_server_s0", 0xFFFF6666),
+          (try_end),
 		(else_try),
 		  (eq, ":event_type", multiplayer_event_multiplayer_campaign_server_events),
 		  (store_script_param, ":value_1", 3),
@@ -20697,6 +20702,7 @@ scripts = [
 
       (store_faction_of_party, ":old_faction", ":center_no"),
       (party_set_faction, ":center_no", ":faction_no"),
+      (call_script, "script_coop_center_changed_flag", ":center_no", ":old_faction"),
 
       (try_begin),
         (party_slot_eq, ":center_no", slot_party_type, spt_village),
@@ -20825,7 +20831,9 @@ scripts = [
 	  #Takes walled centers and dependent villages with him
       (try_for_range, ":center_no", walled_centers_begin, walled_centers_end),
         (party_slot_eq, ":center_no", slot_town_lord, ":troop_no"),
+        (store_faction_of_party, ":flag_before", ":center_no"),
         (party_set_faction, ":center_no", ":faction_no"),
+        (call_script, "script_coop_center_changed_flag", ":center_no", ":flag_before"),
         (try_for_range, ":village_no", villages_begin, villages_end),
           (party_slot_eq, ":village_no", slot_village_bound_center, ":center_no"),
           (party_set_faction, ":village_no", ":faction_no"),
@@ -21090,6 +21098,7 @@ scripts = [
         (troop_set_slot, ":lord_troop_id", slot_troop_promised_fief, 0),		
 	  (try_end),
 
+      (store_faction_of_party, ":flag_before", ":center_no"),
       (try_begin),
 	    (eq, ":lord_troop_id", -1), #Lord troop ID -1 is only used when a player is deferring assignment of a fief
         (party_set_faction, ":center_no", "$players_kingdom"),
@@ -21104,6 +21113,7 @@ scripts = [
       (else_try),
         (party_set_faction, ":center_no", ":lord_troop_faction"),
       (try_end),
+      (call_script, "script_coop_center_changed_flag", ":center_no", ":flag_before"),
       (party_set_slot, ":center_no", slot_town_lord, ":lord_troop_id"),
 
       (try_begin),
@@ -48584,6 +48594,7 @@ scripts = [
       (store_faction_of_party, ":old_faction", ":center_no"),
       (party_set_slot, ":center_no", slot_center_ex_faction, ":old_faction"),
       (party_set_faction, ":center_no", ":faction_no"),
+      (call_script, "script_coop_center_changed_flag", ":center_no", ":old_faction"),
 
       (try_begin),
         (party_slot_eq, ":center_no", slot_party_type, spt_village),

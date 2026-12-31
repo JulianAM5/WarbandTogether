@@ -2072,6 +2072,7 @@ coop_quest_act_girl_home    = 6   # holder brought her to the giver's town
 coop_quest_act_lord_1       = 7   # persuade-lords: lord 1 captured by the holder
 coop_quest_act_lord_2       = 8   # persuade-lords: lord 2 captured by the holder
 coop_quest_act_peace_cancel = 9   # persuade-lords: the kingdoms made peace on their own
+coop_quest_act_void         = 11  # accepted after this world was saved: its party never existed here
 coop_quest_act_cancel       = 10  # the target is gone through no act of the holder (troublesome bandits beaten by someone else)
 # quest_claim choice: the player gave the quest up at its giver (native
 # abort_quest type 1, the elder's "I won't be able to finish it").
@@ -2124,6 +2125,34 @@ slot_player_coop_captor        = 70
 slot_player_coop_captive_kind  = 71
 slot_player_coop_captive_until = 72
 slot_player_coop_captive_ransom = 73
+# The captor's identity token and faction at capture, and the number of the
+# open offer (0 = none). An answer must name the open offer.
+slot_player_coop_captive_offer  = 93
+slot_player_coop_captor_token   = 94
+slot_player_coop_captor_faction = 95
+# A party that holds or held a player. Party ids are reused and a conquered
+# center keeps its id, so a captive names this token too. Zeroed when the
+# captor is beaten: every record naming the old token, including those of
+# offline players, is then void. Saved with the world.
+slot_party_coop_captor_token = 609   # party slots are one namespace; 608 = slot_party_coop_toll_until
+# Client only: the svs_* state last shown beside a center's name.
+slot_party_coop_shown_state = 610
+# A client is fighting this party or storming this center in a local mission:
+# campaign hour at which that stops counting if no result ever arrives.
+slot_party_coop_local_fight_until = 611
+# How long a captive's deadline waits for such a fight. A campaign hour is
+# about four seconds, so this is some three minutes. Kept short on purpose: a
+# captive who goes free early matters less than one kept waiting.
+coop_captive_rescue_wait_hours = 45
+# Identity of a quest's own party (caravan, herd, band, kidnappers, lair),
+# saved with the world. The quest record names the same number.
+slot_party_coop_quest_token = 612
+# The last numbers this world handed out, on a party that never leaves it: a
+# quest naming any other was accepted after this world was saved.
+coop_quest_token_store = "p_coop_local_enemy_cas"
+slot_coop_quest_token_next = 700
+slot_coop_quest_tokens = 701
+coop_quest_tokens_kept = 512
 # Serving a kingdom (coop_kingdom_*): the kingdom the player serves (0 =
 # independent) and 1 once they swore fealty. Cached from the char dict
 # (@char_kingdom, @char_kingdom_homage) at hydrate and on every change.
@@ -2550,11 +2579,35 @@ slot_scene_prop_belfry_platform_moved             = 5
 # Defeat/withdrawal messages, carried by the existing 49/125 dispatchers.
 coop_cli_local_batch = 53
 coop_cli_escape = 54
+# A finished visit, sent as one batch: begin (visit id, campaign branch, rows),
+# the queued events unchanged, end (visit id). See CLIENT OUTBOX.
+coop_cli_visit_begin = 55
+coop_cli_visit_end = 56
+# Companions (module_coop_companions.py): troop | field << 16, then the value.
+coop_cli_comp = 57
 coop_srv_local_status = 77
 coop_srv_local_start = 78
 coop_srv_escape = 79
 coop_srv_escape_retry = 80
 coop_srv_injury = 81
+# Captive list: int1 = coop_captives_*, int2 = captor party. Entry and notice
+# are followed by the player's name (multiplayer_event_show_server_message).
+coop_srv_captives = 82
+coop_captives_begin = 0
+coop_captives_entry = 1
+coop_captives_freed = 2
+# The character's visit number, the last one saved and its row count.
+coop_srv_visit = 83
+# Two consecutive fields of a companion: troop | field << 16, value, value.
+coop_srv_comp = 84
+comp_field_attrs = 10
+comp_field_skills = 11
+comp_field_profs = 17
+comp_field_points = 20
+comp_field_xp = 21
+comp_fields = 22
+slot_troop_coop_comp_snap = 1200    # client: 22 values, then 22 "received" marks
+slot_player_coop_inv_batch = 598    # 1 while an inventory batch is arriving
 slot_local_ticket = 85
 slot_local_paid = 86
 slot_local_batch = 87
@@ -2565,3 +2618,11 @@ slot_escape_enemy = 91
 slot_escape_locked = 92
 slot_local_rows = 600
 slot_local_links = 3600
+slot_visit_id = 96       # number the server expects next
+slot_visit_open = 97     # 1 while a batch is arriving
+slot_visit_valid = 98
+slot_visit_expected = 99
+slot_visit_count = 599
+slot_visit_settled = 597   # 1 once this connection's visit queue was dealt with
+slot_visit_rows = 8000   # four per row: event, a, b, c
+coop_visit_max_rows = 1000

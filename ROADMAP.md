@@ -8,12 +8,12 @@ Based on the [campaign code review in Spanish](docs/estado-campana-cooperativa.m
 
 | Phase | Works | In testing | Partly works | Known issue | Planned | Not yet assessed | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 20 | 22 | 14 | 24 | 8 | 121 |
-| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 17 | 4 | 3 | 12 | 4 | 53 |
+| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 26 | 19 | 12 | 23 | 8 | 121 |
+| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 21 | 3 | 2 | 11 | 4 | 54 |
 | [Phase 3. Mercenary and vassal](#phase-3-mercenary-and-vassal) | 0 | 3 | 2 | 1 | 9 | 1 | 16 |
 | [Phase 4. Nobility and economy](#phase-4-nobility-and-economy) | 0 | 0 | 0 | 1 | 4 | 0 | 5 |
 | [Phase 5. Sovereignty](#phase-5-sovereignty) | 0 | 0 | 0 | 0 | 6 | 0 | 6 |
-| **All phases** | **46** | **40** | **28** | **19** | **55** | **13** | **201** |
+| **All phases** | **46** | **50** | **24** | **16** | **53** | **13** | **202** |
 
 Only **Works** counts toward `done` in [roadmap.json](roadmap.json). **In testing** means the implementation needs gameplay verification. **Partly works** identifies missing behavior. **Known issue** records a specific defect or inconsistency. **Planned** and **Not yet assessed** distinguish intended work from open questions.
 
@@ -26,8 +26,8 @@ Two local clients passed the reported field victory and campaign switching tests
 | Stage | Work in order | Acceptance tests |
 |---|---|---|
 | 1. Defeat and retreat (in testing) | Confirm local results before discarding them. Recover delayed defeats together with capture. Attribute casualties to their owners, handle retreat leadership and surrender, then compare losses and permanent injuries with Native. | D1-D7. Reverse the return order, interrupt delivery and switch campaigns. Each participant receives only their own consequences once. |
-| 2. Captivity and ransom | Persist captor identity, enforce restrictions, show held players and commit payment with release. Preserve Native escape timing and castle offers. | C1-C4. Reload with an open offer. Verify one charge, one release and restored controls. |
-| 3. Cooperative rescue | Record liberation for offline allies, including fortress ownership changes. Reuse capture notices and add a rescue objective within map visibility rules. | R1-R4. Check connected and absent players, field and siege victories, AI intervention and failed rescues. |
+| 2. Captivity and ransom (in testing) | Persist captor identity, enforce restrictions, show held players and commit payment with release. Preserve Native escape timing and castle offers. | C1-C4. Reload with an open offer. Verify one charge, one release and restored controls. |
+| 3. Cooperative rescue (in testing) | Record liberation for offline allies, including fortress ownership changes. Reuse capture notices and add a rescue objective within map visibility rules. | R1-R4. Check connected and absent players, field and siege victories, AI intervention and failed rescues. |
 
 Participation in one's own rescue is an optional design question after stage 3. Subsequent checks cover companions, quest credit, settlement locks, mercenary pay and allegiance after reloading.
 
@@ -54,7 +54,7 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Character creation | Partly works | Character creation applies your background's stats and gold, but not its renown or honor, and you cannot pick a starting town yet. |
 | Healing over time | Partly works | Wounds heal over time, but resting does not speed it up yet and lame horses stay lame. |
 | Party and troop upgrades | Partly works | Recruiting and upgrading work, but party size is not limited by leadership yet. |
-| Companion equipment and skill points | Known issue | Items you hand to a companion can be lost; don't give companions equipment yet. |
+| Companion equipment and skill points | In testing | K on the map lists your companions and opens their equipment. Gear, skills and unspent points are saved in the player's character file and checked by the server. Changing equipment and keeping it after rejoining were confirmed in play. Verify battles and spending points. |
 | Item modifiers trusted from the client | Known issue | Closing the inventory right as food spoils can undo the spoiling. |
 | Low-morale desertion | Planned | Troops never desert when your party's morale is low. |
 | Reading books | Planned | You can buy books but cannot read them yet. |
@@ -78,10 +78,10 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Feature | Status | Note |
 |---|---|---|
 | A captive's camera follows the captor smoothly | Works | While you are a prisoner, the map camera follows your captor. |
-| Actions allowed during captivity | Partly works | The server blocks many requests. Check pending actions, inventory changes and joining battles before capture and after release. |
-| Defeat, captivity and escape | Partly works | The hidden party follows its captor. Field escape and castle checks use Native timing. Verify rejoining while captive and recovering controls after release. |
-| Paying for your own release | Partly works | Castle checks match Native timing and price. Bind replies to one offer and persist payment and release together. |
-| A captive player shows in the captor's party as a prisoner | Planned | Captured players will show up as prisoners when you look at the party holding them. |
+| Actions allowed during captivity | In testing | The server also refuses equipment, party and queued visit-trade changes, and battle servers turn captives away. Verify the screens and controls before capture and after release. |
+| Defeat, captivity and escape | In testing | The record names its captor by a persistent token. Engine tests cover reloading on both sides of the deadline. Verify capture, rejoining and recovering controls in play. |
+| Paying for your own release | In testing | Each offer has its own number and payment is published together with release. Engine tests cover repeated, late and refused answers and an interrupted payment. Verify the menu with a real client. |
+| A captive player shows in the captor's party as a prisoner | In testing | The encounter and center menus name the players held there. They are not prisoner stacks, so they take no place and cannot be sold. Verify with two clients. |
 
 ### Towns
 
@@ -129,7 +129,7 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Guild master: deal with looters | Works |  |
 | Guild master: deal with night bandits | Works |  |
 | Guild master: move a cattle herd | Works |  |
-| Guild master: ransom a kidnapped girl | Works |  |
+| Guild master: ransom a kidnapped girl | Works | The quest and its party are now saved together, and she returns to you if you are captured on the way. Verify both in play. |
 | Quest log and quest timers | Works |  |
 | Failed guild master quests: debts and penalties | In testing | Losing a cattle herd or a wine cargo puts you in debt to the merchants' guild, at 1% interest a week, and guild masters give no work until you pay. Built and waiting for a test. |
 | Guild master: hunt down troublesome bandits | In testing | Only beating your own band counts; if someone else kills it, the quest is called off without a penalty. Built and waiting for a test. |
@@ -202,7 +202,7 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Consistent world and character recovery | In testing | Local campaign switching passed the reported test. Restore an older save with a captive player, a pending offer and an offline participant. |
 | Manual campaign save | In testing | campaign_save now verifies connected characters before requesting the world save. Check the host log and reload both profiles after a restart. |
 | Server performance | In testing |  |
-| Pending visit changes after a disconnect | Known issue | The client deletes queued visit changes after sending them without waiting for confirmation. Scope them to a character and campaign and acknowledge delivery. |
+| Pending visit changes after a disconnect | In testing | Each visit has a number in the character file. The server applies the whole batch in one save, and the client keeps its queue until that is confirmed. Engine tests cover interrupted, repeated and foreign batches. Verify a visit with a disconnect on return. |
 | Server hang reports show the game's own thread | Known issue | Internal: a server hang report records the wrong thread, so it takes longer to diagnose. |
 | Internal cleanup: unused start-location message | Planned | Internal cleanup: an unused network message is still defined. |
 | Internal code cleanup | Planned | Internal cleanup, no effect on play. |
@@ -233,6 +233,7 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Casualties by party owner | Works | Two players reported the expected losses for their own parties. Test identical troops, surgery and repeated reconnects separately. |
 | Choosing prisoners after a shared victory | Works | Players chose regular prisoners from one pool. The server checks free capacity. Test simultaneous claims on the last prisoner and interrupted claims. |
 | Commanding your own troops | Works | Both players issued independent orders in a shared field battle. Repeat with identical troop types. |
+| Map of the battlefield | In testing | Backspace shows native's battle map with players, allies and enemies, and how many are on the field. It is read-only: orders keep their keys. Seen working in play. Verify sieges and the color of your own soldiers. |
 | Equipped weapons on battle entry | Works | All eight weapon slots matched across two players, including one empty slot. Check duplicate quivers, modifiers and sieges. |
 | Field battles | Works | Fight locally or request a dedicated battle from the map. Bandit lairs require the battle server. |
 | Battle results across server restarts | In testing | Startup retains completed battles and replays staged files. Verify both return orders and check losses and rewards after restart. |
@@ -291,11 +292,11 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Only an admin can end a battle | In testing | The battle server checks administrator rights and round state. Verify both roles when a round is ending. |
 | Retreat when the battle's leader disconnects | In testing | The host has priority. The earliest registered participant still present takes over on disconnect. Recheck the returning host and a simultaneous order. |
 | Several battles at once | In testing |  |
-| Freeing a captured player | Partly works | Victories and party cleanup release connected players. Verify local battles, shared battles, conquest, AI victories and failed rescues. |
+| Freeing a captured player | In testing | The captive's escape deadline waits while a player fights the captor. Engine tests cover local victories and stormings, AI victories, changes of fortress owner and failed rescues. In play, an AI victory and a shared-battle victory each freed a captive. Verify a local victory and a storming with two clients. |
 | LAN joiners reach the battle server | Known issue | On a LAN, joining players must set the host's address as HostIP in coop.ini or battles will not start for them. |
-| Rescuing an offline player | Known issue | Release scans connected players. A conquered fortress can retain its ID and template. Record liberation for absent players and verify the captor on return. |
+| Rescuing an offline player | In testing | Beating the captor or any change of the fortress owner frees an absent captive, even if the fortress is retaken before they return. Tested in the engine. Play R2 and R3 with a saved world. |
 | Battle chooser when no battle is open | Planned | Pressing B when no battle is running does nothing instead of saying so. |
-| Finding a captured ally | Planned | The defeat notice names the captor. Add a persistent rescue objective that respects map visibility and clears on release. |
+| Finding a captured ally | In testing | H on the map lists captured players, absent ones included, and was confirmed in play. The captor shows who it holds beside its name, only while you can see it. Verify that label with two clients. |
 | Changing equipment before spawning in a battle | Not yet assessed |  |
 | Joining a server battle right after a local fight | Not yet assessed |  |
 
@@ -317,9 +318,9 @@ Verify contracts and oaths across reconnects. Join marshal campaigns, earn land 
 | Claiming a conquered castle or town | Combat | Planned | A conquest changes faction. Players cannot yet petition for a captured center as a personal fief. |
 | Army and kingdom quests | Quests | Planned | Serving a kingdom has been implemented. Army orders and kingdom assignments still need co-op quest handling. |
 | Lords reacting to each player | Lords, ladies & companions | Planned | Lords do not yet act on how much they like you: they will not ride to your aid or invite you to feasts. |
-| Mercenary contracts | Politics & kingdoms | In testing | A lord's mercenary contract is kept by the server: you get his advance, weekly pay on payday, and each month a choice to renew or leave. Built and waiting for a test. |
-| Serving a kingdom (per-player faction) | Politics & kingdoms | In testing | Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you take go to it. Marshal campaigns, fiefs and kingdom quests are not in yet. Built and waiting for a test. |
-| Swearing fealty | Politics & kingdoms | In testing | An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Built and waiting for a test. |
+| Mercenary contracts | Politics & kingdoms | In testing | A lord's mercenary contract is kept by the server: you get his advance, weekly pay on payday, and each month a choice to renew or leave. Engine tests cover reloads, payday and renewal. Verify in play. |
+| Serving a kingdom (per-player faction) | Politics & kingdoms | In testing | Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you lead the storming of go to it, whoever returns first. Marshal campaigns, fiefs and kingdom quests are not in yet. Engine tests passed. Verify in play. |
+| Swearing fealty | Politics & kingdoms | In testing | An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Engine tests cover reloads, release and a fallen kingdom. Verify in play. |
 | AI wars, peace and lord politics | Politics & kingdoms | Partly works | AI kingdoms wage war and make peace. Lords held in castle prisons still lack escape behavior. Player diplomacy is tracked separately. |
 | Awarding and holding personal fiefs | Politics & kingdoms | Planned | Individual ownership and management are missing, including grants offered when swearing fealty. |
 | Banners | Politics & kingdoms | Planned | Your multiplayer banner does not show on your party yet. |

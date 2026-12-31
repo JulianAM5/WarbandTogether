@@ -14558,6 +14558,9 @@ game_menus = [
             (str_store_faction_name, s12, "$players_kingdom"),
             (str_store_string, s11, "@You meet a party of {s12}, the realm you serve. They have {reg11} troops."),
         (try_end),
+        (str_store_string_reg, s21, s11),
+        (call_script, "script_coop_captive_list", "$g_encountered_party"),
+        (str_store_string_reg, s11, s21),
     ],
     [
       # A talk with the party, as a menu (coop_map_talk_start: the engine's
@@ -14818,6 +14821,9 @@ game_menus = [
             (str_store_string, s10, "@You have arrived at the village of {s1}.^^What would you like to do?"),
             (set_background_mesh, "mesh_pic_village_p"),
         (try_end),
+        (str_store_string_reg, s21, s10),
+        (call_script, "script_coop_captive_list", "$g_coop_center_party"),
+        (str_store_string_reg, s10, s21),
     ],
     [
       ("coop_center_marketplace",
@@ -15765,4 +15771,29 @@ game_menus.append(("coop_missing_result", mnf_disable_all_keys,
         (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events, coop_cli_local_batch, "$g_local_send", -5, 0),
         (change_screen_return),
     ]),
+]))
+
+game_menus.append(("coop_captives", 0, "{s1}", "none", [
+    (call_script, "script_coop_captives_text"),
+], [
+    ("back", [], "Go back.", [(change_screen_return)]),
+]))
+
+
+def coop_companion_option(i):
+    troop, name = companions_begin.replace("trp_npc1", "trp_npc%d" % (i + 1)), "s%d" % (30 + i)
+    return ("companion_%d" % i, [
+        (call_script, "script_cf_coop_my_companion", troop),
+        (str_store_troop_name, globals()[name], troop),
+    ], "{%s}: change equipment." % name, [
+        # Straight from the menu: the engine ignores this order on the map.
+        (change_screen_equip_other, troop),
+    ])
+
+game_menus.append(("coop_companions", 0,
+    "Your companions^^Choose one to change their equipment. To spend their points, open the party window and press Talk.",
+    "none", [
+        (call_script, "script_coop_comp_flush_closed"),
+    ], [coop_companion_option(i) for i in range(16)] + [
+    ("back", [], "Go back.", [(change_screen_return)]),
 ]))

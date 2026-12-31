@@ -203,6 +203,14 @@
     },
     {
       "group": "Combat",
+      "id": "battle_minimap",
+      "milestone": "military",
+      "name": "Map of the battlefield",
+      "note": "Backspace shows native's battle map with players, allies and enemies, and how many are on the field. It is read-only: orders keep their keys. Seen working in play. Verify sieges and the color of your own soldiers.",
+      "status": "In testing"
+    },
+    {
+      "group": "Combat",
       "id": "battle_owned_losses",
       "milestone": "military",
       "name": "Casualties by party owner",
@@ -334,32 +342,32 @@
       "id": "captive_ransom",
       "milestone": "adventurer",
       "name": "Paying for your own release",
-      "note": "Castle checks match Native timing and price. Bind replies to one offer and persist payment and release together.",
-      "status": "Partly works"
+      "note": "Each offer has its own number and payment is published together with release. Engine tests cover repeated, late and refused answers and an interrupted payment. Verify the menu with a real client.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
       "id": "captive_restrictions",
       "milestone": "adventurer",
       "name": "Actions allowed during captivity",
-      "note": "The server blocks many requests. Check pending actions, inventory changes and joining battles before capture and after release.",
-      "status": "Partly works"
+      "note": "The server also refuses equipment, party and queued visit-trade changes, and battle servers turn captives away. Verify the screens and controls before capture and after release.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
       "id": "captive_shown_as_prisoner",
       "milestone": "adventurer",
       "name": "A captive player shows in the captor's party as a prisoner",
-      "note": "Captured players will show up as prisoners when you look at the party holding them.",
-      "status": "Planned"
+      "note": "The encounter and center menus name the players held there. They are not prisoner stacks, so they take no place and cannot be sold. Verify with two clients.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
       "id": "captivity",
       "milestone": "adventurer",
       "name": "Defeat, captivity and escape",
-      "note": "The hidden party follows its captor. Field escape and castle checks use Native timing. Verify rejoining while captive and recovering controls after release.",
-      "status": "Partly works"
+      "note": "The record names its captor by a persistent token. Engine tests cover reloading on both sides of the deadline. Verify capture, rejoining and recovering controls in play.",
+      "status": "In testing"
     },
     {
       "group": "Towns",
@@ -462,8 +470,8 @@
       "id": "companion_gear_and_stats",
       "milestone": "adventurer",
       "name": "Companion equipment and skill points",
-      "note": "Items you hand to a companion can be lost; don't give companions equipment yet.",
-      "status": "Known issue"
+      "note": "K on the map lists your companions and opens their equipment. Gear, skills and unspent points are saved in the player's character file and checked by the server. Changing equipment and keeping it after rejoining were confirmed in play. Verify battles and spending points.",
+      "status": "In testing"
     },
     {
       "group": "Lords, ladies & companions",
@@ -630,7 +638,7 @@
       "id": "faction_membership",
       "milestone": "mercenary_vassal",
       "name": "Serving a kingdom (per-player faction)",
-      "note": "Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you take go to it. Marshal campaigns, fiefs and kingdom quests are not in yet. Built and waiting for a test.",
+      "note": "Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you lead the storming of go to it, whoever returns first. Marshal campaigns, fiefs and kingdom quests are not in yet. Engine tests passed. Verify in play.",
       "status": "In testing"
     },
     {
@@ -982,7 +990,7 @@
       "id": "mercenary_contracts",
       "milestone": "mercenary_vassal",
       "name": "Mercenary contracts",
-      "note": "A lord's mercenary contract is kept by the server: you get his advance, weekly pay on payday, and each month a choice to renew or leave. Built and waiting for a test.",
+      "note": "A lord's mercenary contract is kept by the server: you get his advance, weekly pay on payday, and each month a choice to renew or leave. Engine tests cover reloads, payday and renewal. Verify in play.",
       "status": "In testing"
     },
     {
@@ -1190,7 +1198,7 @@
       "id": "quest_kidnapped_girl",
       "milestone": "adventurer",
       "name": "Guild master: ransom a kidnapped girl",
-      "note": "",
+      "note": "The quest and its party are now saved together, and she returns to you if you are captured on the way. Verify both in play.",
       "status": "Works"
     },
     {
@@ -1310,24 +1318,24 @@
       "id": "rescue_offline",
       "milestone": "military",
       "name": "Rescuing an offline player",
-      "note": "Release scans connected players. A conquered fortress can retain its ID and template. Record liberation for absent players and verify the captor on return.",
-      "status": "Known issue"
+      "note": "Beating the captor or any change of the fortress owner frees an absent captive, even if the fortress is retaken before they return. Tested in the engine. Play R2 and R3 with a saved world.",
+      "status": "In testing"
     },
     {
       "group": "Coop features",
       "id": "rescue_players",
       "milestone": "military",
       "name": "Freeing a captured player",
-      "note": "Victories and party cleanup release connected players. Verify local battles, shared battles, conquest, AI victories and failed rescues.",
-      "status": "Partly works"
+      "note": "The captive's escape deadline waits while a player fights the captor. Engine tests cover local victories and stormings, AI victories, changes of fortress owner and failed rescues. In play, an AI victory and a shared-battle victory each freed a captive. Verify a local victory and a storming with two clients.",
+      "status": "In testing"
     },
     {
       "group": "Coop features",
       "id": "rescue_tracking",
       "milestone": "military",
       "name": "Finding a captured ally",
-      "note": "The defeat notice names the captor. Add a persistent rescue objective that respects map visibility and clears on release.",
-      "status": "Planned"
+      "note": "H on the map lists captured players, absent ones included, and was confirmed in play. The captor shows who it holds beside its name, only while you can see it. Verify that label with two clients.",
+      "status": "In testing"
     },
     {
       "group": "Meta",
@@ -1358,8 +1366,8 @@
       "id": "save_outbox",
       "milestone": "adventurer",
       "name": "Pending visit changes after a disconnect",
-      "note": "The client deletes queued visit changes after sending them without waiting for confirmation. Scope them to a character and campaign and acknowledge delivery.",
-      "status": "Known issue"
+      "note": "Each visit has a number in the character file. The server applies the whole batch in one save, and the client keeps its queue until that is confirmed. Engine tests cover interrupted, repeated and foreign batches. Verify a visit with a disconnect on return.",
+      "status": "In testing"
     },
     {
       "group": "Stability",
@@ -1678,7 +1686,7 @@
       "id": "vassalage",
       "milestone": "mercenary_vassal",
       "name": "Swearing fealty",
-      "note": "An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Built and waiting for a test.",
+      "note": "An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Engine tests cover reloads, release and a fallen kingdom. Verify in play.",
       "status": "In testing"
     },
     {
