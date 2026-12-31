@@ -7,6 +7,7 @@ from header_sounds import *
 from header_music import *
 from header_items import *
 from module_constants import *
+from module_coop_minimap import minimap_trigger
 
 #from module_mission_templates import *
 
@@ -556,6 +557,7 @@ coop_mission_templates = [
       coop_server_reduce_damage,
       coop_respawn_as_bot,
       coop_battle_identify_send,
+      minimap_trigger,
       coop_battle_hydrate_timeout,
       coop_battle_clear_ident_on_exit,
       coop_store_respawn_as_bot,
@@ -4729,6 +4731,7 @@ coop_mission_templates = [
       coop_server_reduce_damage,
       coop_respawn_as_bot,
       coop_battle_identify_send,
+      minimap_trigger,
       coop_battle_hydrate_timeout,
       coop_battle_clear_ident_on_exit,
       coop_store_respawn_as_bot,

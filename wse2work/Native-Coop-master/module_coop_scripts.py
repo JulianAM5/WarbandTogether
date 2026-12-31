@@ -22948,3 +22948,6 @@ coop_scripts.extend(defeat_scripts)
 
 from module_coop_companions import companion_scripts
 coop_scripts.extend(companion_scripts)
+
+from module_coop_minimap import minimap_scripts
+coop_scripts.extend(minimap_scripts)

@@ -1087,5 +1087,6 @@ script_coop_inv_drop_open_batch = 1085
 script_coop_comp_flush_closed = 1086
 script_coop_comp_map_tick = 1087
 script_cf_coop_my_companion = 1088
+script_coop_minimap_update = 1089
 
 

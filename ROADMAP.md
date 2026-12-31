@@ -9,11 +9,11 @@ Based on the [campaign code review in Spanish](docs/estado-campana-cooperativa.m
 | Phase | Works | In testing | Partly works | Known issue | Planned | Not yet assessed | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 26 | 19 | 12 | 23 | 8 | 121 |
-| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 20 | 3 | 2 | 11 | 4 | 53 |
+| [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 21 | 3 | 2 | 11 | 4 | 54 |
 | [Phase 3. Mercenary and vassal](#phase-3-mercenary-and-vassal) | 0 | 3 | 2 | 1 | 9 | 1 | 16 |
 | [Phase 4. Nobility and economy](#phase-4-nobility-and-economy) | 0 | 0 | 0 | 1 | 4 | 0 | 5 |
 | [Phase 5. Sovereignty](#phase-5-sovereignty) | 0 | 0 | 0 | 0 | 6 | 0 | 6 |
-| **All phases** | **46** | **49** | **24** | **16** | **53** | **13** | **201** |
+| **All phases** | **46** | **50** | **24** | **16** | **53** | **13** | **202** |
 
 Only **Works** counts toward `done` in [roadmap.json](roadmap.json). **In testing** means the implementation needs gameplay verification. **Partly works** identifies missing behavior. **Known issue** records a specific defect or inconsistency. **Planned** and **Not yet assessed** distinguish intended work from open questions.
 
@@ -233,6 +233,7 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Casualties by party owner | Works | Two players reported the expected losses for their own parties. Test identical troops, surgery and repeated reconnects separately. |
 | Choosing prisoners after a shared victory | Works | Players chose regular prisoners from one pool. The server checks free capacity. Test simultaneous claims on the last prisoner and interrupted claims. |
 | Commanding your own troops | Works | Both players issued independent orders in a shared field battle. Repeat with identical troop types. |
+| Map of the battlefield | In testing | Backspace shows native's battle map with players, allies and enemies, and how many are on the field. It is read-only: orders keep their keys. Seen working in play. Verify sieges and the color of your own soldiers. |
 | Equipped weapons on battle entry | Works | All eight weapon slots matched across two players, including one empty slot. Check duplicate quivers, modifiers and sieges. |
 | Field battles | Works | Fight locally or request a dedicated battle from the map. Bandit lairs require the battle server. |
 | Battle results across server restarts | In testing | Startup retains completed battles and replays staged files. Verify both return orders and check losses and rewards after restart. |

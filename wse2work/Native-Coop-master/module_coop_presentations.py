@@ -4174,3 +4174,6 @@ coop_presentations = [
   ("coop_server_ip", 0, 0, []),
 
 ]
+
+from module_coop_minimap import minimap_presentation
+coop_presentations.append(minimap_presentation)

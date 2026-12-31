@@ -88,14 +88,24 @@ Pasaron 20 comprobaciones en el motor. Julián confirmó en partida el 30-12-202
 
 **Pendiente en partida.** Llevar al compañero a un combate local y a otro dedicado y ver su equipo. Subirle de nivel y gastar puntos. Cerrar el cliente justo al cerrar la ventana.
 
+### Minimapa en batallas del servidor dedicado · visto en partida, faltan casos
+
+Retroceso muestra u oculta el mapa de Native en batallas de campo y asedios. El código está en [module_coop_minimap.py](../wse2work/Native-Coop-master/module_coop_minimap.py). Solo afecta al cliente y no captura el ratón. Por decisión de Julián no incluye el panel de órdenes.
+
+Cerrar una presentación cierra todas las abiertas. Por eso el mapa se oculta en vez de cerrarse, y el disparador de la misión lo recupera tras la tabla de puntuación o el menú. Las tropas propias salen en verde solo si el cliente conoce su grupo. Si no, se ven como aliadas.
+
+Julián lo vio en partida el 30-12-2026 y le pareció bien. No indicó si sus tropas salían en verde.
+
+**Pendiente en partida.** Color de las tropas propias, asedios, abrir la tabla con Tab y el menú con Escape, morir, recibir refuerzos y pulsar Retroceso al escribir en el chat.
+
 ## Cinco fases del proyecto
 
-Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 201 tareas de tamaños distintos. Solo 46 figuran como `Works`. El resto incluye trabajo ya implementado pendiente de validación.
+Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 202 tareas de tamaños distintos. Solo 46 figuran como `Works`. El resto incluye trabajo ya implementado pendiente de validación.
 
 | Fase | Funcionales / total | Prioridades pendientes |
 |---|---:|---|
 | 1. Aventurero | 33 / 121 | Jugar el equipo de compañeros y los cambios de visita al desconectar. Revisar comercio, misiones, pueblos, informes, pausa e identidad Steam. |
-| 2. Campaña militar | 13 / 53 | Jugar cautiverio y rescates. Validar asedios, refuerzos, participación, bloqueos de centros y consecuencias de batalla. |
+| 2. Campaña militar | 13 / 54 | Jugar cautiverio y rescates. Validar asedios, refuerzos, participación, bloqueos de centros y consecuencias de batalla. |
 | 3. Mercenario y vasallo | 0 / 16 | Verificar contratos, paga y lealtad tras recargar. Completar órdenes del mariscal, feudos, guarniciones, rentas y noticias. |
 | 4. Nobleza y economía | 0 / 5 | Empresas, cortejo y matrimonio persistentes, misiones de compañeros, banquetes e intriga política. |
 | 5. Soberanía | 0 / 6 | Pretendientes, reino propio, gobierno, diplomacia, reclutamiento de vasallos y combate entre jugadores de reinos enemigos. |

@@ -203,6 +203,14 @@
     },
     {
       "group": "Combat",
+      "id": "battle_minimap",
+      "milestone": "military",
+      "name": "Map of the battlefield",
+      "note": "Backspace shows native's battle map with players, allies and enemies, and how many are on the field. It is read-only: orders keep their keys. Seen working in play. Verify sieges and the color of your own soldiers.",
+      "status": "In testing"
+    },
+    {
+      "group": "Combat",
       "id": "battle_owned_losses",
       "milestone": "military",
       "name": "Casualties by party owner",

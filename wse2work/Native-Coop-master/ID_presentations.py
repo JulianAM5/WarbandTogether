@@ -61,3 +61,4 @@ prsnt_coop_escape_menu = 59
 prsnt_coop_stats_chart = 60
 prsnt_coop_item_select = 61
 prsnt_coop_server_ip = 62
+prsnt_coop_minimap = 63
