@@ -15778,3 +15778,22 @@ game_menus.append(("coop_captives", 0, "{s1}", "none", [
 ], [
     ("back", [], "Go back.", [(change_screen_return)]),
 ]))
+
+
+def coop_companion_option(i):
+    troop, name = companions_begin.replace("trp_npc1", "trp_npc%d" % (i + 1)), "s%d" % (30 + i)
+    return ("companion_%d" % i, [
+        (call_script, "script_cf_coop_my_companion", troop),
+        (str_store_troop_name, globals()[name], troop),
+    ], "{%s}: change equipment." % name, [
+        # Straight from the menu: the engine ignores this order on the map.
+        (change_screen_equip_other, troop),
+    ])
+
+game_menus.append(("coop_companions", 0,
+    "Your companions^^Choose one to change their equipment. To spend their points, open the party window and press Talk.",
+    "none", [
+        (call_script, "script_coop_comp_flush_closed"),
+    ], [coop_companion_option(i) for i in range(16)] + [
+    ("back", [], "Go back.", [(change_screen_return)]),
+]))

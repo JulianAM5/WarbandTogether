@@ -462,8 +462,8 @@
       "id": "companion_gear_and_stats",
       "milestone": "adventurer",
       "name": "Companion equipment and skill points",
-      "note": "Items you hand to a companion can be lost; don't give companions equipment yet.",
-      "status": "Known issue"
+      "note": "K on the map lists your companions and opens their equipment. Gear, skills and unspent points are saved in the player's character file and checked by the server. Changing equipment and keeping it after rejoining were confirmed in play. Verify battles and spending points.",
+      "status": "In testing"
     },
     {
       "group": "Lords, ladies & companions",
@@ -1318,7 +1318,7 @@
       "id": "rescue_players",
       "milestone": "military",
       "name": "Freeing a captured player",
-      "note": "The captive's escape deadline waits while a player fights the captor. Engine tests cover local victories and stormings, AI victories, changes of fortress owner and failed rescues. In play, AI victory freed a captive. Verify a shared-battle victory and a storming with two clients.",
+      "note": "The captive's escape deadline waits while a player fights the captor. Engine tests cover local victories and stormings, AI victories, changes of fortress owner and failed rescues. In play, an AI victory and a shared-battle victory each freed a captive. Verify a local victory and a storming with two clients.",
       "status": "In testing"
     },
     {

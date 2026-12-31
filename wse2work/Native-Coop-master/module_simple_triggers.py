@@ -4926,6 +4926,7 @@ simple_triggers = [
       (neg|multiplayer_is_server),
       (multiplayer_is_campaign),
       (call_script, "script_coop_captives_map_tick"),
+      (call_script, "script_coop_comp_map_tick"),
     (try_end),
    ]),
 

@@ -1069,5 +1069,23 @@ script_coop_captives_map_tick = 1067
 script_coop_captives_text = 1068
 script_coop_captive_list = 1069
 script_coop_local_field = 1070
+script_coop_comp_pack = 1071
+script_coop_comp_apply = 1072
+script_coop_comp_save = 1073
+script_coop_comp_load = 1074
+script_coop_comp_push = 1075
+script_coop_comp_recv = 1076
+script_coop_comp_recv_field = 1077
+script_coop_comp_diff_and_send = 1078
+script_coop_ev_cli_comp = 1079
+script_coop_comp_spend = 1080
+script_coop_comp_ensure_record = 1081
+script_coop_inv_check_counts = 1082
+script_coop_inv_check_item = 1083
+script_coop_inv_revert = 1084
+script_coop_inv_drop_open_batch = 1085
+script_coop_comp_flush_closed = 1086
+script_coop_comp_map_tick = 1087
+script_cf_coop_my_companion = 1088
 
 

@@ -8,12 +8,12 @@ Based on the [campaign code review in Spanish](docs/estado-campana-cooperativa.m
 
 | Phase | Works | In testing | Partly works | Known issue | Planned | Not yet assessed | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 25 | 19 | 13 | 23 | 8 | 121 |
+| [Phase 1. Adventurer](#phase-1-adventurer) | 33 | 26 | 19 | 12 | 23 | 8 | 121 |
 | [Phase 2. Military campaign](#phase-2-military-campaign) | 13 | 20 | 3 | 2 | 11 | 4 | 53 |
 | [Phase 3. Mercenary and vassal](#phase-3-mercenary-and-vassal) | 0 | 3 | 2 | 1 | 9 | 1 | 16 |
 | [Phase 4. Nobility and economy](#phase-4-nobility-and-economy) | 0 | 0 | 0 | 1 | 4 | 0 | 5 |
 | [Phase 5. Sovereignty](#phase-5-sovereignty) | 0 | 0 | 0 | 0 | 6 | 0 | 6 |
-| **All phases** | **46** | **48** | **24** | **17** | **53** | **13** | **201** |
+| **All phases** | **46** | **49** | **24** | **16** | **53** | **13** | **201** |
 
 Only **Works** counts toward `done` in [roadmap.json](roadmap.json). **In testing** means the implementation needs gameplay verification. **Partly works** identifies missing behavior. **Known issue** records a specific defect or inconsistency. **Planned** and **Not yet assessed** distinguish intended work from open questions.
 
@@ -54,7 +54,7 @@ Build a party, manage supplies, explore settlements and complete early quests. S
 | Character creation | Partly works | Character creation applies your background's stats and gold, but not its renown or honor, and you cannot pick a starting town yet. |
 | Healing over time | Partly works | Wounds heal over time, but resting does not speed it up yet and lame horses stay lame. |
 | Party and troop upgrades | Partly works | Recruiting and upgrading work, but party size is not limited by leadership yet. |
-| Companion equipment and skill points | Known issue | Items you hand to a companion can be lost; don't give companions equipment yet. |
+| Companion equipment and skill points | In testing | K on the map lists your companions and opens their equipment. Gear, skills and unspent points are saved in the player's character file and checked by the server. Changing equipment and keeping it after rejoining were confirmed in play. Verify battles and spending points. |
 | Item modifiers trusted from the client | Known issue | Closing the inventory right as food spoils can undo the spoiling. |
 | Low-morale desertion | Planned | Troops never desert when your party's morale is low. |
 | Reading books | Planned | You can buy books but cannot read them yet. |
@@ -291,7 +291,7 @@ Make battle outcomes consistent for every participant. Complete encounter choice
 | Only an admin can end a battle | In testing | The battle server checks administrator rights and round state. Verify both roles when a round is ending. |
 | Retreat when the battle's leader disconnects | In testing | The host has priority. The earliest registered participant still present takes over on disconnect. Recheck the returning host and a simultaneous order. |
 | Several battles at once | In testing |  |
-| Freeing a captured player | In testing | The captive's escape deadline waits while a player fights the captor. Engine tests cover local victories and stormings, AI victories, changes of fortress owner and failed rescues. In play, AI victory freed a captive. Verify a shared-battle victory and a storming with two clients. |
+| Freeing a captured player | In testing | The captive's escape deadline waits while a player fights the captor. Engine tests cover local victories and stormings, AI victories, changes of fortress owner and failed rescues. In play, an AI victory and a shared-battle victory each freed a captive. Verify a local victory and a storming with two clients. |
 | LAN joiners reach the battle server | Known issue | On a LAN, joining players must set the host's address as HostIP in coop.ini or battles will not start for them. |
 | Rescuing an offline player | In testing | Beating the captor or any change of the fortress owner frees an absent captive, even if the fortress is retaken before they return. Tested in the engine. Play R2 and R3 with a saved world. |
 | Battle chooser when no battle is open | Planned | Pressing B when no battle is running does nothing instead of saying so. |

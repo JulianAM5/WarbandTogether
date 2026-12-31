@@ -5415,6 +5415,17 @@ coop_scripts = [
         (try_end),
         # Skip player pool troops -- handled by per-player character dicts
         (neg|is_between, ":troop_2", multiplayer_campaign_player_troops_begin, multiplayer_campaign_player_troops_end),
+        # On the campaign server a companion only brings back its health. The
+        # file holds the equipment and skills it began the battle with, and
+        # its player may have left early and changed them since.
+        (try_begin),
+          (multiplayer_is_campaign),
+          (is_between, ":troop_2", companions_begin, companions_end),
+          (dict_get_int, ":battle_health", "$coop_dict", "@hero_{reg21}_hp"),
+          (troop_set_health, ":troop_2", ":battle_health"),
+          (assign, ":troop_2", -1),
+        (try_end),
+        (ge, ":troop_2", 0),
         (dict_get_int, ":0", "$coop_dict", "@hero_{reg21}_str"),
         (dict_get_int, ":1", "$coop_dict", "@hero_{reg21}_agi"),
         # (dict_get_int, ":2", "$coop_dict", "@hero_{reg21}_int"),
@@ -7052,6 +7063,7 @@ coop_scripts = [
       (troop_get_proficiency_points, ":sync_p", ":my_troop"),
       (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
           multiplayer_event_multiplayer_campaign_sync_pools, ":sync_a", ":sync_s", ":sync_p"),
+      (call_script, "script_coop_comp_diff_and_send", comp_field_attrs, comp_field_xp),
       # Request authoritative push-back
       (multiplayer_send_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
           multiplayer_event_multiplayer_campaign_request_char_sync),
@@ -7292,6 +7304,7 @@ coop_scripts = [
       (call_script, "script_coop_char_pack_send_profs", ":player_no"),
       (call_script, "script_coop_char_pack_send_misc", ":player_no"),
       (call_script, "script_coop_char_send_hero_xp", ":player_no"),
+      (call_script, "script_coop_comp_push", ":player_no", comp_field_attrs, comp_fields),
       # Done
       (multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
           multiplayer_event_multiplayer_campaign_server_event_char_sync_done, 0),
@@ -8370,6 +8383,8 @@ coop_scripts = [
                (dict_set_int, "$coop_char_dict", s15, ":stack_xp"),
                (dict_set_int, "$coop_char_dict", s16, ":stack_upg"),
                (val_add, ":save_idx", 1),
+               (is_between, ":stack_troop", companions_begin, companions_end),
+               (call_script, "script_coop_comp_save", "$coop_char_dict", ":stack_troop"),
            (try_end),
            (dict_set_int, "$coop_char_dict", "@char_party_stacks", ":save_idx"),
        (try_end),
@@ -8932,6 +8947,10 @@ coop_scripts = [
                    (try_end),
                    (gt, ":stack_size", 0),
                    (party_add_members, ":party_no", ":stack_troop", ":stack_size"),
+                   (try_begin),
+                       (is_between, ":stack_troop", companions_begin, companions_end),
+                       (call_script, "script_coop_comp_load", "$coop_char_dict", ":stack_troop"),
+                   (try_end),
                    (try_begin),
                        (gt, ":stack_wounded", 0),
                        (party_wound_members, ":party_no", ":stack_troop", ":stack_wounded"),
@@ -10643,6 +10662,7 @@ coop_scripts = [
 		# skips the troop-stack save for inactive parties, and disable_party
 		# only hides the party -- the roster still lives in the party struct.
 		(enable_party, ":party_no"),
+		(call_script, "script_coop_inv_drop_open_batch", ":player_no"),
 		(call_script, "script_coop_save_character", ":player_no"),
 		(call_script, "script_coop_center_lock_release", ":player_no"),
 		(call_script, "script_coop_quest_unstamp_player", ":player_no"),
@@ -10771,6 +10791,7 @@ coop_scripts = [
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_visit_trade_begin),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_guild_debt_pay),
 		(this_or_next|eq, ":event_type", coop_cli_escape),
+		(this_or_next|eq, ":event_type", coop_cli_comp),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_start_battle),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_start_local_fight),
 		(this_or_next|eq, ":event_type", multiplayer_event_multiplayer_campaign_leave_center),
@@ -11373,6 +11394,7 @@ coop_scripts = [
           (player_get_troop_id, ":my_troop", ":my_player"),
           (call_script, "script_coop_inv_bag_cap", ":my_troop"),
           (assign, ":bag_cap", reg0),
+          (call_script, "script_coop_comp_diff_and_send", 0, comp_field_attrs),
 
           (try_for_range, ":slot", 0, ":bag_cap"),
               (troop_get_inventory_slot, ":cur_item", ":my_troop", ":slot"),
@@ -14644,6 +14666,8 @@ coop_scripts = [
 			(party_add_members, ":party", ":companion", 1),
 			(assign, ":joined", 1),
 			(call_script, "script_coop_save_character", ":player_no"),
+			(call_script, "script_coop_char_send_hero_xp", ":player_no"),
+			(call_script, "script_coop_comp_push", ":player_no", 0, comp_fields),
 		(try_end),
 		(str_store_troop_name, s1, ":companion"),
 		(try_begin),
@@ -18252,6 +18276,12 @@ coop_scripts = [
 			(store_script_param, ":rows", 4),
 			(call_script, "script_coop_visit_recv_status", ":id", ":done", ":rows"),
 		(else_try),
+			(eq, ":event_type", coop_srv_comp),
+			(store_script_param, ":head", 2),
+			(store_script_param, ":one", 3),
+			(store_script_param, ":two", 4),
+			(call_script, "script_coop_comp_recv", ":head", ":one", ":two"),
+		(else_try),
 			(eq, ":event_type", multiplayer_event_multiplayer_campaign_server_event_player_party_defeated),
 			(store_script_param, ":player_no", 2),
 			(store_script_param, ":captor", 3),
@@ -18701,6 +18731,7 @@ coop_scripts = [
             # missions) -- the server cannot dirty-track it, so refresh on
             # every screen close regardless of the dirty mask.
             (call_script, "script_coop_char_send_hero_xp", ":player_no"),
+            (call_script, "script_coop_comp_push", ":player_no", comp_field_attrs, comp_fields),
             # Always close the batch: the done sentinel re-arms the client's
             # close-poller gate whether or not anything was pushed.
             (multiplayer_send_2_int_to_player, ":player_no", multiplayer_event_multiplayer_campaign_server_events,
@@ -18724,6 +18755,7 @@ coop_scripts = [
             # Inventory-window open: re-push the authoritative inventory so
             # the client's close-diff baseline is server state, not a local
             # open-time snapshot (B3 -- same rule as char sync).
+            (call_script, "script_coop_comp_ensure_record", ":player_no"),
             (call_script, "script_coop_push_player_inventory", ":player_no"),
         (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_party_dismiss),
@@ -18746,8 +18778,14 @@ coop_scripts = [
             (this_or_next|eq, ":item", -1),
             (is_between, ":item", 1, coop_new_items_end),
             (player_get_troop_id, ":troop_no", ":player_no"),
+            (player_set_slot, ":player_no", slot_player_coop_inv_batch, 1),
             (troop_set_inventory_slot, ":troop_no", ":slot", ":item"),
             (troop_set_inventory_slot_modifier, ":troop_no", ":slot", ":imod"),
+        (else_try),
+            (eq, ":event_type", coop_cli_comp),
+            (store_script_param, ":head", 3),
+            (store_script_param, ":value", 4),
+            (call_script, "script_coop_ev_cli_comp", ":player_no", ":head", ":value"),
         (else_try),
             (eq, ":event_type", multiplayer_event_multiplayer_campaign_inv_sync_back_done),  # 15
             # Validate the batch server-side before persisting: reject item
@@ -21229,44 +21267,14 @@ coop_scripts = [
        (call_script, "script_coop_char_read_current", "$coop_inv_base"),
 
        # Validate against the full 106-entry bag array (the memory the client
-       # can actually write), not the UI-visible bag bound.
-       (assign, ":ok", 1),
-       (try_for_range, ":slot", 0, 106),
-           (eq, ":ok", 1),
-           (troop_get_inventory_slot, ":item", ":troop_no", ":slot"),
-           (gt, ":item", 0),
-
-           (assign, ":post_ct", 0),
-           (try_for_range, ":s2", 0, 106),
-               (troop_get_inventory_slot, ":it2", ":troop_no", ":s2"),
-               (eq, ":it2", ":item"),
-               (val_add, ":post_ct", 1),
-           (try_end),
-
-           (assign, ":base_ct", 0),
-           (try_for_range, ":s3", 0, 10),
-               (assign, reg5, ":s3"),
-               (str_store_string, s12, "@char_itm_{reg5}"),
-               (try_begin),
-                   (dict_has_key, "$coop_inv_base", s12),
-                   (dict_get_int, ":bitem", "$coop_inv_base", s12),
-                   (eq, ":bitem", ":item"),
-                   (val_add, ":base_ct", 1),
-               (try_end),
-           (try_end),
-           (try_for_range, ":s4", 10, 106),
-               (assign, reg5, ":s4"),
-               (str_store_string, s12, "@char_bag_{reg5}"),
-               (try_begin),
-                   (dict_has_key, "$coop_inv_base", s12),
-                   (dict_get_int, ":bitem", "$coop_inv_base", s12),
-                   (eq, ":bitem", ":item"),
-                   (val_add, ":base_ct", 1),
-               (try_end),
-           (try_end),
-
-           (gt, ":post_ct", ":base_ct"),
-           (assign, ":ok", 0),
+       # can actually write), not the UI-visible bag bound, together with the
+       # companions' equipment: items may move between them.
+       (player_set_slot, ":player_no", slot_player_coop_inv_batch, 0),
+       (call_script, "script_coop_inv_check_counts", ":player_no"),
+       (assign, ":ok", reg0),
+       (try_begin),
+           (eq, ":ok", 0),
+           (str_store_player_username, s10, ":player_no"),
            (display_message, "@[INV GUARD] {s10}: rejected inventory batch (item minted/duplicated)"),
        (try_end),
 
@@ -21276,43 +21284,7 @@ coop_scripts = [
            (call_script, "script_coop_save_character", ":player_no"),
            (call_script, "script_coop_push_player_inventory", ":player_no"),
        (else_try),
-           # Revert equipment slots 0-9 from the baseline dict. An absent key is a
-           # pre-fix dict, not an empty slot: leave the live slot alone.
-           (try_for_range, ":slot", 0, 10),
-               (assign, reg5, ":slot"),
-               (str_store_string, s12, "@char_itm_{reg5}"),
-               (try_begin),
-                   (dict_has_key, "$coop_inv_base", s12),
-                   (dict_get_int, ":bitem", "$coop_inv_base", s12),
-                   (str_store_string, s13, "@char_imd_{reg5}"),
-                   (assign, ":bimod", 0),
-                   (try_begin),
-                       (dict_has_key, "$coop_inv_base", s13),
-                       (dict_get_int, ":bimod", "$coop_inv_base", s13),
-                   (try_end),
-                   (troop_set_inventory_slot, ":troop_no", ":slot", ":bitem"),
-                   (troop_set_inventory_slot_modifier, ":troop_no", ":slot", ":bimod"),
-               (try_end),
-           (try_end),
-           # Revert bag slots 10-105: present keys restored, others cleared.
-           (try_for_range, ":slot", 10, 106),
-               (assign, reg5, ":slot"),
-               (str_store_string, s12, "@char_bag_{reg5}"),
-               (try_begin),
-                   (dict_has_key, "$coop_inv_base", s12),
-                   (dict_get_int, ":bitem", "$coop_inv_base", s12),
-                   (str_store_string, s13, "@char_bag_mod_{reg5}"),
-                   (assign, ":bimod", 0),
-                   (try_begin),
-                       (dict_has_key, "$coop_inv_base", s13),
-                       (dict_get_int, ":bimod", "$coop_inv_base", s13),
-                   (try_end),
-                   (troop_set_inventory_slot, ":troop_no", ":slot", ":bitem"),
-                   (troop_set_inventory_slot_modifier, ":troop_no", ":slot", ":bimod"),
-               (else_try),
-                   (troop_set_inventory_slot, ":troop_no", ":slot", -1),
-               (try_end),
-           (try_end),
+           (call_script, "script_coop_inv_revert", ":player_no"),
            (call_script, "script_coop_inv_restore_amounts", ":troop_no"),
            # Re-push authoritative inventory so the client's view matches.
            (call_script, "script_coop_push_player_inventory", ":player_no"),
@@ -21491,6 +21463,7 @@ coop_scripts = [
    ("coop_push_player_inventory",
    [
        (store_script_param, ":player_no", 1),
+       (call_script, "script_coop_comp_push", ":player_no", 0, comp_field_attrs),
        (call_script, "script_coop_send_equipment_to_client", ":player_no"),
        (call_script, "script_coop_send_inventory_to_client", ":player_no"),
    ]),
@@ -22972,3 +22945,6 @@ coop_scripts.extend(delivery_scripts)
 
 from module_coop_defeat import defeat_scripts
 coop_scripts.extend(defeat_scripts)
+
+from module_coop_companions import companion_scripts
+coop_scripts.extend(companion_scripts)

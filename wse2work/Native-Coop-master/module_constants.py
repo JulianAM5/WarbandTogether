@@ -2573,6 +2573,8 @@ coop_cli_escape = 54
 # the queued events unchanged, end (visit id). See CLIENT OUTBOX.
 coop_cli_visit_begin = 55
 coop_cli_visit_end = 56
+# Companions (module_coop_companions.py): troop | field << 16, then the value.
+coop_cli_comp = 57
 coop_srv_local_status = 77
 coop_srv_local_start = 78
 coop_srv_escape = 79
@@ -2586,6 +2588,16 @@ coop_captives_entry = 1
 coop_captives_freed = 2
 # The character's visit number, the last one saved and its row count.
 coop_srv_visit = 83
+# Two consecutive fields of a companion: troop | field << 16, value, value.
+coop_srv_comp = 84
+comp_field_attrs = 10
+comp_field_skills = 11
+comp_field_profs = 17
+comp_field_points = 20
+comp_field_xp = 21
+comp_fields = 22
+slot_troop_coop_comp_snap = 1200    # client: 22 values, then 22 "received" marks
+slot_player_coop_inv_batch = 598    # 1 while an inventory batch is arriving
 slot_local_ticket = 85
 slot_local_paid = 86
 slot_local_batch = 87

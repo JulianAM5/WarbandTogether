@@ -233,3 +233,4 @@ menu_coop_captures = 231
 menu_coop_escape_confirm = 232
 menu_coop_missing_result = 233
 menu_coop_captives = 234
+menu_coop_companions = 235

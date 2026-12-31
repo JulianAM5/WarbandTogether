@@ -54,7 +54,7 @@ El código está en [module_coop_scripts.py](../wse2work/Native-Coop-master/modu
 
 **Pendiente en partida.**
 
-- **R1.** Vencer al captor en combate local y en el dedicado. El cautivo debe leer que sus captores han sido derrotados, no que ha escapado.
+- **R1.** Vencer al captor en combate local. En el dedicado quedó confirmado a las 21:31:51 del 30-12-2026, con el plazo en espera desde las 21:30:38. El cautivo debe leer que sus captores han sido derrotados, no que ha escapado.
 - **R2.** Conquistar la fortaleza con el cautivo desconectado, guardar y comprobar su regreso. Julián la da por buena sin haberla probado.
 - **R3.** La reutilización real de un ID no se pudo provocar.
 - **Interfaz.** Etiqueta del captor al entrar y salir de la vista, avisos de liberación, y rescate con el menú de oferta abierto.
@@ -74,13 +74,27 @@ Julián lo jugó el 30-12-2026 y le pareció correcto, sin detallar cada caso. P
 
 **Pendiente en partida.** Comprar, vender prisioneros y aceptar una misión en una visita. Al volver debe aparecer «N visit changes saved.». Repetir cerrando el cliente dentro de la ciudad y justo al regresar, y comprobar que oro y objetos cambian una sola vez.
 
+### Equipo y puntos de los compañeros · equipo confirmado, faltan combate y puntos
+
+Antes no había forma de equipar a un compañero. Hablar abre solo su ficha, el servidor no enviaba su equipo al cliente y este solo existía en el archivo del mundo. El código está en [module_coop_companions.py](../wse2work/Native-Coop-master/module_coop_companions.py).
+
+1. **Guardado.** La ficha del jugador contiene un registro `char_comp_TROPA_CAMPO` por compañero, con equipo, atributos, habilidades, competencias, puntos y experiencia. Un objeto traspasado sale de la mochila y llega al compañero en el mismo guardado. Al volver el jugador, su ficha manda sobre un mundo más antiguo.
+2. **Interfaz.** La tecla K en el mapa lista los compañeros y abre `change_screen_equip_other` desde ese menú. El motor ignora esa orden si se da desde un disparador del mapa. Los puntos se gastan en la ficha que abre Hablar desde la ventana de grupo.
+3. **Comprobación.** `coop_inv_check_counts` cuenta juntos los objetos del jugador y de sus compañeros, y acepta o deshace el lote entero. `coop_comp_spend` limita las subidas a los puntos disponibles.
+4. **Cortes.** Si la conexión cae a mitad de un cambio de inventario, `coop_inv_drop_open_batch` lo deshace antes del guardado de salida. Protege también el inventario del jugador.
+5. **Batallas.** El resultado del dedicado solo devuelve la salud del compañero. Antes reponía el equipo que tenía al empezar.
+
+Pasaron 20 comprobaciones en el motor. Julián confirmó en partida el 30-12-2026 que la ventana se abre, que el equipo se puede cambiar y que se conserva entre sesiones.
+
+**Pendiente en partida.** Llevar al compañero a un combate local y a otro dedicado y ver su equipo. Subirle de nivel y gastar puntos. Cerrar el cliente justo al cerrar la ventana.
+
 ## Cinco fases del proyecto
 
 Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 201 tareas de tamaños distintos. Solo 46 figuran como `Works`. El resto incluye trabajo ya implementado pendiente de validación.
 
 | Fase | Funcionales / total | Prioridades pendientes |
 |---|---:|---|
-| 1. Aventurero | 33 / 121 | Evitar pérdidas de equipo de compañeros. Jugar los cambios de visita al desconectar. Revisar comercio, misiones, pueblos, informes, pausa e identidad Steam. |
+| 1. Aventurero | 33 / 121 | Jugar el equipo de compañeros y los cambios de visita al desconectar. Revisar comercio, misiones, pueblos, informes, pausa e identidad Steam. |
 | 2. Campaña militar | 13 / 53 | Jugar cautiverio y rescates. Validar asedios, refuerzos, participación, bloqueos de centros y consecuencias de batalla. |
 | 3. Mercenario y vasallo | 0 / 16 | Verificar contratos, paga y lealtad tras recargar. Completar órdenes del mariscal, feudos, guarniciones, rentas y noticias. |
 | 4. Nobleza y economía | 0 / 5 | Empresas, cortejo y matrimonio persistentes, misiones de compañeros, banquetes e intriga política. |
