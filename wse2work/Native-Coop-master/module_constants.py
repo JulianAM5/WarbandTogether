@@ -2147,6 +2147,15 @@ coop_captive_rescue_wait_hours = 45
 # Identity of a quest's own party (caravan, herd, band, kidnappers, lair),
 # saved with the world. The quest record names the same number.
 slot_party_coop_quest_token = 612
+# Walled-center reservation, persisted with the campaign world.
+slot_center_siege_revision = 613
+slot_center_siege_expected = 614
+slot_center_siege_owner = 615
+slot_center_siege_branch = 616
+slot_center_siege_attempt = 617
+slot_center_siege_leader_faction = 618
+slot_center_siege_start = 619
+coop_siege_local_timeout = 900  # campaign hours, independent of captive rescue grace
 # The last numbers this world handed out, on a party that never leaves it: a
 # quest naming any other was accepted after this world was saved.
 coop_quest_token_store = "p_coop_local_enemy_cas"
@@ -2275,6 +2284,9 @@ coop_tavern_transaction_range = 3
 # player holds the center. Later bits belong to castle_visits, sneaking and
 # prison (one bitfield, no second event).
 coop_center_access_forbidden = 1
+# Only the private two-client builder sets this, never the regular export.
+import os as _os
+coop_local_siege_test = int(_os.environ.get("WT_LOCAL_SIEGE_TEST") == "1")
 
 # The server clock keeps running through a visit, so trigger 72 can re-roll
 # a tavern between what the player agreed to and the replay. The re-roll
@@ -2407,6 +2419,7 @@ coop_event_return_team_troop_num                  = 51
 coop_event_battle_retreat                         = 52
 coop_event_return_is_initiator                    = 53
 coop_event_identify                               = 54
+coop_event_map_leader                             = 56
 coop_event_return_to_campaign                     = 55  # ch127 server->client: battle over, auto-reconnect to the campaign server (ASI reads $g_coop_return_to_campaign)
 
 # Coop player slot -- which troop the player has selected for the battle
@@ -2626,3 +2639,70 @@ slot_visit_count = 599
 slot_visit_settled = 597   # 1 once this connection's visit queue was dealt with
 slot_visit_rows = 8000   # four per row: event, a, b, c
 coop_visit_max_rows = 1000
+
+# Local siege roster. Rows [1600,2950) fit before slot_local_links
+# and after the last campaign troop. Each center keeps its own snapshot.
+siege_row_base = 1600
+siege_max_rows = 1350
+siege_row_end = siege_row_base + siege_max_rows
+slot_center_siege_rows = 620
+slot_party_siege_center = 621
+slot_party_siege_ticket = 622
+slot_party_siege_cursor = 623
+siege_rows_begin = 630
+slot_agent_siege_row = 29
+slot_agent_map_leader = 30
+slot_party_siege_faction = 624
+coop_srv_siege_row = 85
+
+# Cooperative camp state, above the largest local defender snapshot.
+coop_cli_camp = 58
+coop_srv_camp = 86
+camp_id = 3400
+camp_finish = 3401
+camp_skill = 3402
+camp_realm = 3403
+camp_owner = 3404
+camp_revision = 3405
+camp_expires = 3406
+camp_offer = 3407
+camp_test = 3408
+camp_key_size = 3409
+camp_key = 3410
+# Client only, on the local report scratch party.
+camp_pending = 3500
+camp_status = 3501
+camp_wait = 3502
+camp_sequence = 3503
+
+# AI-led sieges. A visit and a combat reservation are independent.
+coop_cli_relief = 59
+coop_srv_relief = 87
+relief_stamp = 3510
+relief_leader = 3511
+relief_begin = 3512
+relief_last_wave = 3513
+relief_pending = 3514
+relief_origin = 3515
+relief_state = 3516
+relief_info = 3517
+relief_realm = 3518
+relief_revision = 3519
+
+# Wall assault. The center owns the siege history. The mission uses a
+# separate scratch party on the battle server or local client.
+wall_sortie_used = 3520
+wall_sortie_pending = 3521
+wall_sortie_left = 3522
+wall_reserves = 3523
+wall_spawn_checks = 3524
+wall_last_count = 3525
+wall_sortie_size = 3526
+wall_sortie_since = 3527
+
+# Persistent conquest credit. Character key occupies 3543..3631.
+conquest_rescued = 3540
+conquest_guard = 3541
+conquest_key_size = 3542
+conquest_key = 3543
+coop_srv_conquest = 88

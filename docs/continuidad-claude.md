@@ -2,11 +2,13 @@
 
 El objetivo es trasladar la campaña de Mount & Blade Warband Native a un mundo cooperativo persistente. Cada jugador tiene su personaje y grupo. El servidor de campaña debe decidir y guardar las consecuencias individuales aunque un jugador se desconecte.
 
-**Siguiente tarea recomendada — jugar C1–C4 y R1–R4 con dos clientes.** Las etapas 2 y 3 están implementadas y probadas en el motor sin clientes. Después, seguir con las pérdidas de objetos y las acciones pendientes. Las tres etapas de guardado ya están implementadas. La etapa 1 de derrotas tuvo una primera prueba favorable de Julián. Falta documentar los casos extremos D1–D7 uno a uno.
+**Siguiente desarrollo recomendado — etapa 1 de [vasallaje y feudos](auditoria-vasallaje-feudos.md).** Probar V1–V4 y revisar cambios de señor, pago, renovación y entrada a combates campales. El bloqueo de refuerzos contra el propio reino en campo abierto sigue siendo una propuesta. Antes de adjudicar tierras, repetir S16–S18. La revisión del título debe cambiar aunque la bandera siga igual. Consultar las seis etapas en `vassalage_stages` de [roadmap.json](../roadmap.json).
+
+**Validación pendiente de asedios — S7–S18 con dos jugadores.** El campamento, la defensa y el [asalto a las murallas](auditoria-asedios.md) están implementados en WTLocalTest y pendientes de prueba en partida. Por decisión de Julián, las torres tardan la mitad y la victoria atacante en la muralla decide la conquista. Las calles y la sala quedan fuera del asedio cooperativo. La etapa 6 también está en pruebas. Comprobar el crédito del líder tras volver en orden inverso, la guardia y el rescate de un cautivo desconectado.
 
 ## Antes de editar
 
-Partir de la última versión de `main` de [JulianAM5/WarbandTogether](https://github.com/JulianAM5/WarbandTogether). Revisar `git status --short` y `git diff` para preservar cualquier trabajo local.
+La base revisada está integrada en `main` mediante `b435345` (PR #10), con el mismo contenido que `6550c59` de `captivity-and-rescue`. Comprobar que la rama de trabajo incluye esos cambios antes de continuar. Revisar `git status --short` y `git diff` para preservar cualquier trabajo local.
 
 El gestor escribe `initial` y `branch` en `coop server cfg initial.wsedict`. La rama se deriva de la identidad de campaña y de la última restauración. Se conserva al reanudar, incluso tras visitar otra campaña, y cambia al restaurar una copia. La prueba `test_server_branch_survives_resume_but_changes_on_switch_and_restore` verifica el archivo que lee el servidor. Las 18 pruebas automatizadas pasan. Para actualizar desde una versión que omitía `branch`, terminar primero las batallas locales pendientes y confirmar la entrega de sus resultados, ya que las fichas con rama cero dejan de coincidir.
 
@@ -17,11 +19,11 @@ Consultar el [roadmap](../ROADMAP.md) y su [versión JSON](../roadmap.json) junt
 - **Batallas.** Julián probó con dos clientes órdenes, composición de tropas, botín, bajas, experiencia, selección y reparto de prisioneros y armas equipadas. También se corrigió el bloqueo al salir del botín en batallas consecutivas. La sospecha de que el iniciador recibía siempre todos los prisioneros fue retirada.
 - **Guardado.** Las tres etapas recibieron comentarios positivos. Conservar la entrega de resultados pendientes, las copias completas, la recuperación y el aislamiento por campaña. Una restauración debe impedir aplicar resultados de una rama anterior. Ver [auditoría de guardado](auditoria-guardado-carga.md) y [gestor de campañas](../deploy/scripts/coop_campaign_store.py).
 - **Derrotas y retiradas, etapa 1.** El [módulo de derrotas](../wse2work/Native-Coop-master/module_coop_defeat.py) identifica cada informe local por rama y encuentro, conserva el informe hasta recibir confirmación y atribuye las bajas por origen. La captura se decide después de las bajas según los efectivos aptos de cada participante. El iniciador tiene prioridad para retirarse. Si se desconecta, manda el primer participante registrado que siga conectado. Si vuelve, recupera el mando. Hay retaguardia y rendición. La rendición evita la lesión permanente. La integración con misiones y efectos políticos sigue parcial.
-- **Evidencia.** La compilación anterior pasó 17 pruebas automatizadas y una prueba aislada de WSE2 con 12 tipos de tropa y 24 bajas simuladas. Se rechazó un informe incompleto y el reenvío no duplicó bajas. El comentario posterior de Julián fue favorable, sin resultados separados para cada caso. Mantener como regresiones D1–D7, especialmente asedios, desconexión del iniciador, entregas interrumpidas y retorno en orden inverso.
+- **Evidencia.** Las 18 pruebas de Python pasaron en la auditoría de asedios. Julián informó de 145 comprobaciones de WSE2 sin clientes. En la etapa 1 de derrotas se probó el informe con 12 tipos de tropa y 24 bajas simuladas. Se rechazó un informe incompleto y el reenvío no duplicó bajas. El comentario posterior de Julián fue favorable, sin resultados separados para cada caso. Mantener como regresiones D1–D7, especialmente asedios, desconexión del iniciador, entregas interrumpidas y retorno en orden inverso.
 
-## Prioridad inmediata de la alfa
+## Trabajo previo y verificaciones pendientes
 
-### Etapa 2 · Cautiverio y rescate económico · implementada, falta probarla en partida
+### Etapa 2 · Cautiverio y rescate económico · implementada, validación parcial
 
 El código está en [module_coop_scripts.py](../wse2work/Native-Coop-master/module_coop_scripts.py) (`coop_captivity_*`) y en el [módulo de derrotas](../wse2work/Native-Coop-master/module_coop_defeat.py) (`cf_coop_captor_holds`, `coop_captive_*`).
 
@@ -32,9 +34,9 @@ El código está en [module_coop_scripts.py](../wse2work/Native-Coop-master/modu
 
 **Probado automáticamente en WSE2, sin clientes.** Recarga antes y después del vencimiento, ficha antigua, captor vencido con el cautivo ausente, cambio de dueño, oferta equivocada, rechazada, repetida o tardía, oro insuficiente, corte antes y durante la publicación del pago, filtro de acciones, derrota tardía con marca válida e inválida, y tirada de fortaleza con oro inferior, igual y superior. La sonda usó el jugador 0 del servidor en una copia temporal y no se conserva en el repositorio.
 
-**Pendiente en partida.** Menús, cámara y control al quedar libre. Cambio de equipo rechazado con el inventario abierto. Lista de cautivos en el otro cliente. Entrada con B durante la captura. Liberación de un jugador conectado. La reutilización real de un ID no se pudo provocar en 200 creaciones de grupos. Las misiones de escolta siguen su curso durante el cautiverio y no se adaptó el evento individual de Native `event_player_captured_as_prisoner`.
+**Pendiente en partida.** Menús, cámara y control al quedar libre. Cambio de equipo rechazado con el inventario abierto. Entrada con B durante la captura. La reutilización real de un ID no se pudo provocar en 200 creaciones de grupos. Las misiones de escolta siguen su curso durante el cautiverio y no se adaptó el evento individual de Native `event_player_captured_as_prisoner`.
 
-### Etapa 3 · Rescate por otro jugador · implementada, falta probarla en partida
+### Etapa 3 · Rescate por otro jugador · implementada, validación parcial
 
 1. **Liberación.** `coop_captivity_release_party_captives` libera a los conectados, avisa de los ausentes y anula la marca del captor. `coop_center_changed_flag` la llama en cada ruta que cambia el dueño de un centro. Un ausente vuelve libre aunque la fortaleza se recupere antes de su regreso.
 2. **Salida.** Quien es liberado en un centro aparece a su lado. Los grupos cercanos lo ignoran un tiempo, como en Native. La oferta de rescate abierta queda anulada.
@@ -55,13 +57,13 @@ El código está en [module_coop_scripts.py](../wse2work/Native-Coop-master/modu
 **Pendiente en partida.**
 
 - **R1.** Vencer al captor en combate local. En el dedicado quedó confirmado a las 21:31:51 del 30-12-2026, con el plazo en espera desde las 21:30:38. El cautivo debe leer que sus captores han sido derrotados, no que ha escapado.
-- **R2.** Conquistar la fortaleza con el cautivo desconectado, guardar y comprobar su regreso. Julián la da por buena sin haberla probado.
+- **R2.** Conquistar la fortaleza con el cautivo desconectado, guardar y comprobar su regreso. Caso pendiente en partida.
 - **R3.** La reutilización real de un ID no se pudo provocar.
 - **Interfaz.** Etiqueta del captor al entrar y salir de la vista, avisos de liberación, y rescate con el menú de oferta abierto.
 
 La participación del cautivo en su propia liberación es una decisión opcional posterior.
 
-### Cambios de visita al desconectar · implementado, falta probarlo en partida
+### Cambios de visita al desconectar · visita confirmada, faltan cortes en partida
 
 Lo hecho dentro de una ciudad (comercio, tropas, prisioneros, misiones, relaciones) se guarda en una cola del cliente y se envía al volver al mapa. Antes se borraba al enviarla.
 
@@ -90,7 +92,7 @@ Pasaron 20 comprobaciones en el motor. Julián confirmó en partida el 30-12-202
 
 ### Minimapa en batallas del servidor dedicado · visto en partida, faltan casos
 
-Retroceso muestra u oculta el mapa de Native en batallas de campo y asedios. El código está en [module_coop_minimap.py](../wse2work/Native-Coop-master/module_coop_minimap.py). Solo afecta al cliente y no captura el ratón. Por decisión de Julián no incluye el panel de órdenes.
+Retroceso muestra u oculta el mapa de Native en batallas de campo y asedios. El código está en [module_coop_minimap.py](../wse2work/Native-Coop-master/module_coop_minimap.py). El dedicado avisa de los cambios de mando y el cliente dibuja el mapa sin capturar el ratón. Por decisión de Julián no incluye el panel de órdenes.
 
 Cerrar una presentación cierra todas las abiertas. Por eso el mapa se oculta en vez de cerrarse, y el disparador de la misión lo recupera tras la tabla de puntuación o el menú. Las tropas propias salen en verde solo si el cliente conoce su grupo. Si no, se ven como aliadas.
 
@@ -98,7 +100,7 @@ Julián lo vio en partida el 30-12-2026 y le pareció bien. No indicó si sus tr
 
 **Pendiente en partida.** Color de las tropas propias, asedios, abrir la tabla con Tab y el menú con Escape, morir, recibir refuerzos y pulsar Retroceso al escribir en el chat.
 
-### Misiones: recompensas y cortes · implementado, falta probarlo en partida
+### Misiones, recompensas y cortes · juego confirmado, faltan casos de recuperación
 
 La revisión del 30-12-2026 encontró cuatro fallos en `QUEST SYNC`. Los tres primeros se reprodujeron en el motor.
 
@@ -120,23 +122,23 @@ El servicio vive en la ficha (`char_kingdom*`) y `coop_kingdom_hydrate` lo rehac
 
 Pasaron 19 comprobaciones en el motor. Cubren anticipo único, recarga del contrato, paga, fin de mes, renovación, juramento, liberación por el rey y caída del reino.
 
-**Decisión abierta.** Un jugador puede unirse con B a la batalla de su aliado contra el reino que él mismo sirve. Solo se impide iniciarla.
+**Lealtad.** Para asedios, B ya impide atacar al reino que se sirve. La participación en batallas campales sigue pendiente de decisión.
 
 **Pendiente en partida.** Firmar un contrato, esperar un día de paga y recargar. Jurar vasallaje. Asaltar un castillo con dos jugadores de reinos distintos y que vuelva primero quien no lo inició.
 
 ## Cinco fases del proyecto
 
-Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 202 tareas de tamaños distintos. Solo 46 figuran como `Works`. El resto incluye trabajo ya implementado pendiente de validación.
+Las etapas anteriores atraviesan las fases 1 y 2. El roadmap registra 207 tareas de tamaños distintos. Solo 46 figuran como `Works`. El resto incluye trabajo ya implementado pendiente de validación.
 
 | Fase | Funcionales / total | Prioridades pendientes |
 |---|---:|---|
-| 1. Aventurero | 33 / 121 | Jugar el equipo de compañeros y los cambios de visita al desconectar. Revisar comercio, misiones, pueblos, informes, pausa e identidad Steam. |
-| 2. Campaña militar | 13 / 54 | Jugar cautiverio y rescates. Validar asedios, refuerzos, participación, bloqueos de centros y consecuencias de batalla. |
-| 3. Mercenario y vasallo | 0 / 16 | Verificar contratos, paga y lealtad tras recargar. Completar órdenes del mariscal, feudos, guarniciones, rentas y noticias. |
+| 1. Aventurero | 33 / 121 | Probar los puntos de compañeros, su equipo en batalla y los cortes durante visitas. Revisar comercio, misiones, pueblos, informes, pausa e identidad Steam. |
+| 2. Campaña militar | 13 / 59 | Reserva del centro, fuerzas y bajas, campamento, defensa, combate por fases y conquista. |
+| 3. Mercenario y vasallo | 0 / 16 | Servicio y lealtad, títulos, guarniciones y prisiones, hacienda, obras, política y campañas. Ver V1–V16. |
 | 4. Nobleza y economía | 0 / 5 | Empresas, cortejo y matrimonio persistentes, misiones de compañeros, banquetes e intriga política. |
 | 5. Soberanía | 0 / 6 | Pretendientes, reino propio, gobierno, diplomacia, reclutamiento de vasallos y combate entre jugadores de reinos enemigos. |
 
-Después de jugar R1–R4, priorizar pérdidas de objetos y acciones pendientes antes de ampliar contenido. Después, la visita simultánea al mismo centro.
+Las [seis etapas de asedios](auditoria-asedios.md) agrupan tareas de las fases existentes. Quedan abiertas la lealtad al entrar con B en batallas campales y la política de plazos para ausentes.
 
 ## Compilar y probar sin tocar la partida habitual
 

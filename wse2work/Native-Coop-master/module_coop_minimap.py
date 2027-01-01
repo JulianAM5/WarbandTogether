@@ -184,7 +184,13 @@ minimap_scripts = [
                         # Soldiers under this player's orders, where the
                         # client knows it. Otherwise they look like allies.
                         (ge, ":player", 0),
-                        (agent_get_group, ":leader", ":agent"),
+                        (agent_get_slot, ":code", ":agent", slot_agent_map_leader),
+                        (try_begin),
+                            (gt, ":code", 0),
+                            (store_sub, ":leader", ":code", 2),
+                        (else_try),
+                            (agent_get_group, ":leader", ":agent"),
+                        (try_end),
                         (eq, ":leader", ":player"),
                         (overlay_set_color, ":dot", 0x55FF55),
                     (try_end),

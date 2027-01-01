@@ -94,8 +94,8 @@
       "id": "battle_auto_resolve",
       "milestone": "military",
       "name": "Sending your troops in without you",
-      "note": "You cannot order your troops to fight a battle without you.",
-      "status": "Planned"
+      "note": "Send regulars into one exchange in an AI siege. Heroes and unrelated parties stay out. Field battles and full auto-resolution remain open.",
+      "status": "Partly works"
     },
     {
       "group": "Coop features",
@@ -638,7 +638,7 @@
       "id": "faction_membership",
       "milestone": "mercenary_vassal",
       "name": "Serving a kingdom (per-player faction)",
-      "note": "Each player can serve their own kingdom. Your party joins that kingdom's side on the map: its lords are friendly, its enemies attack you and close their gates, and castles you lead the storming of go to it, whoever returns first. Marshal campaigns, fiefs and kingdom quests are not in yet. Engine tests passed. Verify in play.",
+      "note": "The server applies character allegiance and screens siege entry. Field reinforcements still need a policy and admission check. Test stale invitations after a change of service.",
       "status": "In testing"
     },
     {
@@ -662,7 +662,7 @@
       "id": "fief_economy",
       "milestone": "mercenary_vassal",
       "name": "Fief income and improvements",
-      "note": "Collect rents and taxes, pay expenses and build improvements.",
+      "note": "The world accumulates rents and can finish queued works. Add owner accounts, tariffs, tax inefficiency, garrison wages, construction orders and individual effects.",
       "status": "Planned"
     },
     {
@@ -670,7 +670,7 @@
       "id": "fief_garrisons",
       "milestone": "mercenary_vassal",
       "name": "Managing garrisons",
-      "note": "Allow owners to station and withdraw troops and retain the garrison across saves.",
+      "note": "Add server-authorized transfers of troops and prisoners. Preserve wounded soldiers, experience and noble custody across interrupted visits and sieges.",
       "status": "Planned"
     },
     {
@@ -678,7 +678,7 @@
       "id": "fiefs",
       "milestone": "mercenary_vassal",
       "name": "Awarding and holding personal fiefs",
-      "note": "Individual ownership and management are missing, including grants offered when swearing fealty.",
+      "note": "Award individual titles at oath or by royal decision. Coordinate with AI grants, track each village separately and revoke rights even on same-realm transfers.",
       "status": "Planned"
     },
     {
@@ -774,8 +774,8 @@
       "id": "join_ongoing_battles",
       "milestone": "military",
       "name": "Joining a battle between AI armies",
-      "note": "Intervening in a fight between two AI armies is still missing. The B key lists battles opened by players.",
-      "status": "Planned"
+      "note": "Intervene in AI sieges on an eligible side. The battle server checks saved allegiance. Field intervention remains open.",
+      "status": "Partly works"
     },
     {
       "group": "Coop features",
@@ -862,8 +862,8 @@
       "id": "local_siege_defenders",
       "milestone": "military",
       "name": "Lords defending a castle in a local siege",
-      "note": "In a siege you lead yourself, lords stationed in the castle do not take part in the defense.",
-      "status": "Planned"
+      "note": "Both modes select resident lords from the defending faction or its allies. Local assaults track each source through reinforcement waves. Verify S4 with identical troops and a visitor.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
@@ -982,7 +982,7 @@
       "id": "marshal_campaigns",
       "milestone": "mercenary_vassal",
       "name": "Marshals and kingdom campaigns",
-      "note": "Kingdom campaigns run without you: marshals never call on players yet.",
+      "note": "AI armies have marshals. Add per-character summons, participation, political support and eligibility for command.",
       "status": "Planned"
     },
     {
@@ -1014,7 +1014,7 @@
       "id": "multi_battle_concurrency",
       "milestone": "military",
       "name": "Several battles at once",
-      "note": "",
+      "note": "A center reservation is shared across local and dedicated assaults. Test different centers in parallel and conflicting requests on one center.",
       "status": "In testing"
     },
     {
@@ -1206,7 +1206,7 @@
       "id": "quest_log",
       "milestone": "adventurer",
       "name": "Quest log and quest timers",
-      "note": "",
+      "note": "Quests worked in two-client play. Deadlines follow campaign time while a player is offline. Whether to change this is open. Check a last-day hand-in after a visit.",
       "status": "Works"
     },
     {
@@ -1262,7 +1262,7 @@
       "id": "quests_kingdom",
       "milestone": "mercenary_vassal",
       "name": "Army and kingdom quests",
-      "note": "Serving a kingdom has been implemented. Army orders and kingdom assignments still need co-op quest handling.",
+      "note": "Track reporting, following, supply, scouting, screening and siege orders per player. Handle peace, replacement marshals and absent players.",
       "status": "Planned"
     },
     {
@@ -1326,7 +1326,7 @@
       "id": "rescue_players",
       "milestone": "military",
       "name": "Freeing a captured player",
-      "note": "The captive's escape deadline waits while a player fights the captor. Engine tests cover local victories and stormings, AI victories, changes of fortress owner and failed rescues. In play, an AI victory and a shared-battle victory each freed a captive. Verify a local victory and a storming with two clients.",
+      "note": "Two clients confirmed a failed rescue with capture and releases by AI and dedicated victories. A fight can defer escape by up to 45 campaign hours. Verify local rescue and a siege with an open ransom offer.",
       "status": "In testing"
     },
     {
@@ -1366,7 +1366,7 @@
       "id": "save_outbox",
       "milestone": "adventurer",
       "name": "Pending visit changes after a disconnect",
-      "note": "Each visit has a number in the character file. The server applies the whole batch in one save, and the client keeps its queue until that is confirmed. Engine tests cover interrupted, repeated and foreign batches. Verify a visit with a disconnect on return.",
+      "note": "Visits worked with two clients. A numbered batch stays queued until acknowledged. Verify a disconnect during return, repeated delivery and switching characters or campaigns.",
       "status": "In testing"
     },
     {
@@ -1419,18 +1419,34 @@
     },
     {
       "group": "Combat",
+      "id": "siege_aftermath",
+      "milestone": "military",
+      "name": "Securing a conquered center",
+      "note": "Free existing prisoners and keep surrendered defenders separate. Eligible freed soldiers and volunteers guard the fort. Test recovery and reconquest with an absent captive.",
+      "status": "In testing"
+    },
+    {
+      "group": "Combat",
+      "id": "siege_attrition",
+      "milestone": "military",
+      "name": "Garrison losses after a failed assault",
+      "note": "Local reports carry kills and wounds by source. The campaign checks the reserved roster before applying losses. Repeat S5 after retreat, defeat and restart in both modes.",
+      "status": "In testing"
+    },
+    {
+      "group": "Combat",
       "id": "siege_camp",
       "milestone": "military",
       "name": "Besieging: siege camp, ladders, towers and parley",
-      "note": "Sieges start straight away: there is no siege camp, no ladders or towers to build and no talks with the defenders.",
-      "status": "Planned"
+      "note": "The campaign saves the leader and construction deadline. Towers take half the Native time. Ladders keep the Native formula. Check waiting, hunger, parley, surrender, safe passage and lifting the siege in S7-S9.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
       "id": "siege_conquest_claim",
       "milestone": "mercenary_vassal",
       "name": "Claiming a conquered castle or town",
-      "note": "A conquest changes faction. Players cannot yet petition for a captured center as a personal fief.",
+      "note": "Keep the conquest record separate from an optional, expiring request. Recheck eligibility before the royal decision, including for an absent leader.",
       "status": "Planned"
     },
     {
@@ -1438,7 +1454,7 @@
       "id": "siege_conquest_faction",
       "milestone": "military",
       "name": "Faction receiving a conquest",
-      "note": "The captor's kingdom takes the center. Independent players use the shared player faction. If the initiator is offline, the returning participant can determine ownership. Test with two kingdoms.",
+      "note": "The launch kingdom receives the fort and bound villages while active. Otherwise the shared faction takes them. The original leader gets credit on visiting, even if another player returns first.",
       "status": "In testing"
     },
     {
@@ -1446,8 +1462,32 @@
       "id": "siege_defense",
       "milestone": "military",
       "name": "Defending a besieged castle or town",
-      "note": "You cannot help defend a castle or town under siege.",
-      "status": "Planned"
+      "note": "Defend an AI-besieged center or reinforce with B. Another besieger can maintain the blockade. Verify S10-S11 with two clients.",
+      "status": "In testing"
+    },
+    {
+      "group": "Combat",
+      "id": "siege_entry",
+      "milestone": "military",
+      "name": "Siege eligibility and allegiance",
+      "note": "Hostile centers require six fit fighters to initiate. The campaign checks visitors, the target, siege status and distance. The dedicated server checks the saved allegiance of joiners. Test S1.",
+      "status": "In testing"
+    },
+    {
+      "group": "Stability",
+      "id": "siege_exclusion",
+      "milestone": "military",
+      "name": "One active siege per center",
+      "note": "Both routes reserve a center before battle. Campaign branch, attempt and ownership revision protect the result. Verify simultaneous requests, aborts, restart and restored saves in S2-S3.",
+      "status": "In testing"
+    },
+    {
+      "group": "Combat",
+      "id": "siege_rounds",
+      "milestone": "military",
+      "name": "Sallies and wall victory",
+      "note": "AI defenders can sally during the opening deployment. Commit reinforcements at the walls. Winning the wall assault settles the siege once, with no street or keep round.",
+      "status": "In testing"
     },
     {
       "group": "Combat",
@@ -1678,15 +1718,15 @@
       "id": "vassal_politics",
       "milestone": "mercenary_vassal",
       "name": "Politics as a vassal (favours, prisoners for the liege, truces)",
-      "note": "",
-      "status": "Not yet assessed"
+      "note": "Add individual support and favours, prisoner handover to a lord, and truce consequences. Existing peace quests and ransom offers cover different decisions.",
+      "status": "Planned"
     },
     {
       "group": "Politics & kingdoms",
       "id": "vassalage",
       "milestone": "mercenary_vassal",
       "name": "Swearing fealty",
-      "note": "An oath sworn to a king is kept by the server, and the king can release you from it. Fiefs offered with an oath are not given yet. Engine tests cover reloads, release and a fallen kingdom. Verify in play.",
+      "note": "The king can accept or release a vassal. Check eligibility on the server and resolve existing obligations before changing liege. Test failed saves and fallen realms.",
       "status": "In testing"
     },
     {
@@ -1726,7 +1766,7 @@
       "id": "wages_morale",
       "milestone": "adventurer",
       "name": "Weekly wages",
-      "note": "Your troops cost weekly wages, paid from your gold; unpaid wages become debt.",
+      "note": "Weekly troop wages and debt exist. Payday now commits calendar, gold, debt and mercenary pay together. Verify a restart on payday in play.",
       "status": "Works"
     },
     {
@@ -1734,7 +1774,7 @@
       "id": "world_event_notifications",
       "milestone": "mercenary_vassal",
       "name": "News of wars, peace, sieges and raids",
-      "note": "You are not told about world events such as wars, sieges and raids.",
+      "note": "Send affected players ownership, war, peace, raid and siege news. Deliver pending decisions after reconnect.",
       "status": "Planned"
     },
     {
@@ -1767,7 +1807,7 @@
       "id": "military",
       "name": "Phase 2. Military campaign",
       "summary": "Make battle outcomes consistent for every participant. Complete encounter choices, lord quests, village raids and both sides of a siege.",
-      "total": 53
+      "total": 59
     },
     {
       "done": 0,
@@ -1791,5 +1831,168 @@
       "total": 6
     }
   ],
-  "schema_version": 1
+  "schema_version": 1,
+  "siege_stages": [
+    {
+      "features": [
+        "siege_entry",
+        "siege_exclusion",
+        "multi_battle_concurrency",
+        "battle_enemy_hold",
+        "unjoined_battle_release",
+        "simulated_battle_player_leak"
+      ],
+      "goal": "Validate target, service and participants. Reserve the center and reject stale results before any mutation.",
+      "name": "Entry and exclusive control",
+      "stage": 1,
+      "status": "In testing",
+      "tests": "S1-S3"
+    },
+    {
+      "features": [
+        "local_siege_defenders",
+        "siege_attrition",
+        "local_siege_casualty_leak",
+        "battle_minimap",
+        "companion_gear_and_stats"
+      ],
+      "goal": "Keep party ownership, lord participation and garrison losses consistent across local and dedicated assaults.",
+      "name": "Forces and losses",
+      "stage": 2,
+      "status": "In testing",
+      "tests": "S4-S6"
+    },
+    {
+      "features": [
+        "siege_camp"
+      ],
+      "goal": "Persist preparation, food, negotiations and withdrawal on the shared clock.",
+      "name": "Siege camp",
+      "stage": 3,
+      "status": "In testing",
+      "tests": "S7-S9"
+    },
+    {
+      "features": [
+        "siege_defense",
+        "join_ongoing_battles",
+        "battle_auto_resolve"
+      ],
+      "goal": "Join AI sieges on an eligible side and distinguish a repelled assault from a lifted siege.",
+      "name": "Defense and relief",
+      "stage": 4,
+      "status": "In testing",
+      "tests": "S10-S12"
+    },
+    {
+      "features": [
+        "sieges",
+        "siege_rounds",
+        "battle_result_recovery"
+      ],
+      "goal": "Resolve the siege at the walls with one result for the sortie, reinforcements and assault.",
+      "name": "Wall assault",
+      "stage": 5,
+      "status": "In testing",
+      "tests": "S13-S15"
+    },
+    {
+      "features": [
+        "siege_conquest_faction",
+        "siege_aftermath",
+        "rescue_offline",
+        "rescue_players"
+      ],
+      "goal": "Settle allegiance, prisoners, relief of absent captives and garrison once. Leave personal fiefs for phase 3.",
+      "name": "Conquest and recovery",
+      "stage": 6,
+      "status": "In testing",
+      "tests": "S16-S18"
+    }
+  ],
+  "vassalage_stages": [
+    {
+      "features": [
+        "mercenary_contracts",
+        "vassalage",
+        "faction_membership",
+        "wages_morale",
+        "join_ongoing_battles",
+        "faction_relations_report"
+      ],
+      "goal": "Verify pay, renewal, oaths and release. Validate changes of liege and field battle admission on the server.",
+      "name": "Service and allegiance",
+      "stage": 1,
+      "status": "Partly works",
+      "tests": "V1-V4"
+    },
+    {
+      "features": [
+        "siege_conquest_claim",
+        "fiefs",
+        "siege_conquest_faction",
+        "siege_aftermath"
+      ],
+      "goal": "Handle oath grants and petitions alongside AI awards. Persist the holder and revoke stale rights on transfer.",
+      "name": "Petitions and titles",
+      "stage": 2,
+      "status": "Planned",
+      "tests": "V5-V7"
+    },
+    {
+      "features": [
+        "fief_garrisons",
+        "enemy_lord_capture",
+        "prisoner_ransom_offers",
+        "rescue_offline",
+        "diplomacy"
+      ],
+      "goal": "Authorize deposits and withdrawals. Preserve troop totals and noble custody through transfers, escapes and sieges.",
+      "name": "Garrisons and prisons",
+      "stage": 3,
+      "status": "Planned",
+      "tests": "V8-V10"
+    },
+    {
+      "features": [
+        "fief_economy",
+        "wages_morale"
+      ],
+      "goal": "Settle rents, tariffs, tax losses and garrison wages once per world period, including absent holders.",
+      "name": "Territorial accounts",
+      "stage": 4,
+      "status": "Planned",
+      "tests": "V11-V12"
+    },
+    {
+      "features": [
+        "fief_economy",
+        "world_event_notifications",
+        "diplomacy"
+      ],
+      "goal": "Authorize six building types and apply their effects once across ownership changes and restarts.",
+      "name": "Improvements",
+      "stage": 5,
+      "status": "Planned",
+      "tests": "V13-V14"
+    },
+    {
+      "features": [
+        "marshal_campaigns",
+        "quests_kingdom",
+        "vassal_politics",
+        "lord_ai_per_player",
+        "lord_relations_report",
+        "faction_relations_report",
+        "world_event_notifications",
+        "banners",
+        "diplomacy"
+      ],
+      "goal": "Integrate individual votes, favours, orders, prisoner handovers, truce consequences, reports and banners.",
+      "name": "Politics and campaigns",
+      "stage": 6,
+      "status": "Planned",
+      "tests": "V15-V16"
+    }
+  ]
 }

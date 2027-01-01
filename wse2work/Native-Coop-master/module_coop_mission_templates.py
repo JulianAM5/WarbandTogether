@@ -4752,10 +4752,7 @@ coop_mission_templates = [
 
         # Dedicated-server battle bootstrap (mirror of mt_coop_battle's join
         # trigger). The first join after the scene restart into this template
-        # loads the siege data and, once loaded, enables agent spawning and
-        # marks the battle started. Without this, round 1 never sets
-        # ready_for_spawning_agent (trigger below only covers later rounds), so
-        # neither bots nor players ever spawn.
+        # loads the wall roster and enables the opening deployment.
         (try_begin),
           (eq, "$coop_battle_state", coop_battle_state_none),
           (call_script, "script_coop_on_admin_panel_load"),
@@ -4767,11 +4764,10 @@ coop_mission_templates = [
           (try_end),
         (try_end),
 
-        # Assign each real player (player 0 is the dedicated server) to the
-        # attacker team with their campaign troop + persisted character.
+        # Humans are always team 1, whether attacking or defending.
         (try_begin),
           (gt, ":player_no", 0),
-          (player_set_team_no, ":player_no", "$attacker_team"),
+          (player_set_team_no, ":player_no", 1),
           (store_add, ":troop_no", multiplayer_campaign_player_troops_begin, ":player_no"),
           (player_set_troop_id, ":player_no", ":troop_no"),
           # Menus are skipped client-side, so stamp the selection the troop
@@ -4806,10 +4802,7 @@ coop_mission_templates = [
          (assign, "$coop_use_belfry", 0),
          (assign, "$coop_attacker_is_on_wall", 0),
 
-         # Clear per-round spawn flags so players spawn at the start of every
-         # siege round (each round is a fresh start_multiplayer_mission).
-         # get_max_players returns the engine's full slot capacity, so guard
-         # with player_is_active to skip unused/invalid ids.
+         # Each human has one life in this assault.
          (get_max_players, ":num_players"),
          (try_for_range, ":pl_no", 1, ":num_players"),
            (player_is_active, ":pl_no"),
@@ -4896,19 +4889,8 @@ coop_mission_templates = [
           (entry_point_get_position, pos31, 0),
 
           (try_begin),
-            (this_or_next|eq, "$coop_round", coop_round_battle),
-            (eq, "$coop_round", coop_round_town_street),
-
-            (assign, ":attacker", 0),
-            (try_begin),
-              (eq, "$coop_round", coop_round_town_street),
-              (assign, ":defender", 23),
-            (else_try),
-              (assign, ":defender", 15),
-            (try_end),
- 
-            (entry_point_get_position, pos2, ":attacker"),
-            (entry_point_get_position, pos3, ":defender"),
+            (entry_point_get_position, pos2, 0),
+            (entry_point_get_position, pos3, 15),
             (position_set_z_to_ground_level, pos2),
             (position_set_z_to_ground_level, pos3),
 
@@ -4931,23 +4913,13 @@ coop_mission_templates = [
 
           ]),
 
-      #in later rounds delay so clients can join (can use start battle option to skip)
-      (5, 10, ti_once,[
-       (multiplayer_is_server),
-        (this_or_next|eq, "$coop_round", coop_round_town_street),
-        (eq, "$coop_round", coop_round_castle_hall),
-        ], 
-       [
-        (eq, "$coop_battle_started", 0),
-        (assign, "$g_multiplayer_ready_for_spawning_agent", 1),
-        ]),
-
-      # Spawn connected players as attackers (one life per round). Bots are
+      # Spawn humans at their side of the wall. Bots are
       # handled by the reinforcement trigger below; players need an explicit
       # spawn on the dedicated server (mirror of mt_coop_battle).
       (1, 0, 0,
        [(multiplayer_is_server),
         (eq, "$coop_battle_started", 1),
+        (eq, "$g_round_ended", 0),
        ],
        [
         (get_max_players, ":num_players"),
@@ -4965,7 +4937,12 @@ coop_mission_templates = [
           (player_get_troop_id, ":troop", ":player_no"),
           (ge, ":troop", 0),
           (call_script, "script_coop_prepare_spawn_weapons", ":player_no"),
-          (player_spawn_new_agent, ":player_no", 0),
+          (assign, ":entry", 0),
+          (try_begin),
+            (eq, "$defender_team", 1),
+            (assign, ":entry", 15),
+          (try_end),
+          (player_spawn_new_agent, ":player_no", ":entry"),
           (player_set_slot, ":player_no", slot_player_spawned_this_round, 1),
         (try_end),
        ]),
@@ -4980,18 +4957,12 @@ coop_mission_templates = [
 
         #get battle size
         (assign, ":battle_size", "$coop_battle_size"),
-        (try_begin), 
-          (eq, "$coop_round", coop_round_castle_hall),
-          (val_div, ":battle_size", 4),
-          (val_max, ":battle_size", coop_min_battle_size),
-          (assign, "$coop_reinforce_size",4),
-        (try_end),
+        (eq, "$g_round_ended", 0),
 
         #regulate troop spawn
         (store_add, ":total_bots", "$coop_alive_team1", "$coop_alive_team2"),
         (store_sub, ":reinforce_bots", ":battle_size", "$coop_reinforce_size"),#when less troops than battle size
         (try_begin),
-          (this_or_next|eq, "$coop_round", coop_round_castle_hall),
           (le, ":total_bots", ":reinforce_bots"), 
           (assign, "$coop_reinforce", 1), #need global var so not cleared
         (try_end),
@@ -5035,89 +5006,37 @@ coop_mission_templates = [
             (assign, ":selected_team", 1),
           (try_end),
 
-          (try_begin), #server stop reinforcing and be ready for next scene
-            # Single-round dedicated siege: no later stages, so don't hold
-            # back street/hall reserves -- the full garrison defends the wall.
-            (neg|multiplayer_is_dedicated_server),
-            (this_or_next|eq, "$coop_round", coop_round_battle),
-            (eq, "$coop_round", coop_round_town_street),
-
-
-            (try_begin),
-              (eq, "$defender_team", 0),
-              (assign, ":defender_reserves", "$coop_num_bots_team_1"), 
-              (assign, ":defender_original_size", "$coop_team_1_troop_num"), 
-            (else_try),
-              (eq, "$defender_team", 1),
-              (assign, ":defender_reserves", "$coop_num_bots_team_2"),
-              (assign, ":defender_original_size", "$coop_team_2_troop_num"),  
-            (try_end),
-
-            (assign, ":reserves", coop_reserves_hall), #number to reserve for hall battle
-            (try_begin),
-              (gt, "$coop_street_scene", 0),
-              (eq, "$coop_round", coop_round_battle),
-              (assign, ":reserves", coop_reserves_street), #if street battle is comming
-            (try_end),
-            (ge, ":defender_original_size", ":reserves"),
-            (le, ":defender_reserves", ":reserves"),
-            (val_add, "$coop_round", 1),
-
-          (try_end), 
-
-          #if defenders withdraw, finish spawning attackers
+          # Both armies commit their entire reserve to the wall.
+          # Refill a depleted team even when fewer than ten slots opened.
           (try_begin),
-            (this_or_next|eq, "$coop_round", coop_round_stop_reinforcing_wall),
-            (eq, "$coop_round", coop_round_stop_reinforcing_street),
-            (try_begin),
-              (eq, "$attacker_team", 0),
-              (gt, "$coop_num_bots_team_1", 0),
-              (assign, ":selected_team", 0),
-            (else_try),
-              (eq, "$attacker_team", 1),
-              (gt, "$coop_num_bots_team_2", 0),
-              (assign, ":selected_team", 1),
-            (try_end),
-
-            (try_begin),
-              (eq, "$defender_team", 0),
-              (eq, "$coop_alive_team1", 0),
-              (assign, "$coop_reinforce", 0),
-            (else_try),
-              (eq, "$defender_team", 1),
-              (eq, "$coop_alive_team2", 0),
-              (assign, "$coop_reinforce", 0),
-            (try_end),
-            (eq, "$defender_team", ":selected_team"),
-            (assign, "$coop_reinforce", 0),
+            (lt, ":total_bots", ":battle_size"),
+            (this_or_next|eq, "$coop_alive_team1", 0),
+            (eq, "$coop_alive_team2", 0),
+            (assign, "$coop_reinforce", 1),
           (try_end),
-
-
           (eq, "$coop_reinforce", 1), #ready for reinforcements
           (call_script, "script_coop_find_bot_troop_for_spawn", ":selected_team"),
           (assign, ":selected_troop", reg0),
-#SPAWN POINTS #######################################
-
+          # The picker scanned the complete roster. A stale reserve
+          # counter must never spawn trp_player or keep a siege open.
+          (try_begin),
+            (le, ":selected_troop", 0),
+            (try_begin),
+              (eq, ":selected_team", 0),
+              (assign, "$coop_num_bots_team_1", 0),
+            (else_try),
+              (assign, "$coop_num_bots_team_2", 0),
+            (try_end),
+          (try_end),
+          (gt, ":selected_troop", 0),
+          (assign, ":entry", 0),
           (try_begin),
             (eq, ":selected_team", "$defender_team"),
-            (try_begin),#defender spawn points
-              (eq, "$coop_round", coop_round_town_street),
-              (store_random_in_range, ":random_point", 23, 29),
-              (assign, reg0, ":random_point"),
-            (else_try),
-              (eq, "$coop_round", coop_round_castle_hall),
-              (store_random_in_range, ":random_point", 16, 32),
-              (assign, reg0, ":random_point"),
-            (else_try),
-              (assign, reg0, 15), #defenders are moved to other points after spawning
-            (try_end),
-          (else_try),#attacker spawn point
-            (assign, reg0, 0),
+            (assign, ":entry", 15),
           (try_end),
-#############################################
           (store_current_scene, ":cur_scene"),
           (modify_visitors_at_site, ":cur_scene"),
-          (add_visitors_to_current_scene, reg0, ":selected_troop", 1, ":selected_team", -1),#don't assign group at spawn
+          (add_visitors_to_current_scene, ":entry", ":selected_troop", 1, ":selected_team", -1),#don't assign group at spawn
           (assign, "$g_multiplayer_ready_for_spawning_agent", 0),
 
           (try_begin),
@@ -5162,17 +5081,7 @@ coop_mission_templates = [
             (try_begin),
               (eq, ":agent_team", "$attacker_team"),
               (try_begin),
-                (try_begin),
-                  (eq, "$coop_round", coop_round_castle_hall),
-                  (assign, ":num_row", 2), #2 per row in castle
-                (else_try),
-                  (eq, "$coop_round", coop_round_town_street),
-                  (assign, ":num_row", 4), #4 per row in street
-                (else_try),
-                  (assign, ":num_row", 20), #20 per row otherwise
-                (try_end),
-                (val_mul, ":num_row", 50),
-
+                (assign, ":num_row", 1000),
                 (entry_point_get_position, pos30, 0),
                 (get_distance_between_positions, ":dist",pos31,pos30),
                 (ge, ":dist", ":num_row"),
@@ -5183,7 +5092,7 @@ coop_mission_templates = [
               (position_move_x, pos31, 50),
             (else_try),
               (eq, ":agent_team", "$defender_team"),
-              (eq, "$coop_round", coop_round_battle),
+              (agent_is_non_player, ":agent_no"),
 
               (try_begin),
           #      (troop_is_guarantee_ranged, ":script_param_1"),
@@ -5237,6 +5146,8 @@ coop_mission_templates = [
             (agent_is_human, ":agent_no"),
             (agent_is_non_player, ":agent_no"),
             (call_script, "script_coop_agent_init_courage", ":agent_no"),
+            (eq, "$defender_team", 0),
+            (call_script, "script_coop_wall_sortie", ":agent_no"),
           (try_end),
           (call_script, "script_coop_equip_player_agent", ":agent_no"), #ITEM BUG WORKAROUND
         (try_end),
@@ -5298,98 +5209,8 @@ coop_mission_templates = [
 
 
 
-#multiplayer_server_check_end_map =
-      (1, 0, 0,   #must check this in separate trigger in case no defenders spawn in battle round
-       [
-        (multiplayer_is_server),
-        # Dedicated siege v1 is single-round: the wall battle decides the siege
-        # and the end handler below saves results. No street/hall progression.
-        (neg|multiplayer_is_dedicated_server),
-        (this_or_next|eq, "$coop_round", coop_round_stop_reinforcing_wall),
-        (eq, "$coop_round", coop_round_stop_reinforcing_street),
-        ],
-       [
-        (try_begin),
-          (try_begin),
-            (eq, "$attacker_team", 0),
-            (this_or_next|gt, "$coop_alive_team1", 0), 
-            (gt, "$coop_num_bots_team_1", 0),#if attacker is not dead continue
-            (eq, "$coop_alive_team2", 0),
-            (val_add, "$coop_round", 1),
-          (else_try),
-            (eq, "$attacker_team", 1),
-            (this_or_next|gt, "$coop_alive_team2", 0),
-            (gt, "$coop_num_bots_team_2", 0), #if attacker is not dead continue
-            (eq, "$coop_alive_team1", 0),
-            (val_add, "$coop_round", 1),
-          (try_end),
-
-          (this_or_next|eq, "$coop_round", coop_round_town_street),
-          (eq, "$coop_round", coop_round_castle_hall),
-          (try_begin), 
-            (eq, "$coop_street_scene", 0),
-            (assign, "$coop_round", coop_round_castle_hall), #if no street scene, skip to castle hall
-          (try_end),
-
-          (assign, "$g_multiplayer_ready_for_spawning_agent", 0),
-
-          (try_for_agents, ":cur_agent"),
-            (agent_is_human, ":cur_agent"),
-            (agent_is_alive, ":cur_agent"),
-            (agent_get_team ,":cur_team", ":cur_agent"),
-            (agent_get_troop_id, ":agent_troop_id", ":cur_agent"),
-            #replace troop in temp spawn party
-            (agent_get_slot, ":agent_party",":cur_agent", slot_agent_coop_spawn_party),
-            (party_add_members, ":agent_party", ":agent_troop_id", 1),
-
-            (try_begin), #save health for round 2
-              (troop_is_hero, ":agent_troop_id"),
-              (store_agent_hit_points, ":agent_hit_points", ":cur_agent"),
-              (troop_set_health, ":agent_troop_id", ":agent_hit_points"),
-
-              #store items from agents
-              (call_script, "script_coop_player_agent_save_items", ":cur_agent"),
-            (try_end),
-
-            (try_begin), #replace reserves count
-              (eq, ":cur_team", 0),
-              (val_add, "$coop_num_bots_team_1", 1),
-            (else_try),
-              (eq, ":cur_team", 1),
-              (val_add, "$coop_num_bots_team_2", 1),
-            (try_end),
-          (try_end),
-
-          #sort troops of spawn parties
-          (store_add, ":last_party", coop_temp_party_enemy_begin, "$coop_no_enemy_parties"), 
-          (try_for_range, ":var_6", coop_temp_party_enemy_begin, ":last_party"),
-            (call_script, "script_coop_sort_party", ":var_6"),
-          (try_end),
-
-          (store_add, ":last_party", coop_temp_party_ally_begin, "$coop_no_ally_parties"), 
-          (try_for_range, ":var_6", coop_temp_party_ally_begin, ":last_party"),
-            (call_script, "script_coop_sort_party", ":var_6"),
-          (try_end),
-
-          (try_begin), 
-            (eq, "$coop_round", coop_round_town_street),
-            (assign, ":next_scene", "$coop_street_scene"),
-          (else_try),
-            (eq, "$coop_round", coop_round_castle_hall),
-            (assign, ":next_scene", "$coop_castle_scene"),
-          (try_end),
-          (call_script, "script_game_multiplayer_get_game_type_mission_template", "$g_multiplayer_game_type"),
-          (start_multiplayer_mission, reg0, ":next_scene", 1),
-        (try_end),
-        ]),
-
-
-      # A9: native-style victory condition -- reserve-aware + settle delay.
-      # Runs on all machines (clients display the result; the server's
-      # $g_round_ended drives the save/kick handlers below). On a listen
-      # siege, defenders holding street/hall reserves keep effective
-      # strength > 0, so mid-siege scene transitions no longer flash a
-      # spurious round result.
+      # The wall is the only round. Resolve after both active units and
+      # reserves have been counted, then publish one result per attempt.
       (1, 0, 0,
        [(eq, "$coop_battle_started", 1),
         (eq, "$g_round_ended", 0),
@@ -5424,10 +5245,7 @@ coop_mission_templates = [
         (try_end),
         ]),
 
-      # Dedicated battle server end-of-siege handler (mirror of the field
-      # mt_coop_battle dedicated handler). Single-round siege: the wall battle
-      # result decides the siege, so this fires on the first round end (the
-      # street/hall round-advance trigger above is disabled on dedicated).
+      # Dedicated wall result. Save before sending clients home.
       (10, 0, ti_once, [(eq, "$g_round_ended", 1)],
        [
         (try_begin),

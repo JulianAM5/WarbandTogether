@@ -1272,6 +1272,55 @@ tournament_triggers = [
        ]),
   ]
 
+# Cooperative assaults settle at the walls. Reuse Native's wave sizes,
+# entry indices and charge orders without its per-scene wave limits.
+coop_wall_defenders = (
+    2, 0, 3, [],
+    [(eq, "$g_battle_won", 0),
+     (party_slot_ge, "p_coop_local_enemy_cas", wall_reserves, 1),
+     (neg|party_slot_ge, "p_coop_local_enemy_cas", wall_spawn_checks, 2),
+     (store_mission_timer_a, ":mission_time"),
+     (ge, ":mission_time", 10),
+     (store_normalized_team_count, ":num_defenders", 0),
+     (lt, ":num_defenders", 8),
+     (call_script, "script_coop_wall_request_wave", ":num_defenders"),
+     (eq, reg0, 1),
+     (add_reinforcements_to_entry, 4, 7),
+     (val_add, "$defender_reinforcement_stage", 1),
+     (gt, ":mission_time", 300),
+     (ge, "$defender_reinforcement_stage", 4),
+     (team_give_order, "$defender_team", grc_everyone, mordr_charge),
+    ])
+
+coop_wall_attackers = (
+    1, 0, 5,
+    [(eq, "$g_battle_won", 0),
+     (store_mission_timer_a, ":seconds"),
+     (ge, ":seconds", 10),
+     (store_normalized_team_count, ":alive", 1),
+     (lt, ":alive", 6)],
+    [(add_reinforcements_to_entry, 1, 8),
+     (val_add, "$attacker_reinforcement_stage", 1)])
+
+# A brief gap between waves is not a victory. If the engine has no
+# more deployable units, two empty requests release the fallback.
+coop_wall_victory = (
+    1, 60, ti_once,
+    [(this_or_next|party_slot_eq, "p_coop_local_enemy_cas", wall_reserves, 0),
+     (party_slot_ge, "p_coop_local_enemy_cas", wall_spawn_checks, 2)]
+    + common_battle_check_victory_condition[3],
+    common_battle_check_victory_condition[4])
+
+coop_wall_charge = (
+    1, 0, ti_once,
+    [(store_mission_timer_a, ":time"),
+     (ge, ":time", 3),
+     (party_get_slot, ":size", "p_coop_local_enemy_cas", wall_sortie_size),
+     (party_get_slot, ":left", "p_coop_local_enemy_cas", wall_sortie_left),
+     (lt, ":left", ":size")],
+    [(team_give_order, 0, 8, mordr_charge),
+     (display_message, "@The defenders have sallied out!")])
+
 mission_templates = [
   (
     "town_default",0,-1,
@@ -3225,21 +3274,27 @@ mission_templates = [
      (46,mtef_attackers|mtef_team_0|mtef_archers_first,af_override_horse,aif_start_alarmed,1,[]),
      ],
     [
+      (ti_on_agent_spawn, 0, 0, [], [
+          (store_trigger_param_1, ":defender"),
+          (call_script, "script_coop_siege_tag_agent", ":defender"),
+          (call_script, "script_coop_wall_sortie", ":defender"),
+      ]),
       common_battle_mission_start,
       common_battle_tab_press,
       common_battle_init_banner,
       common_siege_question_answered,
       common_siege_init,
+      coop_wall_charge,
       common_music_situation_update,
       common_siege_ai_trigger_init,
       common_siege_ai_trigger_init_2,
       common_siege_ai_trigger_init_after_2_secs,
-      common_siege_defender_reinforcement_check,
+      coop_wall_defenders,
       common_siege_defender_reinforcement_archer_reposition,
-      common_siege_attacker_reinforcement_check,
+      coop_wall_attackers,
       common_siege_attacker_do_not_stall,
       common_battle_check_friendly_kills,
-      common_battle_check_victory_condition,
+      coop_wall_victory,
       common_battle_victory_display,
       common_siege_refill_ammo,
       common_siege_check_defeat_condition,
@@ -3260,6 +3315,7 @@ mission_templates = [
           (eq, "$g_coop_local_cas_recording", 1),
           (ge, ":dead_agent_no", 0),
           (agent_is_human, ":dead_agent_no"),
+          (call_script, "script_coop_siege_fall", ":dead_agent_no", ":is_wounded"),
           (call_script, "script_coop_local_fall", ":dead_agent_no", ":is_wounded"),
         (try_end),
        ]),
@@ -3292,11 +3348,17 @@ mission_templates = [
      (47,mtef_attackers|mtef_team_0|mtef_archers_first,af_override_horse,aif_start_alarmed,1,[]),
      ],
     [
+      (ti_on_agent_spawn, 0, 0, [], [
+          (store_trigger_param_1, ":defender"),
+          (call_script, "script_coop_siege_tag_agent", ":defender"),
+          (call_script, "script_coop_wall_sortie", ":defender"),
+      ]),
       common_battle_mission_start,
       common_battle_tab_press,
       common_battle_init_banner,
       common_siege_question_answered,
       common_siege_init,
+      coop_wall_charge,
       common_music_situation_update,
       common_siege_ai_trigger_init,
       common_siege_ai_trigger_init_2,
@@ -3323,17 +3385,18 @@ mission_templates = [
           (eq, "$g_coop_local_cas_recording", 1),
           (ge, ":dead_agent_no", 0),
           (agent_is_human, ":dead_agent_no"),
+          (call_script, "script_coop_siege_fall", ":dead_agent_no", ":is_wounded"),
           (call_script, "script_coop_local_fall", ":dead_agent_no", ":is_wounded"),
         (try_end),
        ]),
 
       common_siege_ai_trigger_init_after_2_secs,
-      common_siege_defender_reinforcement_check,
+      coop_wall_defenders,
       common_siege_defender_reinforcement_archer_reposition,
-      common_siege_attacker_reinforcement_check,
+      coop_wall_attackers,
       common_siege_attacker_do_not_stall,
       common_battle_check_friendly_kills,
-      common_battle_check_victory_condition,
+      coop_wall_victory,
       common_battle_victory_display,
       common_siege_refill_ammo,
       common_siege_check_defeat_condition,

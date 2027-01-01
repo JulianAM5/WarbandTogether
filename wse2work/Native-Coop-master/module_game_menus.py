@@ -35,35 +35,44 @@ from module_constants import *
 # Note: The first Menu is the initial character creation menu.
 ####################################################################################################################
 
-# The two siege options of a hostile or visited town/castle, shared by
-# mnu_coop_center_encounter and mnu_coop_center_locked. {s1} is the center's
+# Assault options for a hostile town/castle, offered by
+# mnu_coop_center_locked. {s1} is the center's
 # name, $g_coop_center_party the center (both set by the menu's own code).
-def coop_center_siege_options(condition):
-  return [
-      ("coop_center_assault",
-      condition,
-      "Lay siege and assault {s1}!",
-      [
-          (assign, "$g_coop_encounter_done", 1),
-          # Ask the campaign server to set up a siege battle for this center; the
-          # ev-10 battle_available reply carries the port and auto-connects us.
-          (assign, "$g_coop_battle_requested", 1),
-          (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
-              multiplayer_event_multiplayer_campaign_request_siege, "$g_coop_center_party"),
-          (change_screen_return),
-      ]),
+camp_scratch = "p_coop_local_enemy_cas"
 
-      ("coop_center_assault_local",
-      condition,
-      "Lead the assault yourself (local).",
-      [
-          # Server replies with start_siege_local carrying the wall scene;
-          # the mission launches from that receive handler.
-          (multiplayer_send_2_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
-              multiplayer_event_multiplayer_campaign_request_siege_local, "$g_coop_center_party"),
-          (display_message, "@Preparing the assault..."),
-      ]),
+def camp_send(action):
+  return [
+      (party_set_slot, camp_scratch, camp_pending, "$g_coop_center_party"),
+      (party_set_slot, camp_scratch, camp_wait, 0),
+      (party_get_slot, ":id", camp_scratch, camp_id),
+      (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+          coop_cli_camp, "$g_coop_center_party", action, ":id"),
+      (change_screen_return),
   ]
+
+def relief_send(action, origin=0):
+  return [
+      (party_set_slot, camp_scratch, relief_origin, origin),
+      (party_set_slot, camp_scratch, relief_pending, "$g_coop_center_party"),
+      (party_get_slot, ":stamp", camp_scratch, relief_stamp),
+  ] + ([
+      (assign, "$g_coop_encounter_done", 1),
+      (assign, "$g_coop_battle_requested", 1),
+  ] if action in (1, 2) else []) + [
+      (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+          coop_cli_relief, "$g_coop_center_party", action, ":stamp"),
+      (change_screen_return),
+  ]
+
+def relief_option(origin):
+  return ("coop_relief_check",
+      [(is_between, "$g_coop_center_party", walled_centers_begin, walled_centers_end)],
+      "Check for an AI siege and choose a side.", relief_send(0, origin))
+
+def coop_center_siege_options(condition, testing=False):
+  return [("coop_center_camp", condition,
+      "Test siege - establish or resume camp (real losses)." if testing else "Establish or resume a siege camp.",
+      camp_send(0))]
 
 game_menus = [
   ("start_game_0",menu_text_color(0xFF000000)|mnf_disable_all_keys,
@@ -15080,10 +15089,11 @@ game_menus = [
           (change_screen_mission),
       ]),
 
-    ] + coop_center_siege_options([
+    ] + [relief_option(1)] + (coop_center_siege_options([
+          (le, "$g_coop_kingdom_known", 0),
           (this_or_next|eq, "$g_coop_center_type", coop_center_type_town),
           (eq, "$g_coop_center_type", coop_center_type_castle),
-    ]) + [
+    ], testing=True) if coop_local_siege_test else []) + [
       # Stay inside the center (lock held, party attached -> untargetable)
       # while looking at the map and the hotkey screens; the world keeps
       # running. Space re-opens this menu (client simple trigger).
@@ -15238,7 +15248,7 @@ game_menus = [
         (try_end),
         (set_background_mesh, "mesh_pic_town1"),
     ],
-    coop_center_siege_options([
+    [relief_option(2)] + coop_center_siege_options([
         (store_and, ":forbidden", "$g_coop_center_access", coop_center_access_forbidden),
         (neq, ":forbidden", 0),
     ]) + [
@@ -15660,7 +15670,13 @@ game_menus = [
         (display_message, "@[LOCAL DEBRIEF] xp={reg5} total_cas={reg6} cas_stacks={reg7}"),
 
         (dict_set_int, "$g_local_tally", "@ticket", "$g_local_ticket"),
-        (dict_set_int, "$g_local_tally", "@rows", ":cas_idx"),
+        # Count the defender tail separately. It is not a player loss.
+        (assign, ":report_rows", ":cas_idx"),
+        (try_for_range, reg45, siege_row_base, siege_row_end),
+            (dict_has_key, "$g_local_tally", "@cas_{reg45}"),
+            (val_add, ":report_rows", 1),
+        (try_end),
+        (dict_set_int, "$g_local_tally", "@rows", ":report_rows"),
         (dict_set_int, "$g_local_tally", "@outcome", ":win_loss"),
         (dict_set_int, "$g_local_tally", "@xp", ":xp_gained"),
         (assign, reg44, "$g_local_branch"),
@@ -15797,3 +15813,150 @@ game_menus.append(("coop_companions", 0,
     ], [coop_companion_option(i) for i in range(16)] + [
     ("back", [], "Go back.", [(change_screen_return)]),
 ]))
+
+
+camp_owned = [(party_slot_ge, camp_scratch, camp_id, 1)]
+camp_active = camp_owned + [(neg|party_slot_ge, camp_scratch, camp_offer, 5)]
+camp_ready = camp_active + [(party_slot_eq, camp_scratch, camp_finish, 0)]
+game_menus.append(("coop_siege_camp", mnf_scale_picture,
+    "Siege of {s1}^^{s2}^^{s3}", "none", [
+        (set_background_mesh, "mesh_pic_town1"),
+        (str_store_party_name, s1, "$g_coop_center_party"),
+        (party_get_slot, ":n", camp_scratch, camp_status),
+        (store_mod, ":state", ":n", 16),
+        (party_set_slot, camp_scratch, camp_offer, ":state"),
+        (val_div, ":n", 16),
+        (store_mod, reg41, ":n", 64),
+        (party_set_slot, camp_scratch, camp_finish, reg41),
+        (val_div, ":n", 64),
+        (store_mod, reg42, ":n", 16),
+        (val_div, ":n", 16),
+        (store_mod, reg43, ":n", 2),
+        (store_div, reg44, ":n", 2),
+        (str_store_string, s2, "@Your camp is unavailable. Check your distance, allegiance and any other camp you lead."),
+        (str_clear, s3),
+        (try_begin),
+            (lt, ":state", 5),
+            (str_store_string, s4, "@Ready to assault"),
+            (try_begin),
+                (gt, reg41, 0),
+                (str_store_string, s4, "@Hours left - {reg41}"),
+            (try_end),
+            (str_store_string, s2, "@{reg43?Siege tower:Ladders}   |   Engineering {reg42}   |   {s4}^Defender food reserves - {reg44}"),
+            (str_store_string, s3, "@Stay within five map units to maintain the siege. Wait and press Space to check progress."),
+            (try_begin),
+                (eq, ":state", 1),
+                (str_store_string, s3, "@The commander offers surrender if his men are spared. They will be held prisoner here for ransom."),
+            (else_try),
+                (eq, ":state", 2),
+                (str_store_string, s3, "@The defenders will yield if granted safe passage to another stronghold of their realm."),
+            (else_try),
+                (eq, ":state", 3),
+                (str_store_string, s3, "@The defenders refuse your terms. They will hold the walls."),
+            (try_end),
+        (else_try),
+            (eq, ":state", 5),
+            (str_store_string, s2, "@You have lifted the siege."),
+        (else_try),
+            (eq, ":state", 6),
+            (str_store_string, s2, "@The defenders have yielded. The stronghold has changed hands without a battle."),
+        (else_try),
+            (eq, ":state", 12),
+            (str_store_string, s2, "@You need at least six fit fighters to lead a siege."),
+        (else_try),
+            (eq, ":state", 13),
+            (str_store_string, s2, "@Another siege, battle or visitor prevents you from taking command."),
+        (try_end),
+    ], [
+        ("assault", camp_ready, "Lead the assault on the dedicated server.", [
+            (assign, "$g_coop_encounter_done", 1),
+            (assign, "$g_coop_battle_requested", 1),
+            (party_get_slot, ":id", camp_scratch, camp_id),
+            (multiplayer_send_3_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+                multiplayer_event_multiplayer_campaign_request_siege, "$g_coop_center_party", ":id"),
+            (change_screen_return),
+        ]),
+        ("local", camp_ready, "Lead the assault yourself (local).", [
+            (party_get_slot, ":id", camp_scratch, camp_id),
+            (multiplayer_send_3_int_to_server, multiplayer_event_multiplayer_campaign_client_events,
+                multiplayer_event_multiplayer_campaign_request_siege_local, "$g_coop_center_party", ":id"),
+        ]),
+        ("surrender", camp_active + [(party_slot_eq, camp_scratch, camp_offer, 1)], "Accept the surrender and spare their lives.", camp_send(3)),
+        ("passage", camp_active + [(party_slot_eq, camp_scratch, camp_offer, 2)], "Grant safe passage.", camp_send(4)),
+        ("decline", camp_active + [(party_slot_ge, camp_scratch, camp_offer, 1),(neg|party_slot_ge, camp_scratch, camp_offer, 3)], "Reject the offer.", camp_send(6)),
+        ("parley", camp_active + [(party_slot_eq, camp_scratch, camp_offer, 0)], "Request a parley.", camp_send(2)),
+        ("wait", camp_active, "Wait at the camp (Space to return).", [
+            (party_set_slot, camp_scratch, camp_wait, "$g_coop_center_party"),
+            (display_message, "@Waiting at camp. Press Space to check progress."),
+            (change_screen_return),
+        ]),
+        ("refresh", camp_active, "Check construction and supplies.", camp_send(1)),
+        ("lift", camp_owned, "Lift the siege and abandon the works.", camp_send(5)),
+        ("leave", [], "Return to the map.", [
+            (assign, "$g_coop_center_party", 0),
+            (assign, "$g_coop_encounter_done", 1),
+            (change_screen_return),
+        ]),
+    ]))
+
+
+def relief_side(side):
+  return [(this_or_next|party_slot_eq, camp_scratch, relief_state, side),
+          (party_slot_eq, camp_scratch, relief_state, 3)]
+
+game_menus.append(("coop_relief", mnf_scale_picture,
+    "{s1}^^{s2}^^{s3}", "none", [
+        (set_background_mesh, "mesh_pic_castle1"),
+        (str_store_party_name, s1, "$g_coop_center_party"),
+        (party_get_slot, ":state", camp_scratch, relief_state),
+        (party_get_slot, ":info", camp_scratch, relief_info),
+        (str_clear, s3),
+        (str_store_string, s2, "@Unable to intervene. Check your position and campaign status."),
+        (try_begin),
+            (is_between, ":state", 1, 4),
+            (str_store_faction_name, s4, ":info"),
+            (str_store_string, s2, "@The armies of {s4} are besieging {s1}. Choose a side to open a dedicated battle. Eligible players can join with B."),
+            (str_store_string, s3, "@Sending regulars instead resolves one exchange without heroes. Your losses are permanent. The siege continues on the campaign map."),
+        (else_try),
+            (eq, ":state", 4),
+            (str_store_string, s2, "@No AI siege is available here. If a player has already opened the assault, use B on the campaign map."),
+            (try_begin),
+                (is_between, ":info", walled_centers_begin, walled_centers_end),
+                (str_store_party_name, s4, ":info"),
+                (str_store_string, s3, "@Nearest available AI siege - {s4}."),
+            (try_end),
+        (else_try),
+            (eq, ":state", 5),
+            (str_store_string, s2, "@Your allegiance prevents you from joining either side."),
+        (else_try),
+            (eq, ":state", 6),
+            (str_store_string, s2, "@The siege has changed, another party is visiting, or you have no fit fighters. Check again before joining."),
+        (else_try),
+            (eq, ":state", 7),
+            (str_store_string, s2, "@Both sides need fit regulars. Only one detachment can be sent here per campaign hour."),
+        (else_try),
+            (eq, ":state", 8),
+            (party_get_slot, reg41, camp_scratch, relief_stamp),
+            (assign, reg42, ":info"),
+            (str_store_string, s2, "@Your troops have returned. Killed or wounded on your side - {reg41}. Enemy losses - {reg42}."),
+            (str_store_string, s3, "@The campaign armies will continue the siege."),
+        (try_end),
+    ], [
+        ("defend", relief_side(1), "Defend the walls on the dedicated server.", relief_send(1)),
+        ("attack", relief_side(2), "Join the besieging army on the dedicated server.", relief_send(2)),
+        ("aid_defense", relief_side(1), "Send regulars to support the defense.", relief_send(3)),
+        ("aid_attack", relief_side(2), "Send regulars to support the assault.", relief_send(4)),
+        ("back", [(party_slot_ge, camp_scratch, relief_origin, 1)], "Go back.", [
+            (try_begin),
+                (party_slot_eq, camp_scratch, relief_origin, 1),
+                (jump_to_menu, "mnu_coop_center_encounter"),
+            (else_try),
+                (jump_to_menu, "mnu_coop_center_locked"),
+            (try_end),
+        ]),
+        ("map", [(party_slot_eq, camp_scratch, relief_origin, 0)], "Return to the map.", [
+            (assign, "$g_coop_center_party", 0),
+            (assign, "$g_coop_encounter_done", 1),
+            (change_screen_return),
+        ]),
+    ]))

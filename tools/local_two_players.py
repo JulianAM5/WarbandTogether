@@ -212,7 +212,8 @@ def test_module(installed):
         (work / "variables.txt").write_bytes(variables)
         with log.open("wb") as stream:
             result = subprocess.run([python, "-B", "run_module_build.py"], cwd=work,
-                                    stdout=stream, stderr=subprocess.STDOUT)
+                                    stdout=stream, stderr=subprocess.STDOUT,
+                                    env=dict(os.environ, WT_LOCAL_SIEGE_TEST="1"))
         check(result.returncode == 0 and all((work / "output" / n).is_file() for n in required),
               "Error al compilar el modulo. Revisa " + str(log))
         replace(stamp, b"")

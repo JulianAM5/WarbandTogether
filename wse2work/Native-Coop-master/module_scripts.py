@@ -3003,6 +3003,13 @@ scripts = [
                 (assign, reg14, ":ptype"),
                 (display_message, "@party_type={reg14}"),
                 (try_begin),
+                    # The engine may report the besieger first during an
+                    # ongoing assault. Offer the same center interaction.
+                    (is_between, ":encountered_party_2", walled_centers_begin, walled_centers_end),
+                    (party_slot_ge, ":encountered_party_2", slot_center_is_besieged_by, 1),
+                    (call_script, "script_coop_center_enter", ":player_no", ":encountered_party_2"),
+                    (party_leave_cur_battle, ":player_party"),
+                (else_try),
                     # Check if this is a center (town/castle/village)
                     (this_or_next|eq, ":ptype", spt_town),
                     (this_or_next|eq, ":ptype", spt_castle),
@@ -22735,6 +22742,9 @@ scripts = [
         # Lift siege unless there is an enemy party nearby
            (assign, ":siege_lifted", 0),
            (try_begin),
+             # The hourly campaign check resolves the owner's saved identity.
+             (party_slot_eq, ":center_no", camp_id, 0),
+             (party_slot_eq, ":center_no", slot_center_siege_attempt, 0),
              (try_begin),
                (neg|party_is_active, ":besieger_party"),
                (assign, ":siege_lifted", 1),
@@ -22778,7 +22788,13 @@ scripts = [
                (le, ":town_food_store", 0), #town is starving
                (store_random_in_range, ":r", 0, 100),
                (lt, ":r", 10), 
-               (call_script, "script_party_wound_all_members", ":center_no"), # town falls with 10% chance if starving
+               (party_slot_eq, ":center_no", slot_center_siege_attempt, 0),
+               (try_begin),
+                 (party_slot_ge, ":center_no", camp_id, 1),
+                 (call_script, "script_coop_camp_hunger", ":center_no"),
+               (else_try),
+                 (call_script, "script_party_wound_all_members", ":center_no"),
+               (try_end),
              (try_end),
            (try_end),
          (else_try),
@@ -22801,6 +22817,7 @@ scripts = [
       (store_script_param, ":center_no", 1),
       (store_script_param, ":display_message", 2),
       (party_set_slot, ":center_no", slot_center_is_besieged_by, -1), #clear siege
+      (party_set_slot, ":center_no", wall_sortie_used, 0),
       (call_script, "script_village_set_state",  ":center_no", 0), #clear siege flag
       (try_begin),
         (eq, ":center_no", "$g_player_besiege_town"),
@@ -23555,6 +23572,7 @@ scripts = [
       (troop_get_slot, ":party_no", ":troop_no", slot_troop_leaded_party),
       (try_begin),
         (party_is_active, ":party_no"),
+        (party_slot_eq, ":party_no", slot_party_coop_battle_slot, 0),
         (store_faction_of_party, ":faction_no", ":party_no"),
         (party_get_slot, ":ai_state", ":party_no", slot_party_ai_state),
         (party_get_slot, ":ai_object", ":party_no", slot_party_ai_object),
@@ -23564,6 +23582,7 @@ scripts = [
             (party_slot_eq, ":ai_object", slot_center_is_besieged_by, -1),
             (store_distance_to_party_from_party, ":distance", ":party_no", ":ai_object"),
             (lt, ":distance", 3),
+            (party_set_slot, ":ai_object", wall_sortie_used, 0),
             (try_begin),
               (party_slot_eq, ":party_no", slot_party_ai_state, spai_accompanying_army),
               (party_get_slot, ":commander_party", ":party_no", slot_party_ai_object),
@@ -25653,6 +25672,8 @@ scripts = [
         (store_faction_of_party, ":faction_no", ":cur_center"),
         (this_or_next|eq, ":faction_no", ":kingdom_a"),
         (eq, ":faction_no", ":kingdom_b"),        
+        # Cooperative camps check the saved realm on the hourly tick.
+        (party_slot_eq, ":cur_center", camp_id, 0),
         (party_get_slot, ":besieger_party", ":cur_center", slot_center_is_besieged_by),
         (ge, ":besieger_party", 0), #town is under siege
         (party_is_active, ":besieger_party"),        

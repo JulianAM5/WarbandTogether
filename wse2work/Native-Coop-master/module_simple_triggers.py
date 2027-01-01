@@ -244,6 +244,18 @@ simple_triggers = [
     (multiplayer_connect_to_server, s0, s1, 0),
    ]),
 
+  # A siege wait keeps the shared clock moving without a visit lock.
+  (0, [
+    (party_slot_ge, "p_coop_local_enemy_cas", camp_wait, 1),
+    (key_clicked, key_space),
+    (party_get_slot, ":c", "p_coop_local_enemy_cas", camp_wait),
+    (party_set_slot, "p_coop_local_enemy_cas", camp_wait, 0),
+    (eq, "$g_coop_center_party", ":c"),
+    (party_get_slot, ":id", "p_coop_local_enemy_cas", camp_id),
+    (party_set_slot, "p_coop_local_enemy_cas", camp_pending, ":c"),
+    (multiplayer_send_4_int_to_server, multiplayer_event_multiplayer_campaign_client_events, coop_cli_camp, ":c", 1, ":id"),
+  ]),
+
   # Waiting inside a center (coop_center_wait): Space returns to the
   # center menu. The lock/attach is untouched -- the player never left.
   (0,
@@ -1569,6 +1581,8 @@ simple_triggers = [
    
       (store_current_hours, ":cur_hours"),
       (try_for_range, ":center_no", walled_centers_begin, walled_centers_end),
+        (party_slot_eq, ":center_no", slot_center_siege_attempt, 0),
+        (party_slot_eq, ":center_no", camp_id, 0), # human leader decides when to storm
         (party_get_slot, ":besieger_party", ":center_no", slot_center_is_besieged_by),
         (gt, ":besieger_party", 0),
         (party_is_active, ":besieger_party"),
